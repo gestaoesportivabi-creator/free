@@ -19,7 +19,9 @@
 
 ## Signup fields (`SignUp.tsx`)
 
-- name, email (blur availability check), password, teamName, acceptedTerms
+- name, email (blur availability check), password, **teamName optional in UI** (autofills `Equipe de [nome]` if empty — backend still requires ≥2 chars), acceptedTerms
+- Microcopy mirrors hero: brand SCOUT21 + outcome H1 + “Sem cartão · Produto completo · Cancele quando quiser”
+- CTA: “Começar teste de 30 dias”
 - Events: signup success → `trackSignupCompleted`
 
 ## Suggested activation wins
