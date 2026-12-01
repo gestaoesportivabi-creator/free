@@ -36,7 +36,7 @@ export const FreeTrial: React.FC<FreeTrialProps> = ({ goToSignup }) => (
           Comece sem risco
         </p>
         <h2 className="landing-headline text-4xl md:text-5xl text-white leading-tight">
-          Como funciona o teste grátis
+          30 dias. Sem cartão. Sem surpresa.
         </h2>
       </div>
 

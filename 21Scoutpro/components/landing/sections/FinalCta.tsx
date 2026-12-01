@@ -66,12 +66,12 @@ export const FinalCta: React.FC<FinalCtaProps> = ({ goToSignup }) => {
     <section id="contato" className="py-24 md:py-32 px-4 md:px-8 bg-zinc-950 border-y border-zinc-800">
       <div className="max-w-4xl mx-auto text-center space-y-8">
         <h2 className="landing-headline text-4xl md:text-5xl text-white leading-tight">
-          Pronto para decidir
+          Comece o teste hoje.
           <br />
-          <span className="text-[#00f0ff]">com o elenco na mão?</span>
+          <span className="text-[#00f0ff]">Veja a prontidão do elenco amanhã.</span>
         </h2>
         <p className="landing-body-medium text-sm text-zinc-500">
-          Sem compromisso · Cancele quando quiser · Suporte em português
+          Sem cartão · 30 dias completos · Cancele quando quiser · Suporte em português
         </p>
 
         <a
@@ -79,7 +79,7 @@ export const FinalCta: React.FC<FinalCtaProps> = ({ goToSignup }) => {
           onClick={goToSignup('cta-final')}
           className="inline-flex items-center gap-2 px-8 py-4 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-base rounded-xl transition-all"
         >
-          Começar teste de 30 dias <ArrowRight size={20} />
+          Criar conta grátis <ArrowRight size={20} />
         </a>
 
         <div className="grid md:grid-cols-2 gap-6 mt-16 text-left max-w-3xl mx-auto">

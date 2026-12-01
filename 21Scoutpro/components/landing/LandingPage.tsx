@@ -3,18 +3,20 @@ import { track } from '../../utils/analytics';
 import type { LandingPageProps } from './types';
 import { LandingNav } from './sections/LandingNav';
 import { Hero } from './sections/Hero';
+import { TrustStrip } from './sections/TrustStrip';
+import { SocialProof } from './sections/SocialProof';
 import { Audience } from './sections/Audience';
 import { PainPoints } from './sections/PainPoints';
 import { ThreeQuestions } from './sections/ThreeQuestions';
 import { AiAssistant } from './sections/AiAssistant';
 import { TelegramAthlete } from './sections/TelegramAthlete';
 import { FeatureGrid } from './sections/FeatureGrid';
-import { SocialProof } from './sections/SocialProof';
 import { HowToStart } from './sections/HowToStart';
 import { FreeTrial } from './sections/FreeTrial';
 import { Faq } from './sections/Faq';
 import { FinalCta } from './sections/FinalCta';
 import { LandingFooter } from './sections/LandingFooter';
+import { StickyMobileCta } from './sections/StickyMobileCta';
 
 const FAQ_JSON_LD = {
   '@context': 'https://schema.org',
@@ -41,7 +43,7 @@ const FAQ_JSON_LD = {
       name: 'Tem calculadora de % de gordura sem cadastro?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Sim. Jackson & Pollock 7 dobras + Siri, no mesmo motor da avaliação física do SCOUT21. Um atleta você calcula agora em scout21.com.br/calculadoras/jackson-pollock-7-dobras; o elenco e a tendência ficam no teste grátis.',
+        text: 'Sim. Jackson & Pollock 7 dobras + Siri, no mesmo motor da avaliação física do SCOUT21. Um atleta você calcula agora na rota /calculadoras/jackson-pollock-7-dobras; o elenco e a tendência ficam no teste grátis.',
       },
     },
     {
@@ -107,7 +109,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="landing-page min-h-screen bg-black text-white">
+    <div className="landing-page min-h-screen bg-black text-white pb-24 md:pb-0">
       <LandingNav
         goToSignup={goToSignup}
         goToCalculator={goToCalculator}
@@ -115,18 +117,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         trackBlog={trackBlog}
       />
       <Hero goToSignup={goToSignup} />
-      <Audience />
+      <TrustStrip />
+      <SocialProof />
       <PainPoints />
+      <Audience />
       <ThreeQuestions goToSignup={goToSignup} />
       <AiAssistant goToSignup={goToSignup} />
       <TelegramAthlete goToSignup={goToSignup} />
       <FeatureGrid />
-      <SocialProof />
       <HowToStart goToSignup={goToSignup} />
       <FreeTrial goToSignup={goToSignup} />
       <Faq goToSignup={goToSignup} />
       <FinalCta goToSignup={goToSignup} />
       <LandingFooter />
+      <StickyMobileCta goToSignup={goToSignup} />
     </div>
   );
 };

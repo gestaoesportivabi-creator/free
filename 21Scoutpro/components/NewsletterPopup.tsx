@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { track } from '../utils/analytics';
 
 const STORAGE_KEY = 'scout21_newsletter_v1';
-const DELAY_MS = 18_000;
-const SCROLL_TRIGGER = 0.4;
-const STICKY_DELAY_MS = 8_000;
+/** Auto-open after the visitor has seen hero + proof — don't interrupt first-viewport conversion. */
+const DELAY_MS = 45_000;
+const SCROLL_TRIGGER = 0.72;
+const STICKY_DELAY_MS = 14_000;
 
 type Status = 'idle' | 'sending' | 'success' | 'error';
 

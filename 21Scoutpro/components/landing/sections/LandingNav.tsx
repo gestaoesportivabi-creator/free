@@ -7,8 +7,8 @@ import { JP7_PATH } from '../../../utils/jacksonPollock7';
 const NAV_LINKS = [
   { href: '#perguntas', label: 'Produto' },
   { href: '#assistente', label: 'IA' },
-  { href: JP7_PATH, label: 'Calculadora' },
   { href: '#telegram', label: 'Telegram' },
+  { href: '#teste-gratis', label: 'Teste' },
   { href: '#faq', label: 'FAQ' },
 ] as const;
 
@@ -52,39 +52,42 @@ export const LandingNav: React.FC<LandingNavProps> = ({
                 key={href}
                 href={href}
                 onClick={(e) => handleNavClick(href, 'nav-desktop', e)}
-                className={`transition-colors text-sm font-medium ${
-                  href === JP7_PATH
-                    ? 'text-[#00f0ff] hover:text-white'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
+                className="transition-colors text-sm font-medium text-zinc-400 hover:text-white"
               >
                 {label}
               </a>
             ))}
             <a
+              href={JP7_PATH}
+              onClick={goToCalculator('nav-desktop')}
+              className="text-zinc-500 hover:text-[#00f0ff] transition-colors text-sm font-medium"
+            >
+              Calculadora
+            </a>
+            <a
               href="/blog"
               onClick={() => trackBlog('nav-desktop')}
-              className="text-zinc-400 hover:text-[#00f0ff] transition-colors text-sm font-medium"
+              className="text-zinc-500 hover:text-[#00f0ff] transition-colors text-sm font-medium"
             >
               Blog
             </a>
           </div>
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-3">
             <NewsletterTriggerButton source="nav-desktop" />
-            <a
-              href="/criar-conta"
-              onClick={goToSignup('nav-desktop')}
-              className="inline-flex items-center gap-2 text-zinc-400 hover:text-[#00f0ff] transition-colors text-sm font-medium"
-            >
-              Teste grátis
-            </a>
             <button
               type="button"
               onClick={() => trackLogin('nav-desktop')}
-              className="px-4 py-2.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm uppercase tracking-wider rounded-lg transition-all"
+              className="px-3 py-2 text-zinc-400 hover:text-white transition-colors text-sm font-medium"
             >
               Login
             </button>
+            <a
+              href="/criar-conta"
+              onClick={goToSignup('nav-desktop')}
+              className="px-4 py-2.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm rounded-lg transition-all"
+            >
+              Teste grátis
+            </a>
           </div>
           <div className="flex items-center gap-1.5 shrink-0 md:hidden">
             <button
@@ -104,19 +107,12 @@ export const LandingNav: React.FC<LandingNavProps> = ({
               )}
             </button>
             <a
-              href={JP7_PATH}
-              onClick={goToCalculator('nav-mobile')}
-              className="text-[#00f0ff] text-xs font-medium whitespace-nowrap"
+              href="/criar-conta"
+              onClick={goToSignup('nav-mobile')}
+              className="px-3 py-2 bg-[#00f0ff] text-black font-semibold text-xs rounded-lg shrink-0"
             >
-              Calculadora
+              Teste grátis
             </a>
-            <button
-              type="button"
-              onClick={() => trackLogin('nav-mobile')}
-              className="px-3 py-2 bg-[#00f0ff] text-black font-semibold text-xs uppercase rounded-lg shrink-0"
-            >
-              Login
-            </button>
           </div>
         </div>
         {mobileMenuOpen ? (
@@ -126,27 +122,35 @@ export const LandingNav: React.FC<LandingNavProps> = ({
                 key={href}
                 href={href}
                 onClick={(e) => handleNavClick(href, 'nav-mobile-menu', e)}
-                className={`text-sm font-medium py-2 ${
-                  href === JP7_PATH ? 'text-[#00f0ff]' : 'text-zinc-400 hover:text-white'
-                }`}
+                className="text-sm font-medium py-2 text-zinc-400 hover:text-white"
               >
                 {label}
               </a>
             ))}
             <a
+              href={JP7_PATH}
+              onClick={goToCalculator('nav-mobile-menu')}
+              className="text-sm font-medium py-2 text-zinc-400"
+            >
+              Calculadora
+            </a>
+            <a
               href="/blog"
               onClick={() => trackBlog('nav-mobile-menu')}
-              className="text-[#00f0ff] text-sm font-medium py-2"
+              className="text-sm font-medium py-2 text-zinc-400"
             >
               Blog
             </a>
-            <a
-              href="/criar-conta"
-              onClick={goToSignup('nav-mobile-menu')}
-              className="text-zinc-400 hover:text-white text-sm font-medium py-2"
+            <button
+              type="button"
+              onClick={() => {
+                trackLogin('nav-mobile-menu');
+                setMobileMenuOpen(false);
+              }}
+              className="text-left text-sm font-medium py-2 text-zinc-400"
             >
-              Teste grátis
-            </a>
+              Login
+            </button>
             <NewsletterTriggerButton
               source="nav-mobile-menu"
               className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-[#00f0ff]/40 bg-[#00f0ff]/10 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#00f0ff]"
