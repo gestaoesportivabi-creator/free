@@ -93,14 +93,25 @@
         document.head.appendChild(s);
 
         if ((location.pathname.replace(/\/$/, '') || '/') !== '/') return;
-        var img = document.createElement('link');
-        img.rel = 'preload';
-        img.as = 'image';
-        img.type = 'image/webp';
-        img.setAttribute('imagesrcset', '/landing/coleta-828.webp 828w, /landing/coleta-1440.webp 1440w, /landing/coleta-2200.webp 2200w');
-        img.setAttribute('imagesizes', '(min-width: 900px) 100vw, 180vw');
-        img.setAttribute('fetchpriority', 'high');
-        document.head.appendChild(img);
+        // Mesmas fontes e media queries do <picture> em Hero.tsx.
+        [
+          ['(max-width: 899px)', '/landing/hero-grade-retrato-712.webp', null],
+          ['(min-width: 900px)', '/landing/hero-grade-1440.webp 1440w, /landing/hero-grade-2200.webp 2200w', '100vw'],
+        ].forEach(function (h) {
+          var img = document.createElement('link');
+          img.rel = 'preload';
+          img.as = 'image';
+          img.type = 'image/webp';
+          img.media = h[0];
+          if (h[2]) {
+            img.setAttribute('imagesrcset', h[1]);
+            img.setAttribute('imagesizes', h[2]);
+          } else {
+            img.href = h[1];
+          }
+          img.setAttribute('fetchpriority', 'high');
+          document.head.appendChild(img);
+        });
         var font = document.createElement('link');
         font.rel = 'stylesheet';
         font.href = 'https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,700..900&display=swap';

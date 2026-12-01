@@ -30,17 +30,19 @@ export const Hero: React.FC<{ goToSignup: GoToSignup }> = ({ goToSignup }) => (
       </div>
     </div>
 
-    <div className="s21-hero__media">
+    {/* Mobile: layout retrato real da coleta, para relógio e botões continuarem legíveis em 390px. */}
+    <picture className="s21-hero__media">
+      <source media="(max-width: 899px)" srcSet="/landing/hero-grade-retrato-712.webp" width={712} height={250} />
       <img
-        src="/landing/coleta-1440.webp"
-        srcSet="/landing/coleta-828.webp 828w, /landing/coleta-1440.webp 1440w, /landing/coleta-2200.webp 2200w"
-        sizes="(min-width: 900px) 100vw, 180vw"
+        src="/landing/hero-grade-1440.webp"
+        srcSet="/landing/hero-grade-1440.webp 1440w, /landing/hero-grade-2200.webp 2200w"
+        sizes="100vw"
         width={1440}
-        height={810}
-        alt="Tela real de coleta ao vivo do SCOUT21: placar, cronômetro do primeiro tempo e botões de gol, falta, escanteio, passe e chute"
+        height={431}
+        alt="Tela real de coleta ao vivo do SCOUT21: cronômetro do jogo e botões de Gol, Sem posse, Com posse, falta, escanteio, passe e chute"
         decoding="async"
         {...{ fetchpriority: 'high' }}
       />
-    </div>
+    </picture>
   </header>
 );

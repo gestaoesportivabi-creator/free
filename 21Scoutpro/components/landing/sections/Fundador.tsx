@@ -23,7 +23,6 @@ export const Fundador: React.FC = () => (
             <strong>{FOUNDER.name}</strong>
             <span>{FOUNDER.role}</span>
           </figcaption>
-          {FOUNDER.approved ? null : <span className="s21-draft">Rascunho · aguardando foto e texto do Bruno</span>}
         </div>
       </figure>
     </div>

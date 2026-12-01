@@ -23,11 +23,10 @@ export const PRICE: { monthly: string; note: string } | null = null;
 
 /**
  * TODO(Bruno): confirmar nome, cargo/clube, foto (`photo` em /public/landing/)
- * e reescrever a fala com suas palavras. Enquanto `approved` for false a
- * seção mostra o selo "Rascunho" para não ir ao ar sem revisão.
+ * e reescrever a fala com suas palavras. Nome, cargo e fala abaixo são rascunho
+ * ainda não aprovado. Sem foto, a seção mostra as iniciais.
  */
 export const FOUNDER = {
-  approved: false,
   name: 'Bruno Menegat',
   role: `Fundador do SCOUT21 · treinador de ${SPORT}`,
   photo: null as string | null,
