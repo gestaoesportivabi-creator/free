@@ -4,11 +4,10 @@ import { scrollToSection } from '../shared/scroll';
 import type { LandingPageProps } from '../types';
 import { JP7_PATH } from '../../../utils/jacksonPollock7';
 
-const NAV_LINKS = [
+/** P1-5 — slim acquisition nav: fewer competing exits; secondary links in menu/footer. */
+const PRIMARY_LINKS = [
   { href: '#perguntas', label: 'Produto' },
-  { href: '#assistente', label: 'IA' },
-  { href: JP7_PATH, label: 'Calculadora' },
-  { href: '#telegram', label: 'Telegram' },
+  { href: '#teste-gratis', label: 'Teste' },
   { href: '#faq', label: 'FAQ' },
 ] as const;
 
@@ -29,13 +28,8 @@ export const LandingNav: React.FC<LandingNavProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleNavClick = (href: string, where: string, e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (href.startsWith('#')) {
-      scrollToSection(e, href);
-      setMobileMenuOpen(false);
-      return;
-    }
-    goToCalculator(where)(e);
+  const handleHash = (href: string, e: React.MouseEvent<HTMLAnchorElement>) => {
+    scrollToSection(e, href);
     setMobileMenuOpen(false);
   };
 
@@ -46,46 +40,37 @@ export const LandingNav: React.FC<LandingNavProps> = ({
           <a href="/" className="flex items-center shrink-0 min-w-0" aria-label="SCOUT21 — início">
             <img src="/public-logo.png.png" alt="SCOUT21" className="h-12 md:h-14 w-auto" />
           </a>
-          <div className="hidden md:flex items-center gap-6 lg:gap-8">
-            {NAV_LINKS.map(({ href, label }) => (
+
+          <div className="hidden md:flex items-center gap-8">
+            {PRIMARY_LINKS.map(({ href, label }) => (
               <a
                 key={href}
                 href={href}
-                onClick={(e) => handleNavClick(href, 'nav-desktop', e)}
-                className={`transition-colors text-sm font-medium ${
-                  href === JP7_PATH
-                    ? 'text-[#00f0ff] hover:text-white'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
+                onClick={(e) => handleHash(href, e)}
+                className="transition-colors text-sm font-medium text-zinc-400 hover:text-white"
               >
                 {label}
               </a>
             ))}
-            <a
-              href="/blog"
-              onClick={() => trackBlog('nav-desktop')}
-              className="text-zinc-400 hover:text-[#00f0ff] transition-colors text-sm font-medium"
-            >
-              Blog
-            </a>
           </div>
-          <div className="hidden md:flex items-center gap-4">
-            <NewsletterTriggerButton source="nav-desktop" />
-            <a
-              href="/criar-conta"
-              onClick={goToSignup('nav-desktop')}
-              className="inline-flex items-center gap-2 text-zinc-400 hover:text-[#00f0ff] transition-colors text-sm font-medium"
-            >
-              Teste grátis
-            </a>
+
+          <div className="hidden md:flex items-center gap-3">
             <button
               type="button"
               onClick={() => trackLogin('nav-desktop')}
-              className="px-4 py-2.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm uppercase tracking-wider rounded-lg transition-all"
+              className="px-3 py-2 text-zinc-400 hover:text-white transition-colors text-sm font-medium"
             >
               Login
             </button>
+            <a
+              href="/criar-conta"
+              onClick={goToSignup('nav-desktop')}
+              className="px-4 py-2.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm rounded-lg transition-all"
+            >
+              Teste grátis
+            </a>
           </div>
+
           <div className="flex items-center gap-1.5 shrink-0 md:hidden">
             <button
               type="button"
@@ -104,52 +89,66 @@ export const LandingNav: React.FC<LandingNavProps> = ({
               )}
             </button>
             <a
-              href={JP7_PATH}
-              onClick={goToCalculator('nav-mobile')}
-              className="text-[#00f0ff] text-xs font-medium whitespace-nowrap"
+              href="/criar-conta"
+              onClick={goToSignup('nav-mobile')}
+              className="px-3 py-2 bg-[#00f0ff] text-black font-semibold text-xs rounded-lg shrink-0"
             >
-              Calculadora
+              Teste grátis
             </a>
-            <button
-              type="button"
-              onClick={() => trackLogin('nav-mobile')}
-              className="px-3 py-2 bg-[#00f0ff] text-black font-semibold text-xs uppercase rounded-lg shrink-0"
-            >
-              Login
-            </button>
           </div>
         </div>
+
         {mobileMenuOpen ? (
-          <div className="md:hidden pt-3 pb-2 border-t border-zinc-800/50 mt-3 flex flex-col gap-2">
-            {NAV_LINKS.map(({ href, label }) => (
+          <div className="md:hidden pt-3 pb-2 border-t border-zinc-800/50 mt-3 flex flex-col gap-1">
+            {PRIMARY_LINKS.map(({ href, label }) => (
               <a
                 key={href}
                 href={href}
-                onClick={(e) => handleNavClick(href, 'nav-mobile-menu', e)}
-                className={`text-sm font-medium py-2 ${
-                  href === JP7_PATH ? 'text-[#00f0ff]' : 'text-zinc-400 hover:text-white'
-                }`}
+                onClick={(e) => handleHash(href, e)}
+                className="text-sm font-medium py-2 text-zinc-300"
               >
                 {label}
               </a>
             ))}
+            <a href="#assistente" onClick={(e) => handleHash('#assistente', e)} className="text-sm py-2 text-zinc-500">
+              IA
+            </a>
+            <a href="#telegram" onClick={(e) => handleHash('#telegram', e)} className="text-sm py-2 text-zinc-500">
+              Telegram
+            </a>
+            <a
+              href={JP7_PATH}
+              onClick={(e) => {
+                goToCalculator('nav-mobile-menu')(e);
+                setMobileMenuOpen(false);
+              }}
+              className="text-sm py-2 text-zinc-500"
+            >
+              Calculadora
+            </a>
             <a
               href="/blog"
-              onClick={() => trackBlog('nav-mobile-menu')}
-              className="text-[#00f0ff] text-sm font-medium py-2"
+              onClick={() => {
+                trackBlog('nav-mobile-menu');
+                setMobileMenuOpen(false);
+              }}
+              className="text-sm py-2 text-zinc-500"
             >
               Blog
             </a>
-            <a
-              href="/criar-conta"
-              onClick={goToSignup('nav-mobile-menu')}
-              className="text-zinc-400 hover:text-white text-sm font-medium py-2"
+            <button
+              type="button"
+              onClick={() => {
+                trackLogin('nav-mobile-menu');
+                setMobileMenuOpen(false);
+              }}
+              className="text-left text-sm font-medium py-2 text-zinc-400"
             >
-              Teste grátis
-            </a>
+              Login
+            </button>
             <NewsletterTriggerButton
               source="nav-mobile-menu"
-              className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-[#00f0ff]/40 bg-[#00f0ff]/10 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-[#00f0ff]"
+              className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-zinc-400"
             />
           </div>
         ) : null}
