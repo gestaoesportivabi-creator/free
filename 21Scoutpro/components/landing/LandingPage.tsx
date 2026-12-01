@@ -7,7 +7,9 @@ import { TrustStrip } from './sections/TrustStrip';
 import { SocialProof } from './sections/SocialProof';
 import { Audience } from './sections/Audience';
 import { PainPoints } from './sections/PainPoints';
+import { BeforeAfter } from './sections/BeforeAfter';
 import { ThreeQuestions } from './sections/ThreeQuestions';
+import { MidCtaBand } from './sections/MidCtaBand';
 import { AiAssistant } from './sections/AiAssistant';
 import { TelegramAthlete } from './sections/TelegramAthlete';
 import { FeatureGrid } from './sections/FeatureGrid';
@@ -120,8 +122,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <TrustStrip />
       <SocialProof />
       <PainPoints />
+      <BeforeAfter goToSignup={goToSignup} />
       <Audience />
       <ThreeQuestions goToSignup={goToSignup} />
+      <MidCtaBand goToSignup={goToSignup} />
       <AiAssistant goToSignup={goToSignup} />
       <TelegramAthlete goToSignup={goToSignup} />
       <FeatureGrid />
