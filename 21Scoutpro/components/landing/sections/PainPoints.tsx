@@ -30,8 +30,8 @@ export const PainPoints: React.FC = () => {
       <div className="max-w-5xl mx-auto">
         <SectionHeading
           eyebrow="O problema"
-          title="Treino forte no escuro custa caro"
-          subtitle="Não falta empenho na comissão. Falta um sistema que junte carga, sono e jogo."
+          title="Hoje a decisão é no escuro"
+          subtitle="Não falta empenho na comissão técnica. Falta sistema."
         />
         <div className="grid md:grid-cols-3 gap-8 md:gap-10">
           {POINTS.map((item) => (
