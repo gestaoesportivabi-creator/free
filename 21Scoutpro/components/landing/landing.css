@@ -360,7 +360,6 @@
   margin-top: 28px;
   height: min(78vw, 360px);
   overflow: hidden;
-  animation: s21-rise 1.1s 0.2s var(--ease-out) both;
 }
 
 .s21-hero__media img {
@@ -387,9 +386,19 @@
   background: linear-gradient(180deg, transparent, #000);
 }
 
-@keyframes s21-rise {
-  from { transform: translateY(48px); }
-  to { transform: translateY(0); }
+/*
+ * Shell estático (index.html) por cima de #root: removê-lo não desloca nada.
+ * A imagem do hero não anima: se pintasse menor no shell, a do React viraria o LCP.
+ */
+#s21-shell {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 1;
+}
+
+/* O shell já tocou o wipe; o React assume no estado final. */
+.s21--from-shell .s21-hero__brand {
+  animation: none;
 }
 
 @media (min-width: 640px) {
@@ -1263,7 +1272,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .s21-hero__brand,
-  .s21-hero__media,
   .s21-live-dot {
     animation: none !important;
   }

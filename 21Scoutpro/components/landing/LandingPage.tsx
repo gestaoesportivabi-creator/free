@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { track } from '../../utils/analytics';
 import { whenTailwindReady } from '../../utils/tailwindReady';
 import type { GoToSignup, LandingPageProps } from './types';
@@ -14,6 +14,7 @@ import { Faq } from './sections/Faq';
 import { Fechamento } from './sections/Fechamento';
 import { Footer } from './sections/Footer';
 import { StickyCta } from './sections/StickyCta';
+import { LANDING_SHELL_ID } from './LandingShell';
 import './landing.css';
 
 /** Mesma URL que o index.html pré-carrega na rota `/`. */
@@ -40,6 +41,12 @@ function ensureFont() {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToSignup, onGoToCalculator }) => {
   const closeRef = useRef<HTMLElement>(null);
+  const [fromShell] = useState(() => !!document.getElementById(LANDING_SHELL_ID));
+
+  // Antes do paint: a dobra do React substitui a do shell no mesmo frame.
+  useLayoutEffect(() => {
+    document.getElementById(LANDING_SHELL_ID)?.remove();
+  }, []);
 
   useEffect(() => {
     ensureFont();
@@ -85,7 +92,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGoToLogin, onGoToSig
   };
 
   return (
-    <div className="s21">
+    <div className={fromShell ? 's21 s21--from-shell' : 's21'}>
       <Nav goToSignup={goToSignup} trackLogin={trackLogin} />
       <main>
         <Hero goToSignup={goToSignup} />

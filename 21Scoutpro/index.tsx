@@ -6,6 +6,8 @@ import { NewsletterPopup } from './components/NewsletterPopup';
 import { shouldBootPublicApp } from './publicBoot';
 import { fixDirtyUrl } from './cleanPath';
 import { whenTailwindReady } from './utils/tailwindReady';
+// No CSS de entrada (render-blocking) para o shell estático de `/` pintar já estilizado.
+import './components/landing/landing.css';
 
 // Link com ponto/vírgula grudado no fim (comum no WhatsApp) não pode cair no 404.
 fixDirtyUrl();
