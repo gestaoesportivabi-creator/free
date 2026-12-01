@@ -1,24 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Observa entrada no viewport; respeita prefers-reduced-motion (sempre "in view"). */
-export function useInView(threshold = 0.12) {
-  const [isInView, setIsInView] = useState(false);
-  const ref = useRef<HTMLElement | null>(null);
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Dispara uma vez quando o elemento entra no viewport. Com reduced-motion
+ * (ou sem IntersectionObserver) já começa "visível".
+ */
+export function useInView<T extends HTMLElement = HTMLElement>(threshold = 0.25) {
+  const ref = useRef<T | null>(null);
+  const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setIsInView(true);
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
       return;
     }
-
     const el = ref.current;
     if (!el) return;
-
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) setIsInView(true);
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
       },
       { threshold }
     );
@@ -26,5 +33,5 @@ export function useInView(threshold = 0.12) {
     return () => observer.disconnect();
   }, [threshold]);
 
-  return [ref, isInView] as const;
+  return [ref, inView] as const;
 }

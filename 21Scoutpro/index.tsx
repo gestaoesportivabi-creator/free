@@ -5,6 +5,7 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { NewsletterPopup } from './components/NewsletterPopup';
 import { shouldBootPublicApp } from './publicBoot';
 import { fixDirtyUrl } from './cleanPath';
+import { whenTailwindReady } from './utils/tailwindReady';
 
 // Link com ponto/vírgula grudado no fim (comum no WhatsApp) não pode cair no 404.
 fixDirtyUrl();
@@ -30,8 +31,17 @@ function renderShell(children: React.ReactNode) {
 
 async function boot() {
   try {
+    const isHome = (window.location.pathname.replace(/\/$/, '') || '/') === '/';
+    const homeBoot = isHome && shouldBootPublicApp();
+    // Só a homepage pinta sem Tailwind; o resto espera para não piscar sem estilo.
+    if (!homeBoot) await whenTailwindReady();
+
     if (shouldBootPublicApp()) {
-      const { PublicApp } = await import('./PublicApp');
+      // Na home, baixa a landing junto com o PublicApp em vez de em cascata (LCP).
+      const [{ PublicApp }] = await Promise.all([
+        import('./PublicApp'),
+        homeBoot ? import('./components/LandingPage') : null,
+      ]);
       renderShell(<PublicApp />);
     } else {
       const { default: App } = await import('./App');

@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+
 export interface LandingPageProps {
   onGetStarted: () => void;
   onGoToLogin?: () => void;
@@ -9,15 +11,17 @@ export interface LandingPageProps {
   onGoToCalculator?: () => void;
 }
 
+/** Valores de `where` em `cta_signup_click`. */
 export type SignupWhere =
   | 'nav-desktop'
   | 'nav-mobile'
   | 'hero'
-  | 'three-questions'
-  | 'ai'
+  | 'ao-vivo'
+  | 'pos-jogo'
   | 'telegram'
-  | 'how-to-start'
   | 'secao-teste-gratis'
   | 'faq'
   | 'cta-final'
-  | 'plano-essencial';
+  | 'sticky-mobile';
+
+export type GoToSignup = (where: SignupWhere) => (e: MouseEvent) => void;

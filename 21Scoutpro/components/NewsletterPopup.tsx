@@ -197,7 +197,7 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({ open, onClose, source
  * convertendo e qualquer interrupção só compete com o formulário.
  */
 const CONVERSION_PATHS = [
-  '/criar-conta', '/cadastro', '/signup', '/registro', '/register',
+  '/', '/criar-conta', '/cadastro', '/signup', '/registro', '/register',
   '/bem-vindo', '/login', '/termos', '/termos-de-uso',
   '/privacidade', '/politica-de-privacidade',
 ];

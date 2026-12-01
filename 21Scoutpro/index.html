@@ -75,11 +75,45 @@
       }
     </script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!--
+      Tailwind (CDN) sem bloquear o parser. A homepage `/` tem CSS próprio e
+      pinta sem esperar por ele; nas outras rotas o boot (index.tsx) espera
+      `scout21:tw-ready` antes do primeiro render, então não há FOUC.
+    -->
+    <script>
+      (function () {
+        var w = window;
+        w.__scout21_tw = 'loading';
+        var s = document.createElement('script');
+        s.src = 'https://cdn.tailwindcss.com';
+        s.onload = s.onerror = function () {
+          w.__scout21_tw = 'ready';
+          w.dispatchEvent(new Event('scout21:tw-ready'));
+        };
+        document.head.appendChild(s);
+
+        if ((location.pathname.replace(/\/$/, '') || '/') !== '/') return;
+        var img = document.createElement('link');
+        img.rel = 'preload';
+        img.as = 'image';
+        img.type = 'image/webp';
+        img.setAttribute('imagesrcset', '/landing/coleta-828.webp 828w, /landing/coleta-1440.webp 1440w, /landing/coleta-2200.webp 2200w');
+        img.setAttribute('imagesizes', '(min-width: 900px) 100vw, 180vw');
+        img.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(img);
+        var font = document.createElement('link');
+        font.rel = 'stylesheet';
+        font.href = 'https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,100..125,400..900;1,100..125,700..900&display=swap';
+        document.head.appendChild(font);
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;1,800&family=Oswald:ital,wght@1,700&display=swap" rel="stylesheet">
+    <!-- Fontes com display=swap: não precisam bloquear o primeiro paint. -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,700&display=swap" rel="stylesheet"></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;1,800&family=Oswald:ital,wght@1,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;1,800&family=Oswald:ital,wght@1,700&display=swap" rel="stylesheet"></noscript>
 
     <!-- GA4 + Consent Mode v2 (+ Google Ads opcional via VITE_GOOGLE_ADS_ID). -->
     <script>

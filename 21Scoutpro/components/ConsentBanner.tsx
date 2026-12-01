@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { grantAnalyticsConsent, denyAnalyticsConsent } from '../utils/analytics';
+import { whenTailwindReady } from '../utils/tailwindReady';
 
 const KEY = 'scout21_consent_v1';
 const BODY_PADDING = '120px';
@@ -17,7 +18,15 @@ export const ConsentBanner: React.FC = () => {
     } catch {
       /* ignore */
     }
-    if (gaLoaded && !saved) setVisible(true);
+    if (!gaLoaded || saved) return;
+    let alive = true;
+    // Na homepage o Tailwind chega depois do primeiro paint; o banner espera por ele.
+    void whenTailwindReady().then(() => {
+      if (alive) setVisible(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -37,6 +46,7 @@ export const ConsentBanner: React.FC = () => {
     <div
       role="dialog"
       aria-live="polite"
+      aria-label="Consentimento de cookies"
       className="fixed inset-x-0 bottom-0 z-[60] p-3 md:p-4 bg-zinc-950/95 border-t border-zinc-800 backdrop-blur"
     >
       <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-6">
