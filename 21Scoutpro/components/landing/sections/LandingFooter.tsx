@@ -11,14 +11,6 @@ export const LandingFooter: React.FC = () => (
       </p>
       <div className="pt-8 border-t border-zinc-900 space-y-3">
         <p className="landing-body text-zinc-500 text-sm">
-          <a href="#assistente" className="text-zinc-400 hover:text-white">
-            IA
-          </a>
-          {' · '}
-          <a href="#telegram" className="text-zinc-400 hover:text-white">
-            Telegram
-          </a>
-          {' · '}
           <a
             href="/calculadoras/jackson-pollock-7-dobras"
             onClick={() => track('cta_calculator_jp7_click', { where: 'footer' })}
