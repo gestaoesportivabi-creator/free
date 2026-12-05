@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:scout21:detector-entrega:v1",
+  "title": "Entrega do detector de vídeo",
+  "description": "JSON que a ferramenta Google/Kaggle entrega ao Scout 21. A detecção (RT-DETRv2 + ByteTrack) não roda neste repositório. O app só anota os campos abaixo. Passe ausente ou null não é zero. Troca, desarme e disputa já vêm contados na track, atribuídos pela cor da camisa. Posse é o tempo em que a track foi o jogador mais próximo da bola por pelo menos 5 frames. tempo_bola_s é o tempo em que a bola foi acompanhada e não substitui a soma das posses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["versao", "detector", "tracks"],
+  "properties": {
+    "versao": {
+      "const": "scout21.detector.v1"
+    },
+    "detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelo",
+        "rastreador",
+        "posse_regra",
+        "posse_min_frames",
+        "eventos_por_cor_camisa"
+      ],
+      "properties": {
+        "modelo": {
+          "const": "RT-DETRv2"
+        },
+        "rastreador": {
+          "const": "ByteTrack"
+        },
+        "posse_regra": {
+          "const": "jogador_mais_proximo_da_bola",
+          "description": "A posse da track começa quando ela permanece a mais próxima da bola por posse_min_frames frames seguidos."
+        },
+        "posse_min_frames": {
+          "const": 5
+        },
+        "eventos_por_cor_camisa": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["troca", "desarme", "disputa"]
+          },
+          "description": "Troca, desarme e disputa são classificados pela cor da camisa. O conversor não reclassifica."
+        },
+        "video_id": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Identificador do vídeo na ferramenta de origem. Não é URL para download."
+        },
+        "fps": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "tempo_bola_s": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Segundos em que a bola foi acompanhada. Pode divergir da soma de posse_s: frames abaixo de 5 não entram na posse."
+    },
+    "equipe_nossa": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Valor de tracks[].time que é a equipe do Scout 21. Sem este campo a posse fica por time e não entra em lineup.possessionSecondsWith/Without."
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/track"
+      }
+    }
+  },
+  "$defs": {
+    "contagem": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Null ou campo omitido significa não medido. Zero significa medido e igual a zero."
+    },
+    "track": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["track_id", "time"],
+      "properties": {
+        "track_id": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "string", "minLength": 1, "maxLength": 64 }
+          ]
+        },
+        "time": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Time já atribuído pela cor da camisa. O conversor agrupa por este valor."
+        },
+        "cor_camisa": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "numero_camisa": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 99
+        },
+        "rotulo": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Rótulo da track na ferramenta de origem. Não é o id do jogador no Scout 21."
+        },
+        "confianca": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confiança da track, de 0 a 1. Não converter percentual (82 não vale; 0.82 vale)."
+        },
+        "posse_s": {
+          "$ref": "#/$defs/segundos",
+          "description": "Segundos em posse: jogador mais próximo da bola por pelo menos 5 frames."
+        },
+        "n_posses": {
+          "$ref": "#/$defs/contagem",
+          "description": "Quantidade de posses da track."
+        },
+        "passes": {
+          "$ref": "#/$defs/contagem",
+          "description": "Pode vir vazio. Não é passe certo nem passe errado."
+        },
+        "trocas": {
+          "$ref": "#/$defs/contagem",
+          "description": "Trocas de posse atribuídas a esta track pela cor da camisa."
+        },
+        "desarmes": {
+          "$ref": "#/$defs/contagem",
+          "description": "Desarmes atribuídos a esta track pela cor da camisa. Sem subtipo com bola, sem bola ou contra-ataque."
+        },
+        "disputas": {
+          "$ref": "#/$defs/contagem",
+          "description": "Disputas atribuídas a esta track pela cor da camisa."
+        }
+      }
+    },
+    "segundos": {
+      "type": ["number", "null"],
+      "minimum": 0
+    }
+  }
+}
