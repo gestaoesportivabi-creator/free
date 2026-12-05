@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:scout21:anotacao-video:v1",
+  "title": "Anotação de scout a partir do detector",
+  "description": "Saída do conversor. Tabela por jogador (uma linha por track) e totais por time. posse_pct usa a mesma conta do Scout Coletivo: parcela / soma das posses, arredondada a 1 casa (Math.round(x * 1000) / 10). Só é preenchida quando toda track trouxe posse_s e a soma é maior que zero. Passe vazio continua null e não entra em passesCorretos/passesErrados. Desarme não é dividido em desarmes_com_bola, desarmes_sem_bola ou desarmes_contra_ataque. A posse da equipe, quando equipe_nossa veio no detector e a posse está completa, vai para os inteiros que a coleta grava em Jogo.lineup (Math.floor), porque jogos_estatisticas_equipe não tem coluna de posse.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao",
+    "origem",
+    "fonte",
+    "video_id",
+    "tempo_bola_s",
+    "equipe_nossa",
+    "avisos",
+    "jogadores",
+    "times",
+    "app"
+  ],
+  "properties": {
+    "versao": { "const": "scout21.anotacao-video.v1" },
+    "origem": { "const": "detector" },
+    "fonte": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modelo", "rastreador", "posse_regra", "posse_min_frames"],
+      "properties": {
+        "modelo": { "const": "RT-DETRv2" },
+        "rastreador": { "const": "ByteTrack" },
+        "posse_regra": { "const": "jogador_mais_proximo_da_bola" },
+        "posse_min_frames": { "const": 5 }
+      }
+    },
+    "video_id": { "type": ["string", "null"] },
+    "tempo_bola_s": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Copiado do detector. Não é recalculado."
+    },
+    "equipe_nossa": { "type": ["string", "null"] },
+    "avisos": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "jogadores": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/jogador" }
+    },
+    "times": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/time" }
+    },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lineup", "estatisticas"],
+      "properties": {
+        "lineup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["possessionSecondsWith", "possessionSecondsWithout"],
+          "properties": {
+            "possessionSecondsWith": { "type": ["integer", "null"], "minimum": 0 },
+            "possessionSecondsWithout": { "type": ["integer", "null"], "minimum": 0 }
+          },
+          "description": "Mesmos nomes de Jogo.lineup / MatchRecord.lineup. Null quando a equipe nossa não foi indicada ou alguma track veio sem posse_s."
+        },
+        "estatisticas": {
+          "const": null,
+          "description": "Sempre null. jogos_estatisticas_jogador e jogos_estatisticas_equipe não são preenchidos por este conversor."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "metrica": {
+      "type": ["number", "null"]
+    },
+    "contagem": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "jogador": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "track_id",
+        "time",
+        "rotulo",
+        "numero_camisa",
+        "cor_camisa",
+        "confianca",
+        "posse_s",
+        "n_posses",
+        "passes",
+        "trocas",
+        "desarmes",
+        "disputas"
+      ],
+      "properties": {
+        "track_id": { "type": "string" },
+        "time": { "type": "string" },
+        "rotulo": { "type": ["string", "null"] },
+        "numero_camisa": { "type": ["integer", "null"] },
+        "cor_camisa": { "type": ["string", "null"] },
+        "confianca": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "posse_s": { "$ref": "#/$defs/metrica" },
+        "n_posses": { "$ref": "#/$defs/contagem" },
+        "passes": { "$ref": "#/$defs/contagem" },
+        "trocas": { "$ref": "#/$defs/contagem" },
+        "desarmes": { "$ref": "#/$defs/contagem" },
+        "disputas": { "$ref": "#/$defs/contagem" }
+      }
+    },
+    "time": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time",
+        "n_tracks",
+        "posse_s",
+        "posse_pct",
+        "n_posses",
+        "passes",
+        "trocas",
+        "desarmes",
+        "disputas"
+      ],
+      "properties": {
+        "time": { "type": "string" },
+        "n_tracks": { "type": "integer", "minimum": 1 },
+        "posse_s": { "$ref": "#/$defs/metrica" },
+        "posse_pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percentual da posse do time sobre a soma das posses. Null se a posse veio incompleta ou a soma é zero."
+        },
+        "n_posses": { "$ref": "#/$defs/contagem" },
+        "passes": { "$ref": "#/$defs/contagem" },
+        "trocas": { "$ref": "#/$defs/contagem" },
+        "desarmes": { "$ref": "#/$defs/contagem" },
+        "disputas": { "$ref": "#/$defs/contagem" }
+      }
+    }
+  }
+}
