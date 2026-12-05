@@ -23,7 +23,7 @@ Três decisões seguram o resto:
 
 Custo de GPU de um jogo de 40 min, no cenário recomendado (amostrar ~8 fps numa L4 serverless), fica na casa de **US$ 0,30 a US$ 2** por jogo, antes de retrabalho. O preço sugerido ao clube é **R$ 49 por jogo publicado** (teto 40 min) ou **R$ 149/mês com 4 jogos**. A margem contra a GPU é folgada. O que come a margem é revisão feita por gente da Scout, não a placa. O robô não cobra.
 
-O teste do site continua **30 dias** (`TRIAL_DURATION_DAYS`, padrão 30). O anúncio de 7 dias que o Bruno quer no WhatsApp não muda a conta. O que é curto no teste é a cota de vídeo: **1 clipe de até 60 segundos**.
+São dois prazos, e os dois se anunciam. O site e a página legal da conta continuam com **30 dias** (`TRIAL_DURATION_DAYS`, padrão 30). A análise pelo WhatsApp tem uma experiência grátis de **7 dias**, contada do primeiro opt-in naquele telefone, guardada em `whatsapp_vinculos.experiencia_ate`. Não mexe em `scout_subscriptions`. Nesses 7 dias a cota sugerida é **3 clipes de até 60 segundos**, com teto de GPU de **US$ 2 por telefone**. No dia 8 o robô oferece R$ 49 por jogo ou R$ 149 por mês e não cobra.
 
 ---
 
@@ -34,7 +34,7 @@ Leitura do schema em `backend/prisma/schema.prisma` e das migrations até `028`.
 | Peça | Onde está | Uso neste plano |
 | --- | --- | --- |
 | Conta e trial | `users`, `scout_subscriptions`. Trial padrão 30 dias, plano `PERFORMANCE` durante o teste. Papel (`roles`) não é o plano. | WhatsApp só vincula um telefone a um `users.id`. Não cria um segundo tipo de conta. |
-| Trial de 7 dias | Não existe como produto. `EMAIL_VERIFICATION_GRACE_DAYS` vale 7, mas isso é prazo para confirmar e-mail, não duração do teste. | Não reaproveitar esse 7 como “trial de 7 dias”. |
+| Prazo de 7 dias no código | `EMAIL_VERIFICATION_GRACE_DAYS` vale 7. É o prazo para confirmar e-mail, não um produto. | Não reaproveitar essa variável. Os 7 dias da análise nascem em `whatsapp_vinculos.experiencia_ate`. |
 | Telegram | `users.telegram_chat_id`, `users.telegram_coach_chat_id`, `telegram_sessions`, `coach_assistant_audit`. Vínculo por comando, sessão em JSON. | O desenho de sessão e de auditoria serve de modelo. A senha não viaja no chat (o Telegram pede senha; o WhatsApp não vai pedir). |
 | Jogo | `jogos`: adversário, placar, `video_url`, `lineup` (JSON), `post_match_event_log` (JSON), `status`, `collection_phase`. | `video_url` aponta para o arquivo guardado. O scout oficial continua sendo o JSON e as tabelas de estatística. |
 | Posse | Segundos no `lineup`. Leitura em `21Scoutpro/utils/possessionStats.ts`. Colunas `possession_seconds_*` foram removidas em `backend/migrations/015_remove_possession_seconds.sql`. | Publicar posse = escrever o JSON do lineup, não recriar a coluna. |
@@ -128,7 +128,7 @@ Desenho que cabe nisso:
 - A pessoa começa. O botão do site abre `wa.me` com texto pronto (“Quero analisar um jogo”). Isso é opt-in de fato: ela escreveu primeiro.
 - Dentro da janela, o robô manda texto, botão e o PDF à vontade. São mensagens de serviço.
 - Modelo de utilidade só entra se a análise terminar **depois** que a janela fechou (fila longa, técnico sumiu). Texto sugerido, a submeter na Meta: “Sua análise do Scout 21 está pronta.” com botão de URL para o app. Categoria: utilidade, não marketing.
-- Não usar modelo de marketing para “seus 7 dias estão acabando” nem para oferta. Marketing custa uma ordem de grandeza a mais e machuca a qualidade do número.
+- A oferta do dia 8, quando a janela de 24 horas ainda está aberta, sai como mensagem de serviço, com os preços e sem link de pagamento. Janela fechada: a mesma frase espera a próxima mensagem da pessoa. Disparar a oferta no dia 8 para quem não escreveu é modelo de marketing (cerca de R$ 0,32 por entrega) e só entra se o Bruno aprovar esse gasto.
 
 ### Limites de mídia
 
@@ -165,24 +165,46 @@ A conta continua sendo e-mail + senha no app. O telefone é um vínculo, no mesm
 
 Passos, todos dentro da janela:
 
-1. Boas-vindas em uma frase: o que o robô faz, o que ele não faz (não é o suporte humano; suporte segue no 99148-6176), e que o vídeo de jogo com menor precisa de autorização do responsável.
+1. Boas-vindas com o texto de opt-in da seção abaixo: o que o robô faz, os 7 dias, a cota, o preço depois, e que o suporte humano segue no 99148-6176. O sim desse texto grava `opted_in_at` e `experiencia_ate` (opt-in mais 7 dias). O relógio não espera a conta do app existir.
 2. “Já tenho conta” ou “Quero criar”.
-3. A pessoa informa o e-mail. O backend manda um link mágico (o fluxo `magic_link` de `email_auth_tokens` já existe). Ela abre no navegador, entra, e o telefone gruda no usuário. Senha não é digitada no WhatsApp.
-4. Conta nova usa o mesmo `POST /api/auth/register` do site: teste de 30 dias, plano do teste, e-mail para verificar. Origem fica marcada como `whatsapp` num campo novo (ver SQL no final), sem mudar `TRIAL_DURATION_DAYS`.
-5. Antes do primeiro vídeo, um sim/não: “Confirmo que tenho autorização para enviar imagem destes atletas, inclusive menores.” Sem esse sim, o job nem é criado.
-6. Aí sim: “Manda um clipe de até 60 segundos como documento, ou um link.”
+3. A pessoa informa o e-mail. O backend manda um link mágico (o fluxo `magic_link` de `email_auth_tokens` já existe). Ela abre no navegador, entra, e o telefone gruda no usuário. Senha não é digitada no WhatsApp. Grudar a conta não move `experiencia_ate`.
+4. Conta nova usa o mesmo `POST /api/auth/register` do site: teste de 30 dias da conta, plano do teste, e-mail para verificar. Sem mudar `TRIAL_DURATION_DAYS` nem `trial_ends_at`.
+5. Antes do primeiro vídeo, um sim/não de imagem de atleta, inclusive menor. Sem esse sim, o job nem é criado. Pode estar no mesmo opt-in do passo 1.
+6. Aí sim: “Manda um clipe de até 60 segundos como documento.” Jogo de 40 minutos não entra nos 7 dias.
 
 Sessão multi-passo no mesmo formato de `telegram_sessions`: telefone, passo, payload JSON. Várias mensagens seguidas não podem disparar dois cadastros.
 
-### Trial de 7 dias (anúncio) contra 30 dias (site)
+### Experiência de 7 dias no WhatsApp
 
-**Recomendado:** o anúncio do WhatsApp não fala em teste de 7 dias da conta. Fala a mesma coisa que o site: 30 dias, sem cartão. O que é limitado é a análise: 1 clipe de até 60 segundos durante o teste. Jogo de 40 min é recurso pago.
+Decisão do Bruno em 05/12/2026, 16:56: os 7 dias são a experiência grátis da análise no WhatsApp. A conta do app continua com 30 dias no site, no e-mail e na página legal. São relógios diferentes.
 
-Motivo: o site, o e-mail de boas-vindas, a página legal e `getTrialDurationDays()` dizem 30. Dois prazos para a mesma conta geram suporte e cobrança percebida como armadilha. O “7” que já existe no código é outra coisa (prazo para verificar e-mail).
+**Como conta.** O primeiro opt-in do telefone grava `opted_in_at` e `experiencia_ate = opted_in_at + 7 dias`. Nova mensagem, nova conta no site ou novo vínculo de e-mail não zera nem estende essa data. `EMAIL_VERIFICATION_GRACE_DAYS` (também 7) não é este prazo e não é lido aqui.
 
-**Alternativa, se o Bruno quiser mesmo o anúncio de 7 dias:** só para contas cujo `acquisition_source` é `whatsapp`, gravar `trial_ends_at` com 7 dias na criação. O padrão global permanece 30. A landing não muda. O texto do WhatsApp e o e-mail dessa origem dizem 7, e a página legal ganha uma frase para essa origem antes de ir ao ar. Não fazer isso no MVP. Exige o Bruno escolher o texto com o Marketing, porque hoje a página legal promete 30 dias para contas novas.
+**Cota sugerida, dentro dos 7 dias.** O que acabar primeiro encerra a parte grátis:
 
-Quem faz: Backend guarda a origem. Marketing escreve a frase. App não troca o “30 dias” da landing neste ciclo.
+| Limite | Valor | Por quê |
+| --- | --- | --- |
+| Análises que chegam a `pronto` | 3 | Dá para repetir se o primeiro PDF sair fraco. Job que falha não consome a cota. |
+| Duração de cada vídeo | 60 segundos | Clipe, não jogo. Cabe no teto de mídia do WhatsApp. |
+| GPU por telefone | US$ 2 | Três clipes no cenário caro (partida fria, porta ingênua) ficam perto de US$ 1,50. O teto segura um loop. Um jogo de 40 min, sozinho, pode passar disso e por isso fica de fora. |
+
+Jogo completo, Drive de partida inteira e upload longo não rodam na experiência. A pessoa pode criar a conta de 30 dias no mesmo fluxo. Isso não libera o quarto clipe nem um jogo de 40 min.
+
+**Dia 8, e também o instante em que a cota estoura antes do dia 8.** O robô recusa o job novo e manda a oferta, sem cobrar, sem Pix, sem checkout e sem preencher `provider*` em `scout_subscriptions`:
+
+> Seus 7 dias de análise grátis no WhatsApp terminaram (ou a cota de 3 clipes acabou). Um jogo, até 40 min, sai a R$ 49. O mês, com 4 jogos, sai a R$ 149. Este chat não cobra. Para seguir, fale com a gente no (48) 99148-6176.
+
+Se a janela de 24 horas estiver aberta, isso é mensagem de serviço. Se estiver fechada, a mesma frase é a resposta na próxima mensagem da pessoa. Aviso ativo no dia 8, com a janela fechada, é modelo de marketing e só sai com o Bruno aceitando o custo.
+
+**Texto de opt-in (versão `wa-experiencia-7d-1`).** Entra na primeira mensagem do robô e, antes de ir ao ar, num parágrafo próprio da política. Não substitui o parágrafo dos 30 dias da conta.
+
+> A análise de vídeo pelo WhatsApp do Scout 21 é grátis por 7 dias, contados deste sim. Nesses 7 dias você pode enviar até 3 clipes, de no máximo 60 segundos cada. Não inclui jogo completo. No 8º dia, ou ao acabar os 3 clipes, a análise deixa de ser grátis: R$ 49 por jogo de até 40 minutos, ou R$ 149 por mês com 4 jogos. Este chat não pede cartão e não cobra. Se você criar conta no site, o teste do aplicativo continua sendo de 30 dias, outro prazo, outro serviço. Ao continuar, você confirma que tem autorização para enviar a imagem destes atletas, inclusive menores.
+
+**Modelagem mínima.** Coluna `whatsapp_vinculos.experiencia_ate`. O telefone pode existir antes do `user_id`, porque o opt-in acontece no chat. A cota não precisa de coluna própria: conta-se `video_analises` com o mesmo `phone_e164`, status `pronto` e `created_at < experiencia_ate`, e soma-se o custo de GPU estimado no JSON `metricas` até US$ 2. Nada em `scout_subscriptions`.
+
+**Alternativa de cota.** Um único clipe de até 3 minutos em vez de três de 60 segundos. Mostra melhor a posse e custa uma partida fria só. Pior para quem quer tentar de novo quando o PDF vier ruim. A sugestão fica nos 3 clipes curtos.
+
+Quem faz: Backend grava `experiencia_ate` e recusa job fora da cota. Marketing publica o texto acima no chat e o parágrafo na política, sem alterar os 30 dias da landing. App não troca o “30 dias” da conta.
 
 ---
 
@@ -192,7 +214,7 @@ Quem faz: Backend guarda a origem. Marketing escreve a frase. App não troca o �
 
 Três portas, nesta ordem de preferência:
 
-1. **Clipe pelo WhatsApp**, como documento, até 100 MB e até 90 segundos no MVP (60 segundos no teste grátis). O webhook só valida a assinatura `X-Hub-Signature-256`, grava o job e chama o worker. O worker baixa a mídia da Meta na hora. A URL de mídia da Cloud API expira em poucos minutos. Esperar a fila para baixar perde o arquivo.
+1. **Clipe pelo WhatsApp**, como documento, até 100 MB. Na experiência de 7 dias o teto é 60 segundos, e no máximo 3 clipes por telefone. O webhook só valida a assinatura `X-Hub-Signature-256`, grava o job e chama o worker. O worker baixa a mídia da Meta na hora. A URL de mídia da Cloud API expira em poucos minutos. Esperar a fila para baixar perde o arquivo.
 2. **Upload pela página do app**, link assinado do Supabase Storage, para qualquer coisa maior que um clipe. O WhatsApp manda o link da página (“subir o jogo”), a pessoa sobe o arquivo no navegador, o job segue igual. É a porta do jogo de 40 min. Não depende de yt-dlp nem do limite da Meta.
 3. **Link do Google Drive** compartilhado como “qualquer pessoa com o link”. O worker baixa pela API do Drive (arquivo do próprio técnico). Cabe em jogo inteiro e o técnico é o dono do arquivo.
 
@@ -352,7 +374,7 @@ Tudo no repositório `free`. A API continua Express. O banco continua o Supabase
 
 Tabelas novas (SQL ilustrativo no final deste arquivo, para o Bruno rodar depois):
 
-- `whatsapp_vinculos` — telefone E.164, usuário, opt-in, versão do texto, autorização de menores.
+- `whatsapp_vinculos` — telefone E.164, usuário (pode nascer nulo, até o link mágico), opt-in, `experiencia_ate`, versão do texto, autorização de menores. O prazo de 7 dias mora aqui, não na assinatura.
 - `whatsapp_sessoes` — igual a `telegram_sessions`.
 - `video_analises` — o job. Aponta para `users`, `equipes` e, quando já existir, `jogos`. Guarda status, origem, caminho do arquivo, duração, caminho do PDF, métricas em JSON.
 - `video_eventos_revisao` — lance sugerido, tempo em ms, tipo, confiança, track, `jogador_id` opcional, decisão `pendente` / `aceito` / `rejeitado`.
@@ -455,7 +477,7 @@ O robô não cobra, não manda link de pagamento e não chama Stripe. Os ganchos
 
 ### Decisão recomendada
 
-Add-on, separado do plano ESSENCIAL / COMPETICAO / PERFORMANCE. O teste de 30 dias inclui 1 clipe de até 60 segundos, sem jogo completo.
+Add-on, separado do plano ESSENCIAL / COMPETICAO / PERFORMANCE e separado do teste de 30 dias da conta. A experiência de 7 dias no WhatsApp inclui até 3 clipes de 60 segundos e no máximo US$ 2 de GPU por telefone. Jogo de 40 min é pago desde o primeiro, mesmo dentro dos 7 dias.
 
 | Oferta | Preço sugerido | O que inclui |
 | --- | --- | --- |
@@ -487,7 +509,7 @@ Papéis: o clube ou o técnico é o controlador do elenco. A Scout 21 é operado
 
 ### Decisão recomendada
 
-- Base: execução do serviço que a pessoa pediu, mais o consentimento específico para imagem de atleta e, se houver menor, a declaração de que o responsável autorizou. Sem o sim do passo 5 da seção 1, não há job.
+- Base: execução do serviço que a pessoa pediu, mais o consentimento específico para imagem de atleta e, se houver menor, a declaração de que o responsável autorizou. O mesmo texto (`wa-experiencia-7d-1`, seção 1) cita os 7 dias, a cota e o preço do dia 8. Sem esse sim, não há job. A página legal do site mantém os 30 dias da conta e ganha um parágrafo só da análise no WhatsApp, com os mesmos 7 dias, antes de o canal ir ao ar. Este PR não edita essa página.
 - A equipe tem `categoria`. Se a categoria indicar base, sub-13, sub-15, sub-17 ou sub-20, o sim de menores é obrigatório e fica em `menores_autorizados_em`. Na dúvida, tratar como menor.
 - Identificar por número de camisa, não por rosto. Não criar galeria de rostos. Não mandar o vídeo para treino sem um segundo opt-in, desmarcado por padrão.
 - Suboperadores que verão o arquivo: Supabase (banco e storage) e o provedor de GPU (Modal, região a escolher na hora de abrir a conta). Preferir região que o jurídico aceite e escrever isso na política de privacidade antes do primeiro vídeo de cliente. Vast e “GPU de desconhecido” ficam de fora por este motivo.
@@ -513,7 +535,7 @@ Ninguém liga GPU, número novo ou mensagem paga sem o Bruno. Nenhum passo abaix
 
 ### MVP — clipe curto vira PDF
 
-Entregável: o técnico manda um clipe de até 90 segundos (60 no teste), recebe um PDF no WhatsApp com posse estimada, tempo de bola e frames, e um link de status. Nada é escrito em `jogos`. Passe não aparece. Gol não é detectado como placar.
+Entregável: dentro dos 7 dias e da cota (3 clipes de até 60 segundos, teto de US$ 2 de GPU), o técnico manda um clipe, recebe um PDF no WhatsApp com posse estimada, tempo de bola e frames, e um link de status. Nada é escrito em `jogos`. Passe não aparece. Gol não é detectado como placar. Passou o prazo ou a cota, a resposta é a oferta de R$ 49 ou R$ 149, sem cobrança.
 
 Aceite:
 
@@ -521,7 +543,7 @@ Aceite:
 - Webhook recusa chamada sem assinatura.
 - Clipe da demo (os 14 s, se a Coleta ainda tiver o arquivo) gera PDF em menos de 5 minutos depois da partida fria, com o selo de estimativa.
 - O PDF usa fundo `#09090b`, ciano `#00f0ff`, Montserrat itálico e DM Sans.
-- Conta nova por esse canal fica com trial de 30 dias, igual ao site.
+- Conta nova por esse canal fica com trial de 30 dias da conta, igual ao site. O opt-in do chat grava `experiencia_ate` em 7 dias e a cota de 3 clipes, sem alterar `TRIAL_DURATION_DAYS`.
 - Sem o sim de autorização, o clipe é recusado.
 - Job duplicado não liga duas GPUs.
 - SQL, se o Bruno já tiver rodado, cria as tabelas do final deste arquivo. Se não tiver, o MVP pode guardar o PDF e o status num armazenamento temporário do worker, mas não em produção improvisada. Preferível o Bruno rodar o SQL antes do primeiro clipe de cliente.
@@ -532,7 +554,7 @@ Riscos: partida fria estoura a expectativa de “minutos”; bola invisível dei
 
 ### v1 — revisão e scout de verdade
 
-Entregável: re-ID por cor, número quando o OCR acertar, tela de revisão, publicar no jogo vazio, link do Drive e upload da página para jogo até 40 min, cota do teste (1 clipe) e cota paga ainda manual (o Bruno marca a conta; o bot não cobra).
+Entregável: re-ID por cor, número quando o OCR acertar, tela de revisão, publicar no jogo vazio, link do Drive e upload da página para jogo até 40 min. A experiência de 7 dias segue valendo só para os 3 clipes. Jogo de 40 min depende da oferta (o Bruno marca a conta como paga; o bot não cobra).
 
 Aceite:
 
@@ -544,7 +566,7 @@ Aceite:
 - `clockSnapshot` intocado.
 - Elenco com `numero_camisa` preenchido casa o track certo em pelo menos um jogo de prova filmado de propósito.
 
-Esforço: alto. App (tela), Backend (transação de publicar e o cuidado de não clobber), Coleta (juntar tracks, limiar de confiança), Elenco (número e categoria corretos nos times de prova), Marketing (frase da cota, ainda sem anúncio de 7 dias).
+Esforço: alto. App (tela), Backend (transação de publicar e o cuidado de não clobber), Coleta (juntar tracks, limiar de confiança), Elenco (número e categoria corretos nos times de prova), Marketing (opt-in com os 7 dias e parágrafo da política, landing da conta permanece em 30).
 
 Riscos: publicar cedo demais suja ranking; Drive com arquivo não compartilhado falha (mensagem tem que explicar o compartilhamento); jogo de 40 min no cenário “porta ingênua” custa dólares e passa de meia hora (medir antes de prometer horário no WhatsApp).
 
@@ -565,7 +587,7 @@ Riscos: passe “quase bom” publicado cedo destrói a confiança do scout manu
 
 ### Quem não faz o quê
 
-- Marketing não muda a landing de 30 dias para 7 neste plano.
+- Marketing anuncia os 7 dias no WhatsApp e na política, como experiência da análise. Não muda a landing de 30 dias da conta.
 - Elenco não etiqueta vídeo. Isso é Coleta. Elenco cuida de número, categoria e nome.
 - App não chama a GPU.
 - Backend não escolhe o limiar do modelo.
@@ -593,7 +615,7 @@ Só para o Bruno riscar. Nada disso foi contratado nem deve ser contratado por a
 
 - **ID fragmentado.** A demo já mediu. Publicar track cru como jogador é o pior bug possível, porque contamina ranking e minutagem. Por isso o MVP não publica no scout.
 - **Passe não validado.** Mostrar passe “porque o modelo achou” compete com o scout que o técnico preenche à mão e perde. Fica de fora até o critério da v2.
-- **Dois trials.** Anunciar 7 dias no chat e 30 no site. A recomendação é não anunciar 7.
+- **Dois prazos no mesmo texto.** Sete dias da análise e 30 dias da conta precisam aparecer juntos, com a frase de que são serviços diferentes. O opt-in `wa-experiencia-7d-1` faz isso. O que não se faz é gravar 7 em `trial_ends_at`.
 - **Bridge como atalho.** Colocar o Baileys na frente para “já termos o número” queima o 99148-6176.
 - **YouTube.** Atalho de ingestão com termo de uso contrário. A porta oficial do jogo longo é upload ou Drive.
 - **Fila com bug.** Reprocessar o mesmo arquivo a noite inteira estoura o teto de GPU. Idempotência por hash do arquivo + teto duro no provedor.
@@ -613,10 +635,13 @@ O Bruno roda isto depois, no projeto `mymuvraqtnoqtuzoimj`, quando mandar implem
 
 CREATE TABLE IF NOT EXISTS whatsapp_vinculos (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,
   phone_e164 text NOT NULL,
   wa_id text,
   opted_in_at timestamptz NOT NULL,
+  -- Fim da experiencia gratis da analise. opted_in_at + 7 dias.
+  -- Nao prorroga. Nao le scout_subscriptions.trial_ends_at.
+  experiencia_ate timestamptz NOT NULL,
   consent_text_version text NOT NULL,
   menores_autorizados_em timestamptz,
   acquisition_source text NOT NULL DEFAULT 'whatsapp',
@@ -636,6 +661,7 @@ CREATE TABLE IF NOT EXISTS whatsapp_sessoes (
 CREATE TABLE IF NOT EXISTS video_analises (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  phone_e164 text,
   equipe_id uuid REFERENCES equipes(id) ON DELETE SET NULL,
   jogo_id uuid REFERENCES jogos(id) ON DELETE SET NULL,
   status text NOT NULL DEFAULT 'recebido',
@@ -717,6 +743,6 @@ Na hora de implementar, o Prisma ganha os `model` correspondentes e um `@@map`. 
 - Implementar webhook, worker, tela ou PDF.
 - Abrir conta na Meta, na Modal, na RunPod ou em qualquer cobrador.
 - Rodar o SQL acima, gerar client Prisma, ou tocar o projeto Supabase.
-- Mudar `TRIAL_DURATION_DAYS`, a landing, a página legal ou o número do rodapé.
+- Mudar `TRIAL_DURATION_DAYS`, a landing ou o número do rodapé. O parágrafo dos 7 dias na política é tarefa do Marketing antes do canal ir ao ar, não edição deste PR.
 - Merge para `main` de qualquer coisa que não seja documentação, e mesmo esta documentação só entra se o Bruno aprovar o PR.
 - Cobrança. O bot não envia Pix, não cria checkout e não marca `provider*` em `scout_subscriptions`.
