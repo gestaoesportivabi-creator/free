@@ -16,7 +16,7 @@ import {
   markKeepSessionAfterFinalize,
 } from '../utils/openMatchAnalysis';
 import { performFinalizeNavigation } from '../utils/sessionRestore';
-import { exitLiveScoutToDashboard, shouldClearExplicitStartOnLeave } from '../utils/liveScoutExit';
+import { exitLiveScoutToDashboard, retainScoutProgressOnLeave } from '../utils/liveScoutExit';
 import { isTrialExpiredSaveError } from '../utils/trialExpiredSave';
 import { stashFinalizedMatch } from '../utils/finalizedMatchHandoff';
 import { readKickoffTime, resolveRealtimeOpenTarget } from '../utils/reopenRealtimeCollection';
@@ -58,10 +58,12 @@ interface RealtimeScoutData {
   explicitStart?: boolean;
 }
 
-export const RealtimeScoutPage: React.FC<{
-  /** Mesma aba: router da App, sem `location.assign` / reload. */
-  onSoftNavigateDashboard?: () => void;
-}> = ({ onSoftNavigateDashboard }) => {
+export type RealtimeScoutPageProps = {
+  /** Router da App. Obrigatório: sem ele a saída cai no assign de /dashboard. */
+  onSoftNavigateDashboard: () => void;
+};
+
+export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavigateDashboard }) => {
   const [scoutData, setScoutData] = useState<RealtimeScoutData | null>(null);
   const [match, setMatch] = useState<MatchRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -209,10 +211,11 @@ export const RealtimeScoutPage: React.FC<{
           localStorage.removeItem('realtimeScoutData');
           exitLiveScoutToDashboard({
             hasLiveOpener: false,
-            pushState: (url) => window.history.pushState({}, '', url),
+            pushState: () => {},
             assign: (url) => window.location.assign(url),
             close: () => window.close(),
             onSoftNavigateDashboard,
+            clockSnapshot: reopenMatch.lineup?.clockSnapshot,
           });
           return;
         }
@@ -249,9 +252,7 @@ export const RealtimeScoutPage: React.FC<{
   }, []);
 
   const exitRealtimeScout = () => {
-    if (shouldClearExplicitStartOnLeave()) {
-      clearExplicitScoutStart();
-    }
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     localStorage.removeItem('realtimeScoutData');
     if (window.opener && !window.opener.closed) {
       window.close();
@@ -259,10 +260,11 @@ export const RealtimeScoutPage: React.FC<{
     }
     exitLiveScoutToDashboard({
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
+      pushState: () => {},
       assign: (url) => window.location.assign(url),
       close: () => window.close(),
       onSoftNavigateDashboard,
+      clockSnapshot: match?.lineup?.clockSnapshot,
     });
   };
 
@@ -301,10 +303,11 @@ export const RealtimeScoutPage: React.FC<{
         /* fall through to same-tab dashboard */
       }
     }
-    // Soft navigation — reload via location.assign remontava o App e caía em /login.
+    // Router da App. Sem ele, performFinalizeNavigation faz assign('/dashboard').
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     performFinalizeNavigation({
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
+      pushState: () => {},
       assign: (url) => window.location.assign(url),
       close: () => window.close(),
       softRoute: onSoftNavigateDashboard,

@@ -54,6 +54,7 @@ import { AthleteWellnessForm } from './components/athlete/AthleteWellnessForm';
 import { AthleteProfile } from './components/athlete/AthleteProfile';
 import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
+import { onSoftNavigateDashboard } from './utils/liveScoutExit';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
 import { consumeFinalizedMatch, MATCHES_DIRTY_KEY } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
@@ -1936,7 +1937,18 @@ export default function App() {
   }
 
   const handoffRealtimeToDashboard = () => {
-    window.history.pushState({}, '', '/dashboard');
+    const openGameList = consumeOpenGameList();
+    const openAnalysis = Boolean(peekOpenMatchAnalysisId());
+    const next = onSoftNavigateDashboard(
+      {
+        pathname: window.location.pathname,
+        currentRoute,
+        leftRealtime,
+        activeTab,
+      },
+      { openGameList, openAnalysis }
+    );
+    window.history.pushState({}, '', next.pathname);
     try {
       if (!currentUser && localStorage.getItem('token')) {
         const raw = localStorage.getItem('user');
@@ -1955,8 +1967,9 @@ export default function App() {
     void loadMatchesRef.current();
     void loadChampionshipMatchesRef.current();
     setAssistantOpen(false);
-    setLeftRealtime(true);
+    setLeftRealtime(next.leftRealtime);
     setCurrentRoute('app');
+    setActiveTab(next.activeTab);
   };
 
   // Tempo real dedicado para a coleta autenticada.
