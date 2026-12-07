@@ -7,7 +7,6 @@ import {
   shouldClearExplicitStartOnLeave,
   type SoftDashboardRoute,
 } from './liveScoutExit';
-import { performFinalizeNavigation } from './sessionRestore';
 import {
   hasExplicitScoutStart,
   markExplicitScoutStart,
@@ -36,29 +35,64 @@ function storageMock(): Storage {
 const squad = ['2', '7', '8', '9', '10'];
 
 describe('saída da coleta ao vivo (P0 Verify 5)', () => {
-  it('sem onSoftNavigateDashboard não faz só pushState', () => {
-    let pushed: string | null = null;
-    let assigned: string | null = null;
-    const route: SoftDashboardRoute = {
-      pathname: '/scout-realtime',
-      currentRoute: 'app',
-      leftRealtime: false,
-      activeTab: 'dashboard',
+  it('missing-router faz assign e guarda explicitStart e clockSnapshot', () => {
+    const previousLocal = globalThis.localStorage;
+    const previousSession = globalThis.sessionStorage;
+    globalThis.localStorage = storageMock();
+    globalThis.sessionStorage = storageMock();
+    const clockSnapshot = {
+      state: 'PAUSADO' as const,
+      currentTimeSeconds: 455,
+      period: '1T' as const,
+      isRunning: false,
+      firstHalfLocked: false,
     };
-    const kind = performFinalizeNavigation({
-      hasLiveOpener: false,
-      pushState: (url) => {
-        pushed = url;
+    const match = {
+      status: 'disponivel' as const,
+      postMatchEventCount: 0,
+      teamStats: { goals: 0, passesCorrect: 0 },
+      playerStats: {},
+      lineup: {
+        players: [] as string[],
+        selectedPlayerIds: squad,
+        clockSnapshot,
       },
-      assign: (url) => {
-        assigned = url;
-      },
-      close: () => {},
-    });
-    expect(kind).toBe('missing-router');
-    expect(pushed).toBeNull();
-    expect(assigned).toBeNull();
-    expect(screenAfterLiveScoutExit(route)).toBe('scout');
+    };
+    try {
+      markExplicitScoutStart();
+      let pushed: string | null = null;
+      let assigned: string | null = null;
+      const route: SoftDashboardRoute = {
+        pathname: '/scout-realtime',
+        currentRoute: 'app',
+        leftRealtime: false,
+        activeTab: 'dashboard',
+      };
+      const kind = exitLiveScoutToDashboard({
+        hasLiveOpener: false,
+        pushState: (url) => {
+          pushed = url;
+        },
+        assign: (url) => {
+          assigned = url;
+        },
+        close: () => {},
+        clockSnapshot,
+      });
+      expect(kind).toBe('missing-router');
+      expect(pushed).toBeNull();
+      expect(assigned).toBe('/dashboard');
+      expect(screenAfterLiveScoutExit(route)).toBe('scout');
+      expect(hasExplicitScoutStart()).toBe(true);
+      expect(sessionStorage.getItem(REALTIME_FRESH_KEY)).toBe('1');
+      expect(clockSnapshot.currentTimeSeconds).toBe(455);
+      expect(peekOpenPrep()).toBeNull();
+      expect(localStorage.getItem(OPEN_PREP_KEY)).toBeNull();
+      expect(shouldReturnUnconfirmedRealtimeToPrep(match, true)).toBe(false);
+    } finally {
+      globalThis.localStorage = previousLocal;
+      globalThis.sessionStorage = previousSession;
+    }
   });
 
   it('com onSoftNavigateDashboard troca a rota da App e não dá assign', () => {
