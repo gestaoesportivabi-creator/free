@@ -44,15 +44,18 @@ export function screenAfterLiveScoutExit(route: SoftDashboardRoute): LiveScoutSc
 }
 
 /**
- * Saída da coleta ao vivo na mesma aba: sessão e relógio ficam; o App troca a rota.
- * Não usa location.assign (reload). Sem onSoftNavigateDashboard não faz só pushState.
+ * Saída da coleta ao vivo. Com `onSoftNavigateDashboard`, o App troca a rota.
+ * Sem ele, último recurso é `assign('/dashboard')` — nunca só `pushState`.
+ * explicitStart e clockSnapshot são guardados antes desse assign.
  */
-export function exitLiveScoutToDashboard(
+export function exitLiveScoutToDashboard<T>(
   deps: Pick<FinalizeNavigationDeps, 'hasLiveOpener' | 'close' | 'pushState' | 'assign'> & {
     onSoftNavigateDashboard?: () => void;
     keepSession?: () => void;
+    clockSnapshot?: T | null;
   }
 ): ReturnType<typeof performFinalizeNavigation> {
+  retainScoutProgressOnLeave(deps.clockSnapshot);
   (deps.keepSession ?? markKeepSessionAfterFinalize)();
   return performFinalizeNavigation({
     hasLiveOpener: deps.hasLiveOpener,
