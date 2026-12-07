@@ -16,7 +16,7 @@ import {
   markKeepSessionAfterFinalize,
 } from '../utils/openMatchAnalysis';
 import { performFinalizeNavigation } from '../utils/sessionRestore';
-import { exitLiveScoutToDashboard, shouldClearExplicitStartOnLeave } from '../utils/liveScoutExit';
+import { exitLiveScoutToDashboard, retainScoutProgressOnLeave } from '../utils/liveScoutExit';
 import { isTrialExpiredSaveError } from '../utils/trialExpiredSave';
 import { stashFinalizedMatch } from '../utils/finalizedMatchHandoff';
 import { readKickoffTime, resolveRealtimeOpenTarget } from '../utils/reopenRealtimeCollection';
@@ -209,8 +209,8 @@ export const RealtimeScoutPage: React.FC<{
           localStorage.removeItem('realtimeScoutData');
           exitLiveScoutToDashboard({
             hasLiveOpener: false,
-            pushState: (url) => window.history.pushState({}, '', url),
-            assign: (url) => window.location.assign(url),
+            pushState: () => {},
+            assign: () => {},
             close: () => window.close(),
             onSoftNavigateDashboard,
           });
@@ -249,9 +249,7 @@ export const RealtimeScoutPage: React.FC<{
   }, []);
 
   const exitRealtimeScout = () => {
-    if (shouldClearExplicitStartOnLeave()) {
-      clearExplicitScoutStart();
-    }
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     localStorage.removeItem('realtimeScoutData');
     if (window.opener && !window.opener.closed) {
       window.close();
@@ -259,8 +257,8 @@ export const RealtimeScoutPage: React.FC<{
     }
     exitLiveScoutToDashboard({
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
-      assign: (url) => window.location.assign(url),
+      pushState: () => {},
+      assign: () => {},
       close: () => window.close(),
       onSoftNavigateDashboard,
     });
@@ -304,8 +302,8 @@ export const RealtimeScoutPage: React.FC<{
     // Soft navigation — reload via location.assign remontava o App e caía em /login.
     performFinalizeNavigation({
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
-      assign: (url) => window.location.assign(url),
+      pushState: () => {},
+      assign: () => {},
       close: () => window.close(),
       softRoute: onSoftNavigateDashboard,
     });
