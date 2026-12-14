@@ -36,11 +36,11 @@ import {
   isEmailNotVerifiedSaveError,
   isTrialExpiredSaveError,
   notifyEmailNotVerifiedMatchSave,
-  notifyTrialExpiredMatchSave,
   PLANS_CTA_HREF,
   PLANS_CTA_LABEL,
   trialExpiredMatchSaveMessage,
 } from '../utils/trialExpiredSave';
+import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { REGULATION_HALF_SECONDS, getEventStamp, type ClockSnapshot } from '../services/clockService';
 import {
   buildPersistedClockSnapshot,
@@ -621,6 +621,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const [finalizeTrialExpired, setFinalizeTrialExpired] = useState(false);
+  const [liveTrialExpired, setLiveTrialExpired] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   
   // Estados para tiro livre e pênalti (fluxo inline)
@@ -2634,7 +2635,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         commitPersistedSignature(JSON.stringify(savedMatch));
       } catch (err) {
         if (isTrialExpiredSaveError(err)) {
-          notifyTrialExpiredMatchSave(true);
+          setLiveTrialExpired(true);
           autosaveSkipRef.current = false;
           return;
         }
@@ -2790,7 +2791,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         suppressBeforeUnloadRef.current = false;
         autosaveSkipRef.current = false;
         if (isTrialExpiredSaveError(err)) {
-          notifyTrialExpiredMatchSave(true);
+          setLiveTrialExpired(true);
           return;
         }
         if (isEmailNotVerifiedSaveError(err)) {
@@ -4112,6 +4113,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       useFullViewport ? 'inset-0 h-dvh min-h-dvh' : `${leftOffset} top-0 right-0 bottom-0`
     }`}>
       <div className="w-full h-full min-h-0 bg-black flex flex-col relative overflow-hidden">
+        {liveTrialExpired && (
+          <div className="shrink-0 px-3 pt-3">
+            <TrialExpiredNotice />
+          </div>
+        )}
         {topRightNotice && (
           <div
             role="alert"

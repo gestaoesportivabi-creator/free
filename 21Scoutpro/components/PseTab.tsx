@@ -6,6 +6,12 @@ import { wellnessApi } from '../services/api';
 import { resolveEquipeIdFromSchedules } from '../utils/resolveEquipeId';
 import { formatDateSafe } from '../utils/dateUtils';
 import { fetchPseJogosFromApi, fetchPseTreinosFromApi } from '../utils/wellnessStaffData';
+import type { CalendarSavedMatch } from '../utils/calendarListStatus';
+import {
+  resolveWellnessJogoId,
+  savedJogoIdFromBulk,
+  type WellnessAgendaMatch,
+} from '../utils/wellnessJogoLink';
 
 type Period = 'matutino' | 'vespertino' | 'noturno';
 
@@ -26,12 +32,13 @@ type PseEvent =
   | { type: 'treino'; eventKey: string; date: string; time: string; activity: string; period: Period }
   | { type: 'jogo'; eventKey: string; date: string; time?: string; opponent: string; competition?: string };
 
-type ChampionshipMatchForPse = { id: string; date: string; time?: string; opponent: string; competition?: string };
+type ChampionshipMatchForPse = WellnessAgendaMatch;
 
 interface PseTabProps {
   schedules: WeeklySchedule[];
   championshipMatches: ChampionshipMatchForPse[];
   players: Player[];
+  matches?: CalendarSavedMatch[];
 }
 
 type StoredPseJogos = Record<string, Record<string, number>>;
@@ -41,6 +48,7 @@ export const PseTab: React.FC<PseTabProps> = ({
   schedules = [],
   championshipMatches = [],
   players = [],
+  matches = [],
 }) => {
   const [pseJogos, setPseJogos] = useState<StoredPseJogos>({});
   const [pseTreinos, setPseTreinos] = useState<StoredPseTreinos>({});
@@ -50,6 +58,7 @@ export const PseTab: React.FC<PseTabProps> = ({
   const [playerSearch, setPlayerSearch] = useState('');
   const [savingEventKey, setSavingEventKey] = useState<string | null>(null);
   const [savedAtByEvent, setSavedAtByEvent] = useState<Record<string, string>>({});
+  const [linkedJogoIdByAgenda, setLinkedJogoIdByAgenda] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let mounted = true;
@@ -102,7 +111,15 @@ export const PseTab: React.FC<PseTabProps> = ({
           .filter(([, value]) => typeof value === 'number')
           .map(([jogadorId, value]) => ({ jogoId: ev.eventKey, jogadorId, value, valor: value }));
         if (items.length === 0) return;
-        await wellnessApi.saveBulk('pse-jogo', items);
+        const saved = await wellnessApi.saveBulk('pse-jogo', items);
+        const returnedId = savedJogoIdFromBulk(saved);
+        if (returnedId && returnedId !== ev.eventKey) {
+          setLinkedJogoIdByAgenda((prev) => ({ ...prev, [ev.eventKey]: returnedId }));
+          setPseJogos((prev) => ({
+            ...prev,
+            [returnedId]: { ...(prev[returnedId] || {}), ...(prev[ev.eventKey] || {}) },
+          }));
+        }
       } else {
         const equipeId = resolveEquipeIdFromSchedules(schedules);
         if (!equipeId) {
@@ -121,7 +138,12 @@ export const PseTab: React.FC<PseTabProps> = ({
       window.dispatchEvent(new Event('wellness-updated'));
     } catch (err) {
       console.error('Erro ao salvar sessão PSE no servidor:', err);
-      alert('Falha ao salvar no servidor. Verifique a conexão e tente novamente.');
+      const detail = err instanceof Error ? err.message : '';
+      alert(
+        detail.includes('não encontrado')
+          ? 'Não foi possível salvar a PSE: o jogo desta partida não foi encontrado.'
+          : 'Falha ao salvar no servidor. Verifique a conexão e tente novamente.'
+      );
     } finally {
       setSavingEventKey(null);
     }
@@ -158,9 +180,11 @@ export const PseTab: React.FC<PseTabProps> = ({
     });
     (Array.isArray(championshipMatches) ? championshipMatches : []).forEach(m => {
       if (!m?.id || !m?.date) return;
+      const collectedId =
+        linkedJogoIdByAgenda[m.id] || resolveWellnessJogoId(m, matches, championshipMatches);
       list.push({
         type: 'jogo',
-        eventKey: m.id,
+        eventKey: collectedId || m.id,
         date: m.date,
         time: m.time,
         opponent: m.opponent || '—',
@@ -169,7 +193,7 @@ export const PseTab: React.FC<PseTabProps> = ({
     });
     list.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
     return list;
-  }, [schedules, championshipMatches]);
+  }, [schedules, championshipMatches, matches, linkedJogoIdByAgenda]);
 
   const resolveEventData = (ev: PseEvent): Record<string, number> | undefined => {
     if (ev.type === 'jogo') return pseJogos[ev.eventKey];

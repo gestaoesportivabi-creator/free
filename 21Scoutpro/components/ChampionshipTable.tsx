@@ -5,6 +5,8 @@ import { setChampionshipCards } from '../utils/championshipCards';
 import { parseLocalDateOnly, isDateInPast, formatDateSafe, getTodayLocalYmd } from '../utils/dateUtils';
 import { splitChampionshipFixtures } from '../utils/championshipMatchBuckets';
 import { LockedFeatureBlock } from './EmBreve';
+import { TrialExpiredNotice } from './TrialExpiredNotice';
+import { isTrialExpiredSaveResult } from '../utils/trialExpiredSave';
 
 export interface ChampionshipMatch {
     id: string;
@@ -28,7 +30,7 @@ interface SavedMatch {
 interface ChampionshipTableProps {
     matches?: ChampionshipMatch[];
     competitions?: string[]; // Competições disponíveis
-    onSave?: (match: ChampionshipMatch) => void | boolean | Promise<void | boolean>;
+    onSave?: (match: ChampionshipMatch) => void | boolean | 'trial_expired' | Promise<void | boolean | 'trial_expired'>;
     onDelete?: (id: string) => void;
     onUseForInput?: (match: ChampionshipMatch) => void; // Callback para usar na aba Input de Dados
     onRefresh?: () => void; // Callback para recarregar dados da API
@@ -58,6 +60,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
     isFreePlan = false,
 }) => {
     const [isCreating, setIsCreating] = useState(false);
+    const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [isAmistoso, setIsAmistoso] = useState(false);
     // Lista de competições: campeonatos (props) primeiro, depois da API
@@ -142,8 +145,13 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                 scoreTarget: formData.scoreTarget
             } as any;
 
+        setTrialExpiredNotice(false);
         if (onSave) {
             const ok = await Promise.resolve(onSave(matchToSave));
+            if (isTrialExpiredSaveResult(ok)) {
+                setTrialExpiredNotice(true);
+                return;
+            }
             if (ok === false) return;
         }
 
@@ -266,6 +274,10 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
             };
             if (onSave) {
                 const ok = await Promise.resolve(onSave(matchToSave));
+                if (isTrialExpiredSaveResult(ok)) {
+                    setTrialExpiredNotice(true);
+                    return;
+                }
                 if (ok === false) return;
             }
         }
@@ -326,6 +338,10 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
             for (const match of importedMatches) {
                 if (onSave) {
                     const ok = await Promise.resolve(onSave(match));
+                    if (isTrialExpiredSaveResult(ok)) {
+                        setTrialExpiredNotice(true);
+                        return;
+                    }
                     if (ok === false) return;
                 }
             }
@@ -533,6 +549,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                         <p className="text-zinc-500 text-[10px] font-semibold mb-4">
                             Partida scoutável (amistoso ou campeonato)
                         </p>
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         
                         {/* Toggle Amistoso */}
                         <div className="mb-4 flex items-center gap-3 p-3 bg-black rounded-lg border border-zinc-800">
@@ -1237,6 +1254,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                             </button>
                         </div>
                         
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         <div className="flex gap-2 mt-6">
                             <button
                                 onClick={handleSaveChampionshipMatches}
@@ -1444,6 +1462,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                                 <X size={24} />
                             </button>
                         </div>
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         
                         <div className="space-y-4">
                             <div>
