@@ -409,4 +409,49 @@ describe('isolamento de PSE/PSR entre tenants', () => {
     assert.equal(jogo.calls.includes('create'), false);
     assert.equal(jogo.calls.includes('jogo:jogo-a'), true);
   });
+
+  test('PSE de jogo aceita o id da agenda e grava no jogo coletado', async () => {
+    const created: unknown[] = [];
+    const io: ClassicIo = {
+      async findMany() {
+        return [];
+      },
+      async findFirst() {
+        return null;
+      },
+      async update() {
+        return {};
+      },
+      async create(args) {
+        created.push(args);
+        return { id: 'pse-1' };
+      },
+      async jogoEquipeId() {
+        return null;
+      },
+      async resolveJogoId(rawId) {
+        if (rawId !== 'agenda-14') return null;
+        return { id: 'jogo-23', equipeId: 'eq-1' };
+      },
+    };
+    const res = mockRes();
+    await callSave(
+      res,
+      mockReq({
+        type: 'pse-jogo',
+        body: {
+          items: [
+            { jogadorId: 'j1', jogoId: 'agenda-14', value: 7 },
+            { jogadorId: 'j2', jogoId: 'agenda-14', value: 8 },
+          ],
+        },
+      }),
+      fakeRepo().repo,
+      accessFor({ j1: ['eq-1'], j2: ['eq-1'] }, io)
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(created.length, 2);
+    const payloads = created.map((row) => (row as { data: { jogoId: string } }).data.jogoId);
+    assert.deepEqual(payloads, ['jogo-23', 'jogo-23']);
+  });
 });

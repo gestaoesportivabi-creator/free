@@ -24,8 +24,8 @@ import {
   isEmailNotVerifiedSaveError,
   isTrialExpiredSaveError,
   notifyEmailNotVerifiedMatchSave,
-  notifyTrialExpiredMatchSave,
 } from '../utils/trialExpiredSave';
+import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { EMPTY_UNION_EVENT_LOG_MESSAGE, isEmptyUnionEventLogError } from '../utils/eventLogConflict';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
@@ -303,6 +303,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         return toLocalYmd(new Date(now.getFullYear(), now.getMonth() + 2, 0));
     });
     const [viewMode, setViewMode] = useState<'calendar' | 'form' | 'analysis'>('calendar');
+    const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
     const [selectedMatch, setSelectedMatch] = useState<MatchRecord | null>(null);
     const [eventLogLoading, setEventLogLoading] = useState(false);
     const [eventLogLoadError, setEventLogLoadError] = useState<string | null>(null);
@@ -1704,7 +1705,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         } catch (error) {
             console.error('❌ Erro ao salvar partida:', error);
             if (isTrialExpiredSaveError(error)) {
-                notifyTrialExpiredMatchSave(true);
+                setTrialExpiredNotice(true);
                 return;
             }
             if (isEmailNotVerifiedSaveError(error)) {
@@ -2174,7 +2175,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         } catch (error) {
             console.error('Erro ao salvar análise técnica:', error);
             if (isTrialExpiredSaveError(error)) {
-                notifyTrialExpiredMatchSave(true);
+                setTrialExpiredNotice(true);
             } else if (isEmailNotVerifiedSaveError(error)) {
                 notifyEmailNotVerifiedMatchSave();
             } else if (isEmptyUnionEventLogError(error)) {
@@ -2288,6 +2289,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
 
     return (
         <div className="space-y-6 animate-fade-in pb-12">
+            {trialExpiredNotice && <TrialExpiredNotice />}
             {viewMode === 'calendar' && (
                 <div className="space-y-6" lang="pt-BR">
                     <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg">

@@ -64,6 +64,12 @@ export const env = {
   /** Hermes Web API (dashboard chat) — URL pública do proxy VPS + Bearer key */
   HERMES_WEB_API_URL: process.env.HERMES_WEB_API_URL || '',
   HERMES_WEB_API_KEY: process.env.HERMES_WEB_API_KEY || '',
+  /**
+   * Id anunciado em GET /v1/models. O padrão `hermes-agent` é o servidor Scout21.
+   * `minimax/...` é o LLM interno do VPS, não o model id do POST /v1/chat/completions
+   * (esse id errado volta 4xx e o BFF responde 502).
+   */
+  HERMES_WEB_MODEL: process.env.HERMES_WEB_MODEL || '',
 
   /** Resend — e-mails transacionais (domínio scout21.com.br verificado) */
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',

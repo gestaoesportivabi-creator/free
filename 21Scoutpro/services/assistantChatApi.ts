@@ -30,6 +30,16 @@ export type WebAssistantStatus = {
 
 export type StreamingPhase = 'idle' | 'thinking' | 'streaming';
 
+export class AssistantRequestError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'AssistantRequestError';
+    this.status = status;
+  }
+}
+
 async function authHeaders(): Promise<HeadersInit> {
   const token = localStorage.getItem('token') || '';
   return {
@@ -72,7 +82,7 @@ export async function streamWebAssistantChat(
     } catch {
       /* ignore */
     }
-    throw new Error(msg);
+    throw new AssistantRequestError(res.status, msg);
   }
 
   if (!res.body) throw new Error('Resposta vazia do assistente');

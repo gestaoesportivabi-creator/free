@@ -16,6 +16,7 @@ import {
 } from '../services/staffWellness.service';
 import { NotFoundError, ValidationError } from '../utils/errors';
 import { equipeInTenant, jogadorIdsInTenant, type JogadorTenantDb } from '../utils/tenantPlayers';
+import { lookupWellnessJogo } from '../services/wellnessJogoResolve';
 
 type ClassicWellnessType = Exclude<StaffWellnessType, 'bem-estar-diario'>;
 
@@ -40,6 +41,8 @@ export type ClassicIo = {
   update(args: unknown): Promise<unknown>;
   create(args: unknown): Promise<unknown>;
   jogoEquipeId(jogoId: string): Promise<string | null>;
+  /** Quando ausente, o id recebido já é tratado como `jogos.id`. */
+  resolveJogoId?(rawId: string): Promise<{ id: string; equipeId: string } | null>;
 };
 
 /** `players` e `classic` existem para o teste não abrir o Prisma. A rota não passa. */
@@ -73,7 +76,20 @@ function classicIo(type: ClassicWellnessType, access?: WellnessAccess): ClassicI
       });
       return jogo?.equipeId ?? null;
     },
+    resolveJogoId(rawId) {
+      return lookupWellnessJogo(rawId);
+    },
   };
+}
+
+async function resolveClassicJogo(
+  io: ClassicIo,
+  rawId: string
+): Promise<{ id: string; equipeId: string } | null> {
+  if (io.resolveJogoId) return io.resolveJogoId(rawId);
+  const equipeId = await io.jogoEquipeId(rawId);
+  if (!equipeId) return null;
+  return { id: rawId, equipeId };
 }
 
 function jogadorField(row: unknown, field: 'jogador_id' | 'jogadorId'): string | undefined {
@@ -325,13 +341,18 @@ export async function saveBulk(
       });
     }
 
-    if (!admin && scope.mode === 'restricted' && prepared.length > 0) {
-      if (idField === 'jogoId') {
-        for (const item of prepared) {
-          const equipeId = await io.jogoEquipeId(item.fkId);
-          if (!equipeInTenant(equipeId, scope.equipeIds)) throw new NotFoundError('Jogo');
+    if (idField === 'jogoId') {
+      for (const item of prepared) {
+        const resolved = await resolveClassicJogo(io, item.fkId);
+        if (!resolved) throw new NotFoundError('Jogo');
+        if (!admin && scope.mode === 'restricted' && !equipeInTenant(resolved.equipeId, scope.equipeIds)) {
+          throw new NotFoundError('Jogo');
         }
+        item.fkId = resolved.id;
       }
+    }
+
+    if (!admin && scope.mode === 'restricted' && prepared.length > 0) {
       const allowed = await jogadorIdsInTenant(
         prepared.map((item) => item.jogadorId),
         scope.equipeIds,

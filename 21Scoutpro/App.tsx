@@ -61,8 +61,10 @@ import {
   isEmailNotVerifiedSaveError,
   isTrialExpiredSaveError,
   notifyEmailNotVerifiedMatchSave,
-  notifyTrialExpiredMatchSave,
+  TRIAL_EXPIRED_SAVE_RESULT,
 } from './utils/trialExpiredSave';
+import { championshipPrepOpenRequest } from './utils/openChampionshipPrep';
+import { stashOpenPrep } from './utils/prepReopen';
 import { normalizeScheduleDays } from './utils/scheduleUtils';
 import { getChampionshipCards, getPlayerStatus } from './utils/championshipCards';
 import { upsertMatchRecord } from './utils/matchUpsert';
@@ -2325,8 +2327,8 @@ export default function App() {
               } catch (error) {
                 console.error('Erro ao salvar partida do campeonato:', error);
                 if (isTrialExpiredSaveError(error)) {
-                  // O formulário só é limpo depois de `true`; o 402 não apaga partidas já salvas.
-                  notifyTrialExpiredMatchSave(true);
+                  // O formulário só é limpo depois de `true`; o aviso fica na própria tela.
+                  return TRIAL_EXPIRED_SAVE_RESULT;
                 } else if (isEmailNotVerifiedSaveError(error)) {
                   notifyEmailNotVerifiedMatchSave();
                 } else {
@@ -2347,17 +2349,9 @@ export default function App() {
               }
             }}
             onUseForInput={(match) => {
-              // Navegar para Input de Dados e preencher automaticamente
+              delete (window as any).selectedChampionshipMatch;
+              stashOpenPrep(championshipPrepOpenRequest(match, matches, championshipMatches));
               setActiveTab('table');
-              // Armazenar o match selecionado para uso no ScoutTable com todos os dados
-              (window as any).selectedChampionshipMatch = {
-                date: match.date,
-                opponent: match.opponent,
-                competition: match.competition,
-                location: match.location,
-                scoreTarget: match.scoreTarget,
-                time: match.time
-              };
             }}
             onRefresh={async () => {
               try {
@@ -2401,7 +2395,7 @@ export default function App() {
         return (
           <TabBackgroundWrapper>
             {performanceTier ? (
-              <PseTab schedules={schedules} championshipMatches={championshipMatches} players={players} />
+              <PseTab schedules={schedules} championshipMatches={championshipMatches} matches={matches} players={players} />
             ) : (
               <EmBreve onGoDashboard={() => handleTabChange('dashboard')} />
             )}
@@ -2411,7 +2405,7 @@ export default function App() {
         return (
           <TabBackgroundWrapper>
             {performanceTier ? (
-              <PsrTab schedules={schedules} championshipMatches={championshipMatches} players={players} />
+              <PsrTab schedules={schedules} championshipMatches={championshipMatches} matches={matches} players={players} />
             ) : (
               <EmBreve onGoDashboard={() => handleTabChange('dashboard')} />
             )}

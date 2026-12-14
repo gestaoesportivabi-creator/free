@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantChatMessage, StreamingPhase } from '../../services/assistantChatApi';
-import { streamWebAssistantChat } from '../../services/assistantChatApi';
+import { AssistantRequestError, streamWebAssistantChat } from '../../services/assistantChatApi';
+import {
+  assistantAvailabilityFromHttp,
+  type AssistantAvailability,
+} from '../../utils/assistantAvailability';
 import {
   loadAssistantChatHistory,
   saveAssistantChatHistory,
@@ -24,8 +28,9 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
   const [streamingPhase, setStreamingPhase] = useState<StreamingPhase>('idle');
   const [streamingHint, setStreamingHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [availability, setAvailability] = useState<Exclude<AssistantAvailability, 'offline'>>('online');
   const abortRef = useRef<AbortController | null>(null);
-  const welcomeSentRef = useRef(false);
+  const welcomeAttemptRef = useRef(false);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
@@ -36,7 +41,7 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
     }
     const saved = loadAssistantChatHistory(userId);
     setMessages(saved);
-    welcomeSentRef.current = saved.length > 0;
+    welcomeAttemptRef.current = saved.length > 0;
     setHistoryLoaded(true);
   }, [userId]);
 
@@ -74,8 +79,12 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
           },
           abortRef.current.signal
         );
+        setAvailability('online');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro ao enviar mensagem';
+        const status = err instanceof AssistantRequestError ? err.status : 0;
+        const next = assistantAvailabilityFromHttp(status);
+        if (next === 'unavailable' || next === 'rate_limited') setAvailability(next);
         setError(msg);
         setMessages((prev) =>
           prev.filter((m) => m.id !== assistantId || m.content.length > 0)
@@ -127,22 +136,30 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
     [streaming, runStream]
   );
 
+  const sendMessageRef = useRef(sendMessage);
+  sendMessageRef.current = sendMessage;
+
   const sendWelcome = useCallback(async () => {
-    if (welcomeSentRef.current || streaming || !historyLoaded) return;
-    welcomeSentRef.current = true;
+    if (welcomeAttemptRef.current || !historyLoaded) return;
+    welcomeAttemptRef.current = true;
     const trigger = options?.isAdmin ? WELCOME_ADMIN : WELCOME_STAFF;
     try {
-      await sendMessage(trigger, { silent: true });
+      await sendMessageRef.current(trigger, { silent: true });
     } catch {
-      welcomeSentRef.current = false;
+      /* A tentativa fica marcada. Zerar aqui fazia o efeito reenviar em loop. */
     }
-  }, [sendMessage, streaming, options?.isAdmin, historyLoaded]);
+  }, [options?.isAdmin, historyLoaded]);
 
   const clearHistory = useCallback(() => {
     setMessages([]);
-    welcomeSentRef.current = false;
+    welcomeAttemptRef.current = false;
     if (userId) saveAssistantChatHistory(userId, []);
   }, [userId]);
+
+  const acknowledgeError = useCallback(() => {
+    setError(null);
+    setAvailability('online');
+  }, []);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -158,10 +175,12 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
     streamingPhase,
     streamingHint,
     error,
+    availability,
     sendMessage,
     sendWelcome,
     clearHistory,
     stop,
     setError,
+    acknowledgeError,
   };
 }

@@ -9,6 +9,10 @@ import {
   fetchWebAssistantStatus,
   type WebAssistantStatus,
 } from '../../services/assistantChatApi';
+import {
+  assistantStatusLabel,
+  type AssistantAvailability,
+} from '../../utils/assistantAvailability';
 
 interface AssistantChatPageProps {
   onBack: () => void;
@@ -28,13 +32,15 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
     streamingPhase,
     streamingHint,
     error,
+    availability,
     sendMessage,
     sendWelcome,
-    setError,
+    acknowledgeError,
   } = useAssistantChat({ isAdmin, userId: status?.userId ?? null });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const welcomeOnceRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +56,9 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
   }, []);
 
   useEffect(() => {
+    if (welcomeOnceRef.current) return;
     if (statusLoading || !status?.enabled || offline || !historyLoaded) return;
+    welcomeOnceRef.current = true;
     void sendWelcome();
   }, [statusLoading, status?.enabled, offline, historyLoaded, sendWelcome]);
 
@@ -81,7 +89,15 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
   const isAthlete = status?.userType === 'athlete';
   const assistantEnabled = status?.enabled !== false;
   const hasUserMessages = messages.some((m) => m.role === 'user');
-  const inputDisabled = streaming || offline || !assistantEnabled;
+  const shownAvailability: AssistantAvailability = offline
+    ? 'offline'
+    : availability === 'rate_limited'
+      ? 'rate_limited'
+      : availability === 'unavailable' || (!statusLoading && status?.enabled === false)
+        ? 'unavailable'
+        : 'online';
+  const inputDisabled = streaming || shownAvailability !== 'online';
+  const statusLabel = assistantStatusLabel(shownAvailability);
 
   return (
     <div className="assistant-shell platform-font flex flex-col bg-black text-zinc-100 overflow-hidden">
@@ -99,11 +115,15 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
           <p className="text-xs text-zinc-500 flex items-center gap-1.5">
             <span
               className={`inline-block w-2 h-2 rounded-full ${
-                offline ? 'bg-zinc-600' : assistantEnabled ? 'bg-emerald-500' : 'bg-amber-500'
+                shownAvailability === 'online'
+                  ? 'bg-emerald-500'
+                  : shownAvailability === 'rate_limited'
+                    ? 'bg-amber-500'
+                    : 'bg-zinc-600'
               }`}
               aria-hidden="true"
             />
-            {offline ? 'Offline' : assistantEnabled ? 'Online' : 'Indisponível'}
+            {statusLabel}
           </p>
         </div>
       </header>
@@ -115,9 +135,21 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
         </div>
       )}
 
-      {!statusLoading && status && !assistantEnabled && (
+      {!statusLoading && status && !assistantEnabled && shownAvailability === 'unavailable' && (
         <div className="shrink-0 px-4 py-3 bg-zinc-900/80 border-b border-zinc-800 text-sm text-zinc-400">
           O assistente ainda não está configurado no servidor. Entre em contato com o suporte.
+        </div>
+      )}
+
+      {shownAvailability === 'unavailable' && assistantEnabled && (
+        <div className="shrink-0 px-4 py-3 bg-zinc-900/80 border-b border-zinc-800 text-sm text-zinc-300">
+          Assistente temporariamente indisponível. O campo fica bloqueado até você tentar de novo.
+        </div>
+      )}
+
+      {shownAvailability === 'rate_limited' && (
+        <div className="shrink-0 px-4 py-3 bg-amber-950/40 border-b border-amber-900/50 text-sm text-amber-100">
+          Muitas mensagens em pouco tempo. Aguarde um minuto e toque em Tentar novamente.
         </div>
       )}
 
@@ -145,7 +177,7 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
           <span className="min-w-0 truncate">{error}</span>
           <button
             type="button"
-            onClick={() => setError(null)}
+            onClick={acknowledgeError}
             className="shrink-0 min-h-[44px] px-3 text-[#00f0ff] hover:text-white"
           >
             Tentar novamente
