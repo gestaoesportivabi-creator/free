@@ -77,7 +77,7 @@ test('Finalizar navega sem reload e continua logado', () => {
   );
 });
 
-test('sem router da App não usa só pushState', () => {
+test('sem router da App faz assign e não só pushState', () => {
   let pushed = null;
   let assigned = null;
   const kind = performFinalizeNavigation({
@@ -92,5 +92,5 @@ test('sem router da App não usa só pushState', () => {
   });
   assert.equal(kind, 'missing-router');
   assert.equal(pushed, null);
-  assert.equal(assigned, null);
+  assert.equal(assigned, '/dashboard');
 });
