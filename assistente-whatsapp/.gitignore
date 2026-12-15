@@ -1,0 +1,6 @@
+.env
+kaggle.json
+*.kaggle.json
+__pycache__/
+resultados/*
+!resultados/README.md
