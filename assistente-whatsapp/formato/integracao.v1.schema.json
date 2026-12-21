@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:scout21:assistente-integracao:v1",
+  "title": "Integração do detector com o Assistente WhatsApp",
+  "description": "Arquivo local da corrida depois que o JSON scout21.detector.v1 existe. Não grava banco. Publicação no scout exige revisão humana e não sobrescreve coleta. Passe fica fora do MVP.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao",
+    "saida_versao",
+    "defaults",
+    "contrato_detector",
+    "anotacao_versao",
+    "folha",
+    "revisao",
+    "publicacao",
+    "app"
+  ],
+  "properties": {
+    "versao": { "const": "scout21.assistente.integracao.v1" },
+    "saida_versao": { "const": "scout21.assistente.saida.v1" },
+    "defaults": { "type": "object" },
+    "contrato_detector": {
+      "type": "object",
+      "required": ["versao", "pr", "arquivo_entregue"],
+      "properties": {
+        "versao": { "const": "scout21.detector.v1" },
+        "pr": { "const": 39 },
+        "arquivo_entregue": { "type": "boolean" }
+      }
+    },
+    "anotacao_versao": { "const": "scout21.anotacao-video.v1" },
+    "folha": { "type": "object" },
+    "revisao": { "type": "object" },
+    "publicacao": { "type": "object" },
+    "app": {
+      "type": "object",
+      "required": ["lineup", "estatisticas"],
+      "properties": {
+        "estatisticas": { "const": null }
+      }
+    }
+  }
+}

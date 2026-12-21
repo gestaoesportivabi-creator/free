@@ -1,0 +1,68 @@
+{
+  "versao": "scout21.assistente.saida.v1",
+  "fonte": "Relato da corrida do dia 5. Os números são os que já eram conhecidos. Não houve recontagem.",
+  "morada": {
+    "exemplo_versionado": "assistente-whatsapp/exemplos/joinville-jaragua.saida.v1.json",
+    "corridas": "assistente-whatsapp/resultados/<id>/saida.v1.json"
+  },
+  "jogo": {
+    "rotulo": "Joinville x Jaraguá",
+    "baixado": true
+  },
+  "execucao": {
+    "hardware": "cpu",
+    "gpu": false,
+    "kaggle_usado": false
+  },
+  "corte": {
+    "metodo_usado": "relogio_fixo",
+    "trechos": 6,
+    "duracao_trecho_s": 300,
+    "pode_cair_no_meio_da_fala": true,
+    "metodo_proposto": "fronteira_de_fala",
+    "jogo_reprocessado": false
+  },
+  "medido": {
+    "deteccoes": 44000,
+    "deteccoes_texto": "44 mil",
+    "bola_nos_quadros": "86%",
+    "rastreios": 517,
+    "rastreios_por_cor": {
+      "escuro": 253,
+      "amarelo": 144,
+      "incerto": 120
+    }
+  },
+  "estimativa": {},
+  "nao_medido": [
+    "jogador",
+    "numero",
+    "time_do_app",
+    "posse_s",
+    "tempo_bola_s",
+    "passes",
+    "trocas",
+    "desarmes",
+    "disputas",
+    "gols",
+    "placar",
+    "fronteira_de_fala"
+  ],
+  "colunas_jogador": [
+    "jogador",
+    "numero",
+    "time",
+    "posse_s",
+    "passes",
+    "trocas",
+    "desarmes",
+    "disputas",
+    "confianca"
+  ],
+  "jogadores": [],
+  "contrato_detector": {
+    "versao": "scout21.detector.v1",
+    "pr": 39,
+    "arquivo_entregue": false
+  }
+}
