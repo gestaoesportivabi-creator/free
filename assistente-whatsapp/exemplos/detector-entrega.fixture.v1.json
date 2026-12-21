@@ -1,0 +1,44 @@
+{
+  "versao": "scout21.detector.v1",
+  "detector": {
+    "modelo": "RT-DETRv2",
+    "rastreador": "ByteTrack",
+    "posse_regra": "jogador_mais_proximo_da_bola",
+    "posse_min_frames": 5,
+    "eventos_por_cor_camisa": ["troca", "desarme", "disputa"],
+    "video_id": "fixture-sintetico",
+    "fps": null
+  },
+  "tempo_bola_s": 40,
+  "equipe_nossa": "azul",
+  "tracks": [
+    {
+      "track_id": 1,
+      "time": "azul",
+      "cor_camisa": "azul",
+      "numero_camisa": 7,
+      "rotulo": "track-1",
+      "confianca": 0.8,
+      "posse_s": 10,
+      "n_posses": 2,
+      "passes": 4,
+      "trocas": 1,
+      "desarmes": 0,
+      "disputas": 1
+    },
+    {
+      "track_id": 2,
+      "time": "branco",
+      "cor_camisa": "branco",
+      "numero_camisa": null,
+      "rotulo": "track-2",
+      "confianca": 0.7,
+      "posse_s": 30,
+      "n_posses": 3,
+      "passes": null,
+      "trocas": 1,
+      "desarmes": 1,
+      "disputas": 0
+    }
+  ]
+}
