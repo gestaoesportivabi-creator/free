@@ -10,8 +10,12 @@ python3 consultar.py exemplos/joinville-jaragua.saida.v1.json
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --chave rastreios
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --formato csv
 python3 integrar.py exemplos/detector-entrega.fixture.v1.json --out /tmp/scout-integracao
+python3 -m pip install -r requirements.txt
+python3 pdf_relatorio.py exemplos/joinville-jaragua.saida.v1.json --out exemplos/joinville-jaragua.relatorio.v1.pdf
 python3 -m unittest discover -s testes -v
 ```
+
+O PDF usa o logo, o fundo `#09090b`, o ciano `#00f0ff` e o branco do produto. Campo que a corrida não mediu aparece como `não medido`. Zero só entra quando foi medido.
 
 O exemplo versionado é a corrida do dia 5 (Joinville x Jaraguá), só com os números já conhecidos. A fixture do detector é sintética, para o contrato. Corridas novas vão para `resultados/<id>/`. Essa pasta não entra no git.
 

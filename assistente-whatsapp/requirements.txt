@@ -1,0 +1,4 @@
+# Geração e leitura do PDF do assistente. Sem serviço pago.
+reportlab>=4.0
+pillow>=10.0
+pypdf>=4.0
