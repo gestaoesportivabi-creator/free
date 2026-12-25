@@ -127,6 +127,8 @@ Nenhuma linha de atleta. Os 517 rastreios não foram reunidos em jogador.
 
 O CSV usa `;` e deixa a célula vazia no que não foi medido (`--formato csv`). Vazio não vira zero.
 
+O mesmo JSON vira PDF com `python3 pdf_relatorio.py exemplos/joinville-jaragua.saida.v1.json`. O visual é o do produto: logo de `21Scoutpro/public/public-logo.png.png`, fundo `#09090b`, destaque `#00f0ff`. Célula vazia no PDF é dado não medido. O exemplo fica em `assistente-whatsapp/exemplos/joinville-jaragua.relatorio.v1.pdf`.
+
 ### 2. Corte limpo
 
 O dia 5 cortou o jogo em 6 trechos de 5 minutos pelo relógio. Um corte em 5:00, 10:00, 15:00 pode partir uma frase do narrador ou do técnico no meio.
@@ -156,6 +158,8 @@ A análise não roda na máquina do Grok, nem na Vercel, nem fica só numa aba d
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --chave bola
 python3 integrar.py exemplos/detector-entrega.fixture.v1.json --out /tmp/scout-integracao
+python3 -m pip install -r requirements.txt
+python3 pdf_relatorio.py exemplos/joinville-jaragua.saida.v1.json --out exemplos/joinville-jaragua.relatorio.v1.pdf
 python3 -m unittest discover -s testes -v
 ```
 
@@ -225,4 +229,4 @@ A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` nest
 
 ## Fora deste MVP
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
+Webhook da Meta, worker de detecção, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle. O gerador de PDF local lê o JSON já gravado; não dispara worker nem gasto.
