@@ -18,6 +18,13 @@ const RATE_LIMIT_MAX = 30;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const HERMES_MAX_TOKENS = 1024;
 const MAX_HISTORY_MESSAGES = 12;
+const DEFAULT_HERMES_CHAT_MODEL = 'hermes-agent';
+
+/** Vazio cai no id do servidor (`hermes-agent`). Valor explícito só via HERMES_WEB_MODEL. */
+export function resolveHermesChatModel(raw: string | undefined): string {
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : DEFAULT_HERMES_CHAT_MODEL;
+}
 
 export function isHermesWebConfigured(): boolean {
   return Boolean(env.HERMES_WEB_API_URL?.trim() && env.HERMES_WEB_API_KEY?.trim());
@@ -119,6 +126,7 @@ export async function streamChatToHermes(
   ];
 
   const baseUrl = env.HERMES_WEB_API_URL!.replace(/\/$/, '');
+  const model = resolveHermesChatModel(env.HERMES_WEB_MODEL);
   const hermesRes = await fetch(`${baseUrl}/v1/chat/completions`, {
     method: 'POST',
     headers: {
@@ -127,7 +135,7 @@ export async function streamChatToHermes(
       'X-Hermes-Session-Key': `web:${params.userId}`,
     },
     body: JSON.stringify({
-      model: 'minimax/minimax-m3',
+      model,
       stream: true,
       max_tokens: HERMES_MAX_TOKENS,
       messages: apiMessages,
@@ -136,7 +144,7 @@ export async function streamChatToHermes(
 
   if (!hermesRes.ok) {
     const errText = await hermesRes.text().catch(() => '');
-    console.error('[webAssistant] Hermes error', hermesRes.status, errText.slice(0, 500));
+    console.error('[webAssistant] Hermes error', hermesRes.status, 'model', model, errText.slice(0, 500));
     res.status(502).json({
       success: false,
       error: 'Assistente temporariamente indisponível. Tente novamente em instantes.',

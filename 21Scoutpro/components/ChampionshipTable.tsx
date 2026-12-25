@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calendar, Clock, Users, Trophy, Plus, Save, Trash2, Edit2, RefreshCw, X, Upload, BarChart3, Award, Flag, Lock } from 'lucide-react';
+import { Calendar, Clock, Users, Trophy, Plus, Save, Trash2, Edit2, RefreshCw, X, Upload, BarChart3, Award, Flag, Lock, Play } from 'lucide-react';
 import { Championship } from '../types';
 import { setChampionshipCards } from '../utils/championshipCards';
 import { parseLocalDateOnly, isDateInPast, formatDateSafe, getTodayLocalYmd } from '../utils/dateUtils';
 import { splitChampionshipFixtures } from '../utils/championshipMatchBuckets';
 import { LockedFeatureBlock } from './EmBreve';
+import { TrialExpiredNotice } from './TrialExpiredNotice';
+import { isTrialExpiredSaveResult } from '../utils/trialExpiredSave';
 
 export interface ChampionshipMatch {
     id: string;
@@ -28,7 +30,7 @@ interface SavedMatch {
 interface ChampionshipTableProps {
     matches?: ChampionshipMatch[];
     competitions?: string[]; // Competições disponíveis
-    onSave?: (match: ChampionshipMatch) => void | boolean | Promise<void | boolean>;
+    onSave?: (match: ChampionshipMatch) => void | boolean | 'trial_expired' | Promise<void | boolean | 'trial_expired'>;
     onDelete?: (id: string) => void;
     onUseForInput?: (match: ChampionshipMatch) => void; // Callback para usar na aba Input de Dados
     onRefresh?: () => void; // Callback para recarregar dados da API
@@ -58,6 +60,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
     isFreePlan = false,
 }) => {
     const [isCreating, setIsCreating] = useState(false);
+    const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [isAmistoso, setIsAmistoso] = useState(false);
     // Lista de competições: campeonatos (props) primeiro, depois da API
@@ -142,8 +145,13 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                 scoreTarget: formData.scoreTarget
             } as any;
 
+        setTrialExpiredNotice(false);
         if (onSave) {
             const ok = await Promise.resolve(onSave(matchToSave));
+            if (isTrialExpiredSaveResult(ok)) {
+                setTrialExpiredNotice(true);
+                return;
+            }
             if (ok === false) return;
         }
 
@@ -266,6 +274,10 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
             };
             if (onSave) {
                 const ok = await Promise.resolve(onSave(matchToSave));
+                if (isTrialExpiredSaveResult(ok)) {
+                    setTrialExpiredNotice(true);
+                    return;
+                }
                 if (ok === false) return;
             }
         }
@@ -326,6 +338,10 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
             for (const match of importedMatches) {
                 if (onSave) {
                     const ok = await Promise.resolve(onSave(match));
+                    if (isTrialExpiredSaveResult(ok)) {
+                        setTrialExpiredNotice(true);
+                        return;
+                    }
                     if (ok === false) return;
                 }
             }
@@ -420,7 +436,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                             <Trophy className="text-[#10b981] shrink-0" /> Tabela de Campeonato
                         </h2>
                         <p className="text-zinc-500 text-xs font-bold mt-1 hidden sm:block">
-                            Gerencie os jogos da temporada e use para preencher automaticamente o Input de Dados
+                            Gerencie os jogos da temporada e abra a Preparação (Dados do Jogo) a partir de cada partida
                         </p>
                     </div>
                     {!isCreating && (
@@ -533,6 +549,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                         <p className="text-zinc-500 text-[10px] font-semibold mb-4">
                             Partida scoutável (amistoso ou campeonato)
                         </p>
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         
                         {/* Toggle Amistoso */}
                         <div className="mb-4 flex items-center gap-3 p-3 bg-black rounded-lg border border-zinc-800">
@@ -816,15 +833,19 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                                             </td>
                                             <td className="p-1.5 md:p-2 whitespace-nowrap">
                                                 <div className="flex items-center justify-center gap-0.5 md:gap-1">
+                                                    {onUseForInput && (<button type="button" onClick={() => handleUseForInput(match)} className="p-1 md:p-1.5 text-emerald-400 hover:bg-zinc-900 rounded-lg transition-colors" title="Abrir Preparação" aria-label={`Abrir Preparação contra ${match.opponent || 'adversário'}`}><Play size={14} aria-hidden /></button>)}
                                                     <button
+                                                        type="button"
                                                         onClick={() => handleEdit(match)}
                                                         className="p-1 md:p-1.5 text-blue-400 hover:bg-zinc-900 rounded-lg transition-colors"
                                                         title="Editar"
+                                                        aria-label="Editar partida"
                                                     >
                                                         <Edit2 size={14} />
                                                     </button>
                                                     {onDelete && (
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 if (window.confirm('Tem certeza que deseja excluir esta partida?')) {
                                                                     onDelete(match.id);
@@ -832,6 +853,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                                                             }}
                                                             className="p-1 md:p-1.5 text-red-400 hover:bg-zinc-900 rounded-lg transition-colors"
                                                             title="Excluir"
+                                                            aria-label="Excluir partida"
                                                         >
                                                             <Trash2 size={14} />
                                                         </button>
@@ -1232,6 +1254,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                             </button>
                         </div>
                         
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         <div className="flex gap-2 mt-6">
                             <button
                                 onClick={handleSaveChampionshipMatches}
@@ -1439,6 +1462,7 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                                 <X size={24} />
                             </button>
                         </div>
+                        {trialExpiredNotice && <TrialExpiredNotice />}
                         
                         <div className="space-y-4">
                             <div>

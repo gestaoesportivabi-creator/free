@@ -46,6 +46,7 @@ import { SPORT_CONFIGS } from './constants';
 import { BarChart3, Clock, Trophy, Ambulance, UserX, UserCheck, Menu, AlertTriangle, MessageCircle } from 'lucide-react';
 import { User, MatchRecord, Player, PhysicalAssessment, WeeklySchedule, StatTargets, PlayerTimeControl, Team, Championship, SubscriptionPlanName } from './types';
 import { playersApi, matchesApi, assessmentsApi, schedulesApi, competitionsApi, statTargetsApi, timeControlsApi, championshipMatchesApi, teamsApi, championshipsApi, meApi } from './services/api';
+import { toLocalYmd } from './utils/dateUtils';
 import { AthleteHome, type AthleteTodayData } from './components/athlete/AthleteHome';
 import { AthletePseForm } from './components/athlete/AthletePseForm';
 import { AthletePsrForm } from './components/athlete/AthletePsrForm';
@@ -56,7 +57,14 @@ import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfte
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
 import { consumeFinalizedMatch, MATCHES_DIRTY_KEY } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
-import { isTrialExpiredSaveError, notifyTrialExpiredMatchSave } from './utils/trialExpiredSave';
+import {
+  isEmailNotVerifiedSaveError,
+  isTrialExpiredSaveError,
+  notifyEmailNotVerifiedMatchSave,
+  TRIAL_EXPIRED_SAVE_RESULT,
+} from './utils/trialExpiredSave';
+import { championshipPrepOpenRequest } from './utils/openChampionshipPrep';
+import { stashOpenPrep } from './utils/prepReopen';
 import { normalizeScheduleDays } from './utils/scheduleUtils';
 import { getChampionshipCards, getPlayerStatus } from './utils/championshipCards';
 import { upsertMatchRecord } from './utils/matchUpsert';
@@ -551,7 +559,7 @@ export default function App() {
   // Próximo compromisso: o mais próximo entre próximo jogo e próximo treino (hoje/futuro)
   const nextCommitment = useMemo(() => {
     const now = liveNow;
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = toLocalYmd(now);
 
     const candidates: { dateTime: Date; type: 'jogo' | 'treino'; label: string; competition?: string }[] = [];
 
@@ -580,9 +588,12 @@ export default function App() {
           const date = (day as { date?: string }).date || '';
           const time = (day as { time?: string }).time || '00:00';
           const activity = (day as { activity?: string }).activity || '';
-          if (!date || date < todayStr) return;
+          const dayKey = date.slice(0, 10);
+          if (!dayKey || dayKey < todayStr) return;
+          const [y, mo, d] = dayKey.split('-').map(Number);
           const [h = 0, m = 0] = time.split(':').map(Number);
-          const dt = new Date(date + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00');
+          if (!y || !mo || !d) return;
+          const dt = new Date(y, mo - 1, d, h || 0, m || 0);
           if (Number.isNaN(dt.getTime()) || dt < now) return;
           candidates.push({
             dateTime: dt,
@@ -640,7 +651,7 @@ export default function App() {
 
   // Foco do dia: observações da programação (aba Programação) para o dia de hoje
   const focusOfDay = useMemo(() => {
-    const todayStr = liveNow.toISOString().split('T')[0];
+    const todayStr = toLocalYmd(liveNow);
     const activeSchedules = (schedules || []).filter(
       s => s && (s.isActive === true || s.isActive === 'TRUE' || s.isActive === 'true') && s.days && Array.isArray(s.days)
     );
@@ -1295,6 +1306,10 @@ export default function App() {
         if (isTrialExpiredSaveError(error)) {
           // O rascunho fica com quem chamou; o 402 não apaga o que já está no servidor.
           if (!isAutosave) throw error;
+          return undefined;
+        }
+        if (isEmailNotVerifiedSaveError(error)) {
+          if (!isAutosave) notifyEmailNotVerifiedMatchSave();
           return undefined;
         }
         if (isEmptyUnionEventLogError(error)) {
@@ -2312,8 +2327,10 @@ export default function App() {
               } catch (error) {
                 console.error('Erro ao salvar partida do campeonato:', error);
                 if (isTrialExpiredSaveError(error)) {
-                  // O formulário só é limpo depois de `true`; o 402 não apaga partidas já salvas.
-                  notifyTrialExpiredMatchSave(true);
+                  // O formulário só é limpo depois de `true`; o aviso fica na própria tela.
+                  return TRIAL_EXPIRED_SAVE_RESULT;
+                } else if (isEmailNotVerifiedSaveError(error)) {
+                  notifyEmailNotVerifiedMatchSave();
                 } else {
                   alert('Erro ao salvar partida. Verifique o console.');
                 }
@@ -2332,17 +2349,9 @@ export default function App() {
               }
             }}
             onUseForInput={(match) => {
-              // Navegar para Input de Dados e preencher automaticamente
+              delete (window as any).selectedChampionshipMatch;
+              stashOpenPrep(championshipPrepOpenRequest(match, matches, championshipMatches));
               setActiveTab('table');
-              // Armazenar o match selecionado para uso no ScoutTable com todos os dados
-              (window as any).selectedChampionshipMatch = {
-                date: match.date,
-                opponent: match.opponent,
-                competition: match.competition,
-                location: match.location,
-                scoreTarget: match.scoreTarget,
-                time: match.time
-              };
             }}
             onRefresh={async () => {
               try {
@@ -2386,7 +2395,7 @@ export default function App() {
         return (
           <TabBackgroundWrapper>
             {performanceTier ? (
-              <PseTab schedules={schedules} championshipMatches={championshipMatches} players={players} />
+              <PseTab schedules={schedules} championshipMatches={championshipMatches} matches={matches} players={players} />
             ) : (
               <EmBreve onGoDashboard={() => handleTabChange('dashboard')} />
             )}
@@ -2396,7 +2405,7 @@ export default function App() {
         return (
           <TabBackgroundWrapper>
             {performanceTier ? (
-              <PsrTab schedules={schedules} championshipMatches={championshipMatches} players={players} />
+              <PsrTab schedules={schedules} championshipMatches={championshipMatches} matches={matches} players={players} />
             ) : (
               <EmBreve onGoDashboard={() => handleTabChange('dashboard')} />
             )}

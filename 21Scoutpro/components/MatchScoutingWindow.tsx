@@ -22,6 +22,7 @@ import { matchNeedsEventLogFetch, omitUnhydratedEventLog } from '../utils/matchL
 import { preservePossessionSeconds, readPossessionSeconds } from '../utils/possessionStats';
 import { readKickoffTime } from '../utils/reopenRealtimeCollection';
 import { saveLaterUi, statusForScoutSave } from '../utils/matchStatus';
+import { isWoodworkShot, shotResultToAction } from '../utils/shotsOnTarget';
 import { buildStartingLineupSave, LineupDraftRecord, shouldPersistStartingLineup } from '../utils/startingLineupDraft';
 import { liveCalendarExitPlan } from '../utils/openGameList';
 import { benchForLineupModal, pickDefaultLineup, splitCourtAndBench } from '../utils/prepReopen';
@@ -32,12 +33,14 @@ import {
   readLineupDeletedEventIds,
 } from '../utils/eventLogConflict';
 import {
+  isEmailNotVerifiedSaveError,
   isTrialExpiredSaveError,
-  notifyTrialExpiredMatchSave,
+  notifyEmailNotVerifiedMatchSave,
   PLANS_CTA_HREF,
   PLANS_CTA_LABEL,
   trialExpiredMatchSaveMessage,
 } from '../utils/trialExpiredSave';
+import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { REGULATION_HALF_SECONDS, getEventStamp, type ClockSnapshot } from '../services/clockService';
 import {
   buildPersistedClockSnapshot,
@@ -306,6 +309,10 @@ function postMatchEventLogToMatchEvents(log: PostMatchEvent[], players: Player[]
         type = 'shot';
         result = 'blocked';
         break;
+      case 'shotPost':
+        type = 'shot';
+        result = 'post';
+        break;
       case 'falta':
         type = 'foul';
         break;
@@ -393,6 +400,9 @@ function postMatchEventLogToMatchEvents(log: PostMatchEvent[], players: Player[]
     }
     if (pe.zone && zoneToResult[pe.zone]) event.result = zoneToResult[pe.zone];
     else if (pe.result) event.result = pe.result as MatchEvent['result'];
+    if (type === 'shot' && isWoodworkShot({ action: pe.action, subtipo: pe.subtipo, result: pe.result })) {
+      event.result = 'post';
+    }
     if (pe.goalMethod) event.goalMethod = pe.goalMethod;
     if (pe.isOpponentGoal === true || (pe.action === 'goal' && pe.subtipo === 'Contra')) {
       event.isOpponentGoal = true;
@@ -611,6 +621,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false);
   const [finalizeError, setFinalizeError] = useState<string | null>(null);
   const [finalizeTrialExpired, setFinalizeTrialExpired] = useState(false);
+  const [liveTrialExpired, setLiveTrialExpired] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   
   // Estados para tiro livre e pênalti (fluxo inline)
@@ -1890,10 +1901,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       case 'goal': return 'goal';
       case 'pass': return e.result === 'correct' ? 'passCorrect' : 'passWrong';
       case 'shot':
-        if (e.result === 'inside') return 'shotOn';
-        if (e.result === 'outside') return 'shotOff';
-        if (e.result === 'blocked') return 'shotZonaChute';
-        return 'shotOn';
+        return shotResultToAction(e.result);
       case 'foul': return 'falta';
       case 'tackle':
         if (e.result === 'withBall') return 'tackleWithBall';
@@ -2026,7 +2034,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           // Também registrar no jogador para permitir Top 10 por atleta no Scout Coletivo
           (ps as any).transitionErrors = ((ps as any).transitionErrors ?? 0) + 1;
         }
-      } else if (action === 'shotOn') {
+      } else if (action === 'shotOn' && !isWoodworkShot(e)) {
         ps.shotsOnTarget += 1;
         teamStats.shotsOnTarget += 1;
       } else if (action === 'shotOff') {
@@ -2577,6 +2585,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       } else if (isTrialExpiredSaveError(err)) {
         setFinalizeTrialExpired(true);
         setFinalizeError(trialExpiredMatchSaveMessage(true));
+      } else if (isEmailNotVerifiedSaveError(err)) {
+        setFinalizeTrialExpired(false);
+        setFinalizeError(
+          'Confirme seu e-mail para gravar partidas. Reenvie o link a partir do seu perfil.'
+        );
       } else {
         setFinalizeTrialExpired(false);
         setFinalizeError('Erro ao finalizar. Tente novamente.');
@@ -2622,7 +2635,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         commitPersistedSignature(JSON.stringify(savedMatch));
       } catch (err) {
         if (isTrialExpiredSaveError(err)) {
-          notifyTrialExpiredMatchSave(true);
+          setLiveTrialExpired(true);
+          autosaveSkipRef.current = false;
+          return;
+        }
+        if (isEmailNotVerifiedSaveError(err)) {
+          notifyEmailNotVerifiedMatchSave();
           autosaveSkipRef.current = false;
           return;
         }
@@ -2773,7 +2791,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         suppressBeforeUnloadRef.current = false;
         autosaveSkipRef.current = false;
         if (isTrialExpiredSaveError(err)) {
-          notifyTrialExpiredMatchSave(true);
+          setLiveTrialExpired(true);
+          return;
+        }
+        if (isEmailNotVerifiedSaveError(err)) {
+          notifyEmailNotVerifiedMatchSave();
           return;
         }
         if (isEmptyUnionEventLogError(err)) {
@@ -4091,6 +4113,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       useFullViewport ? 'inset-0 h-dvh min-h-dvh' : `${leftOffset} top-0 right-0 bottom-0`
     }`}>
       <div className="w-full h-full min-h-0 bg-black flex flex-col relative overflow-hidden">
+        {liveTrialExpired && (
+          <div className="shrink-0 px-3 pt-3">
+            <TrialExpiredNotice />
+          </div>
+        )}
         {topRightNotice && (
           <div
             role="alert"

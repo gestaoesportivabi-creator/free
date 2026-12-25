@@ -30,6 +30,14 @@ function passwordIssue(password: string): string | null {
   return null;
 }
 
+/** Backend ainda exige teamName ≥ 2; se vazio, derivamos um padrão seguro. */
+function resolveTeamName(teamName: string, fullName: string): string {
+  const trimmed = teamName.trim();
+  if (trimmed.length >= 2) return trimmed;
+  const first = fullName.trim().split(/\s+/)[0] || 'Treinador';
+  return `Equipe de ${first}`.slice(0, 255);
+}
+
 const inputClass =
   'w-full bg-black/60 border border-zinc-700 rounded-xl px-4 py-3 text-white text-sm ' +
   'placeholder:text-zinc-600 outline-none transition-colors focus:border-[#00f0ff] ' +
@@ -50,10 +58,6 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
 
   const checkSeq = useRef(0);
 
-  /**
-   * Verificação de e-mail em tempo real, no blur.
-   * Corridas são resolvidas por sequência: só a resposta mais recente vale.
-   */
   const checkEmailAvailability = useCallback(async (candidate: string) => {
     const value = candidate.trim().toLowerCase();
     if (!value || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return;
@@ -79,7 +83,8 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) next.email = 'Informe um e-mail válido.';
     const pwIssue = passwordIssue(password);
     if (pwIssue) next.password = pwIssue;
-    if (teamName.trim().length < 2) next.teamName = 'Informe o nome da sua equipe.';
+    // teamName opcional no UI — se preenchido, ainda valida comprimento
+    if (teamName.trim().length === 1) next.teamName = 'Use pelo menos 2 caracteres ou deixe em branco.';
     if (!acceptedTerms) next.acceptedTerms = 'É necessário aceitar os termos para continuar.';
     return next;
   };
@@ -96,6 +101,8 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
     setErrors({});
     setIsSubmitting(true);
 
+    const resolvedTeam = resolveTeamName(teamName, name);
+
     try {
       const response = await fetch(`${getApiUrl()}/auth/register`, {
         method: 'POST',
@@ -104,7 +111,7 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
           name: name.trim(),
           email: email.trim().toLowerCase(),
           password,
-          teamName: teamName.trim(),
+          teamName: resolvedTeam,
           acceptedTerms: true,
         }),
       });
@@ -115,15 +122,14 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
         const field = result?.field as keyof FieldErrors | undefined;
         const message = result?.message || result?.error || 'Não foi possível criar a conta.';
         setErrors(field && field !== 'general' ? { [field]: message } : { general: message });
-        // Motivo real da falha (email_taken, senha fraca etc.), não só "erro genérico" — é o que falta hoje pra medir onde o funil trava.
         track('signup_error', { reason: result?.error || 'unknown' });
         return;
       }
 
       const data = result.data;
       localStorage.setItem('token', data.token);
-      // GA4 signup_completed + sign_up + conversão Ads (se VITE_GOOGLE_ADS_CONVERSION_ID).
       trackSignupCompleted({ plan: data.user?.planName });
+      track('signup_team_autofilled', { autofilled: teamName.trim().length < 2 });
 
       onSignedUp({
         id: data.user.id,
@@ -145,8 +151,17 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
   const pwIssue = password ? passwordIssue(password) : null;
 
   return (
-    <div className="min-h-dvh bg-black text-white flex flex-col">
-      <header className="shrink-0 px-4 py-4 flex items-center justify-between max-w-5xl mx-auto w-full">
+    <div className="min-h-dvh bg-black text-white flex flex-col relative overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden
+        style={{
+          background:
+            'radial-gradient(ellipse 70% 45% at 85% 0%, rgba(0,240,255,0.12) 0%, transparent 55%), linear-gradient(180deg, #000 0%, #09090b 100%)',
+        }}
+      />
+
+      <header className="relative shrink-0 px-4 py-4 flex items-center justify-between max-w-5xl mx-auto w-full">
         <button
           type="button"
           onClick={onBackToHome}
@@ -159,23 +174,26 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
         </div>
       </header>
 
-      <main className="flex-1 flex items-start justify-center px-4 pb-16">
+      <main className="relative flex-1 flex items-start justify-center px-4 pb-16">
         <div className="w-full max-w-md">
-          <div className="text-center mb-7">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#00f0ff] mb-2">
-              Teste grátis de 30 dias
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tight">
-              Crie sua conta
+          <div className="text-center mb-8 space-y-3">
+            <p className="landing-impact text-3xl text-[#00f0ff]">SCOUT21</p>
+            <h1 className="landing-headline text-2xl sm:text-3xl text-white leading-tight">
+              Saiba se o elenco aguenta treinar forte hoje
             </h1>
-            <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
-              Sem cartão de crédito, sem Pix. Acesso completo por 30 dias.
+            <p className="landing-body-medium text-sm text-zinc-400 leading-relaxed">
+              Crie a conta e comece o teste — prontidão, carga e coleta no mesmo lugar.
+            </p>
+            <p className="text-xs text-zinc-500 tracking-wide">
+              Sem cartão · Produto completo · Cancele quando quiser
             </p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
-              <label htmlFor="signup-name" className={labelClass}>Nome completo</label>
+              <label htmlFor="signup-name" className={labelClass}>
+                Nome completo
+              </label>
               <input
                 id="signup-name"
                 type="text"
@@ -190,13 +208,18 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
             </div>
 
             <div>
-              <label htmlFor="signup-email" className={labelClass}>E-mail</label>
+              <label htmlFor="signup-email" className={labelClass}>
+                E-mail
+              </label>
               <input
                 id="signup-email"
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(e) => { setEmail(e.target.value); setEmailTaken(false); }}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailTaken(false);
+                }}
                 onBlur={(e) => void checkEmailAvailability(e.target.value)}
                 placeholder="seu@email.com"
                 className={inputClass}
@@ -214,7 +237,9 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
             </div>
 
             <div>
-              <label htmlFor="signup-password" className={labelClass}>Senha</label>
+              <label htmlFor="signup-password" className={labelClass}>
+                Senha
+              </label>
               <div className="relative">
                 <input
                   id="signup-password"
@@ -236,30 +261,39 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
-              {/* Verde só quando há senha E ela é válida — campo vazio não é "ok". */}
               <p
                 id="signup-password-hint"
                 className={`mt-1.5 text-xs ${
                   errors.password ? 'text-red-400' : !password || pwIssue ? 'text-zinc-500' : 'text-emerald-400'
                 }`}
               >
-                {errors.password || pwIssue || (password ? 'Senha válida.' : 'Pelo menos 8 caracteres, com letra e número.')}
+                {errors.password ||
+                  pwIssue ||
+                  (password ? 'Senha válida.' : 'Pelo menos 8 caracteres, com letra e número.')}
               </p>
             </div>
 
             <div>
-              <label htmlFor="signup-team" className={labelClass}>Nome da equipe</label>
+              <label htmlFor="signup-team" className={labelClass}>
+                Nome da equipe <span className="normal-case tracking-normal text-zinc-600">(opcional)</span>
+              </label>
               <input
                 id="signup-team"
                 type="text"
                 autoComplete="organization"
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Ex.: Associação Atlética Central"
+                placeholder="Pode deixar em branco e ajustar depois"
                 className={inputClass}
                 aria-invalid={Boolean(errors.teamName)}
               />
-              {errors.teamName && <p className="mt-1.5 text-xs text-red-400">{errors.teamName}</p>}
+              {errors.teamName ? (
+                <p className="mt-1.5 text-xs text-red-400">{errors.teamName}</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-zinc-600">
+                  Se vazio, usamos “Equipe de [seu nome]” — você renomeia no app.
+                </p>
+              )}
             </div>
 
             <label
@@ -267,9 +301,6 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
               className="flex items-start gap-3 cursor-pointer pt-1"
               onClick={(event) => {
                 const target = event.target as HTMLElement;
-                // Links abrem o documento. O input já alterna sozinho no onChange.
-                // preventDefault no resto evita o segundo toggle da label nativa
-                // (clique na caixa/texto parecia não marcar).
                 if (target.closest('a')) return;
                 if (target instanceof HTMLInputElement && target.type === 'checkbox') return;
                 event.preventDefault();
@@ -337,8 +368,8 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
               type="submit"
               disabled={isSubmitting}
               className="w-full flex items-center justify-center gap-2 bg-[#00f0ff] hover:bg-[#00d4e6]
-                         disabled:bg-zinc-700 disabled:text-zinc-400 text-black font-bold text-sm uppercase
-                         tracking-wide rounded-xl py-3.5 transition-colors
+                         disabled:bg-zinc-700 disabled:text-zinc-400 text-black font-bold text-sm
+                         rounded-xl py-3.5 transition-colors
                          shadow-[0_0_24px_rgba(0,240,255,0.25)] disabled:shadow-none"
             >
               {isSubmitting ? (
@@ -351,7 +382,7 @@ export const SignUp: React.FC<SignUpProps> = ({ onSignedUp, onGoToLogin, onBackT
             </button>
 
             <p className="text-center text-[11px] text-zinc-500 leading-relaxed pt-1">
-              Não pedimos cartão. Nada é cobrado ao fim do teste.
+              Sem cartão · Produto completo · Cancele quando quiser
             </p>
           </form>
 
