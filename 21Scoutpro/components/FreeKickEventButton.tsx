@@ -40,7 +40,7 @@ export function resolveFreeKickAvailability(input: {
 
 const TOOLTIP_CSS = `
 .freekick-wrap { position: relative; display: block; width: 100%; }
-.freekick-btn { min-height: 56px; width: 100%; }
+.freekick-btn { min-height: 44px; width: 100%; }
 .freekick-tip {
   display: none;
   position: absolute;
@@ -119,7 +119,7 @@ export function FreeKickEventButton({
       <button
         type="button"
         data-testid="event-selector-freekick"
-        className={`freekick-btn min-h-[56px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors shadow-lg ${
+        className={`freekick-btn min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-xs sm:text-sm leading-tight text-center px-1 transition-colors shadow-lg ${
           availability.blocked
             ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
             : active

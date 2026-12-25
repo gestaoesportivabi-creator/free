@@ -313,22 +313,25 @@ export const PseTab: React.FC<PseTabProps> = ({
                 <button
                   type="button"
                   onClick={() => setExpandedKey(prev => (prev === ev.eventKey ? null : ev.eventKey))}
-                  className="w-full flex items-center gap-3 p-4 text-left hover:bg-zinc-800/50 transition-colors"
+                  className="w-full flex flex-col gap-2 p-4 text-left hover:bg-zinc-800/50 transition-colors sm:flex-row sm:items-center sm:gap-3"
                 >
+                  <div className="flex items-start gap-3 min-w-0 w-full sm:flex-1">
                   {isExpanded ? (
-                    <ChevronDown size={20} className="text-zinc-500 flex-shrink-0" />
+                    <ChevronDown size={20} className="text-zinc-500 flex-shrink-0 mt-0.5" />
                   ) : (
-                    <ChevronRight size={20} className="text-zinc-500 flex-shrink-0" />
+                    <ChevronRight size={20} className="text-zinc-500 flex-shrink-0 mt-0.5" />
                   )}
                   {ev.type === 'treino' ? (
-                    <Calendar size={18} className="text-emerald-500 flex-shrink-0" />
+                    <Calendar size={18} className="text-emerald-500 flex-shrink-0 mt-0.5" />
                   ) : (
-                    <Trophy size={18} className="text-amber-500 flex-shrink-0" />
+                    <Trophy size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold text-sm">
-                      {formatDateSafe(ev.date)}
-                      {ev.type === 'treino' ? ` · ${ev.activity}` : ` · vs ${ev.opponent}`}
+                    <p className="text-white font-bold text-sm leading-snug">
+                      <span className="block sm:inline">{formatDateSafe(ev.date)}</span>
+                      <span className="block sm:inline">
+                        {ev.type === 'treino' ? ev.activity : `vs ${ev.opponent}`}
+                      </span>
                     </p>
                     <p className="text-zinc-500 text-xs">
                       {ev.type === 'treino'
@@ -336,11 +339,13 @@ export const PseTab: React.FC<PseTabProps> = ({
                         : (ev.competition || '—')}
                     </p>
                   </div>
+                  </div>
+                  <div className="flex items-center gap-2 pl-11 sm:pl-0 sm:ml-auto shrink-0">
                   <span className={`px-2 py-0.5 rounded text-[10px] font-bold flex-shrink-0 ${ev.type === 'treino' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
                     {ev.type === 'treino' ? 'Treino' : 'Jogo'}
                   </span>
                   <span className="text-[10px] text-zinc-600 font-bold flex-shrink-0">{filledCount}/{totalPlayers}</span>
-                  <div className="flex-shrink-0">
+                  <div className="flex items-baseline gap-1 flex-shrink-0">
                     {avg != null ? (
                       <span className={`font-black text-lg ${ev.type === 'treino' ? 'text-emerald-400' : 'text-amber-400'}`}>
                         {avg}
@@ -348,7 +353,8 @@ export const PseTab: React.FC<PseTabProps> = ({
                     ) : (
                       <span className="text-zinc-600 text-sm">—</span>
                     )}
-                    <span className="text-zinc-500 text-[10px] ml-1 uppercase">média</span>
+                    <span className="text-zinc-500 text-[10px] uppercase">média</span>
+                  </div>
                   </div>
                 </button>
                 {isExpanded && (
