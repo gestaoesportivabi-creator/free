@@ -1,7 +1,7 @@
 """Relatório PDF do Assistente WhatsApp, na identidade visual do Scout 21.
 
 Lê um JSON scout21.assistente.saida.v1. Não reabre o vídeo e não recalcula.
-Campo não medido fica vazio ou "não medido". Zero só entra quando foi medido.
+Campo não medido fica com célula vazia. Zero só entra quando foi medido.
 Rastreio de camisa não vira atleta. Passe não entra no PDF do MVP.
 """
 
@@ -37,12 +37,12 @@ from identidade import (
 )
 from saida import COLUNAS_JOGADOR, CORES, ROTULOS_JOGADOR, carregar
 
-NAO_MEDIDO = "não medido"
-PASSE_FORA_MVP = "fora do MVP"
+VAZIO = ""
+LEGENDA_VAZIO = "Célula vazia é dado não medido."
 PAGE_SIZE = landscape(A4)
 PAGE_W, PAGE_H = PAGE_SIZE
-MARGIN = 12 * mm
-RODAPE_Y = 12 * mm
+MARGIN = 13 * mm
+RODAPE_Y = 13 * mm
 
 # Passe fica de fora do PDF do MVP, mesmo que um dia venha contado.
 COLUNAS_PDF = tuple(coluna for coluna in COLUNAS_JOGADOR if coluna != "passes")
@@ -164,21 +164,21 @@ def logo_para_pdf() -> ImageReader | None:
 
 
 def valor_medido(valor, campo: str | None = None, nao_medido: set[str] | None = None) -> str:
-    """Texto da célula. Ausente, nulo ou listado como não medido nunca vira zero."""
+    """Texto da célula. Ausente, nulo ou listado como não medido fica vazio, nunca zero."""
     if campo and nao_medido and campo in nao_medido:
-        return NAO_MEDIDO
+        return VAZIO
     if valor is None or valor == "":
-        return NAO_MEDIDO
+        return VAZIO
     return str(valor)
 
 
 def celula_jogador(jogador: dict, coluna: str, nao_medido: set[str]) -> str:
     if coluna == "passes":
-        return PASSE_FORA_MVP
+        return VAZIO
     if coluna in nao_medido:
-        return NAO_MEDIDO
+        return VAZIO
     if coluna not in jogador:
-        return NAO_MEDIDO
+        return VAZIO
     return valor_medido(jogador.get(coluna), coluna, nao_medido)
 
 
@@ -186,7 +186,7 @@ def _texto_hardware(execucao: dict) -> str:
     if execucao.get("hardware") == "cpu" and not execucao.get("gpu"):
         hardware = "CPU, sem GPU"
     else:
-        hardware = str(execucao.get("hardware") or NAO_MEDIDO)
+        hardware = str(execucao.get("hardware") or "")
     if execucao.get("kaggle_usado"):
         kaggle = "Kaggle entrou nesta corrida."
     else:
@@ -211,8 +211,8 @@ def _texto_corte(corte: dict) -> str:
             f"{corte['trechos']} trechos de {minutos} min, por relógio. "
             f"{fala} {reprocessado}"
         )
-    metodo = corte.get("metodo_usado") or NAO_MEDIDO
-    return f"Método: {metodo}."
+    metodo = corte.get("metodo_usado") or ""
+    return f"Método: {metodo}." if metodo else ""
 
 
 class RelatorioPdf:
@@ -251,12 +251,12 @@ class RelatorioPdf:
         self.y = PAGE_H - MARGIN
 
     def _precisa(self, altura: float) -> None:
-        if self.y - altura < RODAPE_Y + 4 * mm:
+        if self.y - altura < RODAPE_Y + 1.5 * mm:
             self._nova_pagina()
             self._cabecalho(compacto=True)
 
     def _cabecalho(self, compacto: bool = False) -> None:
-        logo_h = 14 * mm if not compacto else 10 * mm
+        logo_h = 16 * mm if not compacto else 11 * mm
         logo_w = logo_h
         if self.logo is not None:
             iw, ih = self.logo.getSize()
@@ -274,28 +274,28 @@ class RelatorioPdf:
         texto_x = MARGIN + logo_w + 4 * mm
         self.c.setFillColorRGB(*_hex_rgb(CIANO))
         self.c.setFont(self.fontes["titulo"], 9)
-        self.c.drawString(texto_x, self.y - 5 * mm, "RELATÓRIO TÉCNICO · ASSISTENTE WHATSAPP")
+        self.c.drawString(texto_x, self.y - 5.5 * mm, "RELATÓRIO TÉCNICO · ASSISTENTE WHATSAPP")
         self.c.setFillColorRGB(*_hex_rgb(BRANCO))
-        self.c.setFont(self.fontes["titulo"], 16 if not compacto else 12)
-        self.c.drawString(texto_x, self.y - 12 * mm, self.doc["jogo"]["rotulo"])
+        self.c.setFont(self.fontes["titulo"], 17 if not compacto else 12)
+        self.c.drawString(texto_x, self.y - 12.5 * mm, self.doc["jogo"]["rotulo"])
         if not compacto:
             self.c.setFillColorRGB(*_hex_rgb(TEXTO_SECUNDARIO))
-            self.c.setFont(self.fontes["corpo"], 8)
-            self.c.drawString(texto_x, self.y - 17 * mm, f"{MARCA}  ·  {FRASE_CABECALHO}")
+            self.c.setFont(self.fontes["corpo"], 8.5)
+            self.c.drawString(texto_x, self.y - 17.5 * mm, f"{MARCA}  ·  {FRASE_CABECALHO}")
         self.y -= (20 * mm if not compacto else 14 * mm)
         self.c.setStrokeColorRGB(*_hex_rgb(CIANO))
         self.c.setLineWidth(1.2)
         self.c.line(MARGIN, self.y, PAGE_W - MARGIN, self.y)
-        self.y -= 5 * mm
+        self.y -= 6 * mm
 
     def _secao(self, titulo: str) -> None:
-        self._precisa(8 * mm)
+        self._precisa(10 * mm)
         self.c.setFillColorRGB(*_hex_rgb(CIANO))
-        self.c.setFont(self.fontes["titulo"], 10)
+        self.c.setFont(self.fontes["titulo"], 11)
         self.c.drawString(MARGIN, self.y, titulo.upper())
-        self.y -= 4.4 * mm
+        self.y -= 4.8 * mm
 
-    def _paragrafo(self, texto: str, tamanho: float = 8.5, cor: str = BRANCO) -> None:
+    def _paragrafo(self, texto: str, tamanho: float = 9.5, cor: str = BRANCO) -> None:
         self.c.setFont(self.fontes["corpo"], tamanho)
         max_w = PAGE_W - 2 * MARGIN
         palavras = texto.split()
@@ -311,13 +311,13 @@ class RelatorioPdf:
                 linha = palavra
         if linha:
             linhas.append(linha)
-        self._precisa(len(linhas) * 4.2 * mm + 2 * mm)
+        self._precisa(len(linhas) * 4.6 * mm + 0.8 * mm)
         self.c.setFillColorRGB(*_hex_rgb(cor))
         self.c.setFont(self.fontes["corpo"], tamanho)
         for item in linhas:
             self.c.drawString(MARGIN, self.y, item)
-            self.y -= 4.2 * mm
-        self.y -= 1.0 * mm
+            self.y -= 4.6 * mm
+        self.y -= 0.8 * mm
 
     def _bloco_corrida(self) -> None:
         self._secao("Corrida")
@@ -337,13 +337,14 @@ class RelatorioPdf:
         self.c.rect(x, y - 1.2 * mm, w, 1.2 * mm, fill=1, stroke=0)
         self.c.setFillColorRGB(*_hex_rgb(TEXTO_SECUNDARIO))
         self.c.setFont(self.fontes["corpo"], 7.5)
-        self.c.drawString(x + 3 * mm, y - 6 * mm, rotulo.upper())
-        self.c.setFillColorRGB(*_hex_rgb(BRANCO))
-        self.c.setFont(self.fontes["titulo"], 16)
-        self.c.drawString(x + 3 * mm, y - 13.5 * mm, valor)
+        self.c.drawString(x + 3.5 * mm, y - 6.5 * mm, rotulo.upper())
+        if valor:
+            self.c.setFillColorRGB(*_hex_rgb(BRANCO))
+            self.c.setFont(self.fontes["titulo"], 17)
+            self.c.drawString(x + 3.5 * mm, y - 14.8 * mm, valor)
         self.c.setFillColorRGB(*_hex_rgb(TEXTO_SECUNDARIO))
-        self.c.setFont(self.fontes["corpo"], 7)
-        self.c.drawString(x + 3 * mm, y - 17.2 * mm, nota)
+        self.c.setFont(self.fontes["corpo"], 7.5)
+        self.c.drawString(x + 3.5 * mm, y - 18.8 * mm, nota)
 
     def _totais(self) -> None:
         self._secao("Totais medidos")
@@ -378,8 +379,8 @@ class RelatorioPdf:
         gap = 3 * mm
         n = len(cards)
         w = (PAGE_W - 2 * MARGIN - gap * (n - 1)) / n
-        h = 20 * mm
-        self._precisa(h + 4 * mm)
+        h = 21.5 * mm
+        self._precisa(h + 5 * mm)
         x = MARGIN
         for rotulo, valor, nota in cards:
             self._card(x, self.y, w, h, rotulo, valor, nota)
@@ -390,31 +391,32 @@ class RelatorioPdf:
         self._secao("Rastreios por cor de camisa")
         cores = self.doc["medido"].get("rastreios_por_cor") or {}
         if not cores:
-            self._paragrafo(NAO_MEDIDO, cor=TEXTO_SECUNDARIO)
+            self._paragrafo(LEGENDA_VAZIO, cor=TEXTO_SECUNDARIO)
             return
         total = self.doc["medido"].get("rastreios") or 0
-        linha_h = 7 * mm
-        self._precisa(len(CORES) * linha_h + 4 * mm)
+        linha_h = 7.4 * mm
+        self._precisa(len(CORES) * linha_h + 5 * mm)
         barra_x = MARGIN + 42 * mm
         barra_w = PAGE_W - MARGIN - barra_x - 22 * mm
         for chave, rotulo in CORES:
             if chave not in cores:
-                valor_txt = NAO_MEDIDO
+                valor_txt = VAZIO
                 frac = 0
             else:
                 valor_txt = str(cores[chave])
                 frac = (cores[chave] / total) if total else 0
             self.c.setFillColorRGB(*_hex_rgb(BRANCO))
             self.c.setFont(self.fontes["corpo"], 8.5)
-            self.c.drawString(MARGIN, self.y - 4 * mm, rotulo)
+            self.c.drawString(MARGIN, self.y - 4.6 * mm, rotulo)
             self.c.setFillColorRGB(*_hex_rgb(PRETO))
-            self.c.roundRect(barra_x, self.y - 5.5 * mm, barra_w, 4 * mm, 1.5, fill=1, stroke=0)
+            self.c.roundRect(barra_x, self.y - 6.1 * mm, barra_w, 4.6 * mm, 1.5, fill=1, stroke=0)
             if frac:
                 self.c.setFillColorRGB(*_hex_rgb(CIANO))
-                self.c.roundRect(barra_x, self.y - 5.5 * mm, max(barra_w * frac, 1.5 * mm), 4 * mm, 1.5, fill=1, stroke=0)
+                self.c.roundRect(barra_x, self.y - 6.1 * mm, max(barra_w * frac, 1.5 * mm), 4.6 * mm, 1.5, fill=1, stroke=0)
             self.c.setFillColorRGB(*_hex_rgb(CIANO))
-            self.c.setFont(self.fontes["corpo_negrito"], 9)
-            self.c.drawRightString(PAGE_W - MARGIN, self.y - 4 * mm, valor_txt)
+            self.c.setFont(self.fontes["corpo_negrito"], 10)
+            if valor_txt:
+                self.c.drawRightString(PAGE_W - MARGIN, self.y - 4.6 * mm, valor_txt)
             self.y -= linha_h
         self.y -= 2 * mm
         self._paragrafo(
@@ -432,7 +434,7 @@ class RelatorioPdf:
                 for jogador in jogadores
             ]
         else:
-            linhas = [[NAO_MEDIDO] * len(COLUNAS_PDF)]
+            linhas = [[VAZIO] * len(COLUNAS_PDF)]
         self._tabela(cabecalhos, linhas)
         if not jogadores:
             rastreios = self.doc["medido"].get("rastreios")
@@ -446,8 +448,7 @@ class RelatorioPdf:
             self._paragrafo(nota, cor=TEXTO_SECUNDARIO)
         else:
             self._paragrafo(
-                "Linhas só com o que a corrida mediu. Célula vazia ou “não medido” não é zero. "
-                "Passe fica fora do PDF do MVP.",
+                "Linhas só com o que a corrida mediu. Passe fica fora do PDF do MVP.",
                 cor=TEXTO_SECUNDARIO,
             )
 
@@ -455,7 +456,7 @@ class RelatorioPdf:
         cols = len(cabecalhos)
         largura = PAGE_W - 2 * MARGIN
         col_w = largura / cols
-        row_h = 7 * mm
+        row_h = 7.4 * mm
         self._precisa(row_h * (1 + min(len(linhas), 3)) + 2 * mm)
 
         def desenhar_cabecalho() -> None:
@@ -464,33 +465,34 @@ class RelatorioPdf:
             self.c.setFillColorRGB(*_hex_rgb(CIANO))
             self.c.setFont(self.fontes["corpo_negrito"], 7)
             for i, titulo in enumerate(cabecalhos):
-                self.c.drawString(MARGIN + i * col_w + 1.5 * mm, self.y - 4.6 * mm, titulo)
+                self.c.drawString(MARGIN + i * col_w + 1.5 * mm, self.y - 5.2 * mm, titulo)
             self.y -= row_h
 
         desenhar_cabecalho()
         for indice, linha in enumerate(linhas):
-            if self.y - row_h < MARGIN + 14 * mm:
+            if self.y - row_h < RODAPE_Y + 1.5 * mm:
                 self._nova_pagina()
                 self._cabecalho(compacto=True)
                 desenhar_cabecalho()
-            fundo = CARD if indice % 2 == 0 else FUNDO
+            fundo = CARD
             self.c.setFillColorRGB(*_hex_rgb(fundo))
             self.c.rect(MARGIN, self.y - row_h, largura, row_h, fill=1, stroke=0)
             self.c.setStrokeColorRGB(*_hex_rgb(BORDA))
             self.c.setLineWidth(0.3)
             self.c.line(MARGIN, self.y - row_h, PAGE_W - MARGIN, self.y - row_h)
             self.c.setFillColorRGB(*_hex_rgb(BRANCO))
-            self.c.setFont(self.fontes["corpo"], 7)
+            self.c.setFont(self.fontes["corpo"], 8)
             for i, celula in enumerate(linha):
                 texto = celula
                 max_cel = col_w - 3 * mm
-                while texto and self.c.stringWidth(texto, self.fontes["corpo"], 7) > max_cel:
+                while texto and self.c.stringWidth(texto, self.fontes["corpo"], 8) > max_cel:
                     texto = texto[:-1]
                 if texto != celula and len(texto) > 1:
                     texto = texto[:-1] + "…"
-                self.c.drawString(MARGIN + i * col_w + 1.5 * mm, self.y - 4.6 * mm, texto)
+                if texto:
+                    self.c.drawString(MARGIN + i * col_w + 1.5 * mm, self.y - 5.2 * mm, texto)
             self.y -= row_h
-        self.y -= 3 * mm
+        self.y -= 4 * mm
 
     def _estimativa_e_nao_medido(self) -> None:
         self._secao("Estimativa")
@@ -521,20 +523,24 @@ class RelatorioPdf:
             "fronteira_de_fala": "Fronteira de fala",
         }
         nomes = [rotulos.get(campo, campo) for campo in campos]
-        self._paragrafo(", ".join(nomes) + f": {NAO_MEDIDO}.")
+        self._paragrafo(", ".join(nomes) + ".")
+        self._paragrafo(LEGENDA_VAZIO, cor=TEXTO_SECUNDARIO)
 
     def _fonte(self) -> None:
         fonte = (self.doc.get("fonte") or "").strip()
-        if fonte:
-            self._secao("Fonte")
-            self._paragrafo(fonte, cor=TEXTO_SECUNDARIO)
         contrato = self.doc.get("contrato_detector") or {}
+        linhas = []
+        if fonte:
+            linhas.append(fonte)
         if contrato:
             entregue = "entregue" if contrato.get("arquivo_entregue") else "não entregue nesta corrida"
-            self._paragrafo(
-                f"Contrato {contrato.get('versao', NAO_MEDIDO)} (PR #{contrato.get('pr', NAO_MEDIDO)}): {entregue}.",
-                cor=TEXTO_SECUNDARIO,
+            linhas.append(
+                f"Contrato {contrato.get('versao', '')} (PR #{contrato.get('pr', '')}): {entregue}."
             )
+        if not linhas:
+            return
+        self.y -= 1.5 * mm
+        self._paragrafo(" ".join(linhas), tamanho=8.5, cor=TEXTO_SECUNDARIO)
 
     def _rodape(self) -> None:
         self.c.setStrokeColorRGB(*_hex_rgb(BORDA))

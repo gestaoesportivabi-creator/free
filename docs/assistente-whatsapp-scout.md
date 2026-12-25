@@ -127,7 +127,7 @@ Nenhuma linha de atleta. Os 517 rastreios não foram reunidos em jogador.
 
 O CSV usa `;` e deixa a célula vazia no que não foi medido (`--formato csv`). Vazio não vira zero.
 
-O mesmo JSON vira PDF com `python3 pdf_relatorio.py exemplos/joinville-jaragua.saida.v1.json`. O visual é o do produto: logo de `21Scoutpro/public/public-logo.png.png`, fundo `#09090b`, destaque `#00f0ff`. O exemplo fica em `assistente-whatsapp/exemplos/joinville-jaragua.relatorio.v1.pdf`.
+O mesmo JSON vira PDF com `python3 pdf_relatorio.py exemplos/joinville-jaragua.saida.v1.json`. O visual é o do produto: logo de `21Scoutpro/public/public-logo.png.png`, fundo `#09090b`, destaque `#00f0ff`. Célula vazia no PDF é dado não medido. O exemplo fica em `assistente-whatsapp/exemplos/joinville-jaragua.relatorio.v1.pdf`.
 
 ### 2. Corte limpo
 

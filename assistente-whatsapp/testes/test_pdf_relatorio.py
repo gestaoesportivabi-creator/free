@@ -11,8 +11,8 @@ from pypdf import PdfReader
 import pdf_relatorio
 from identidade import CIANO, FUNDO, LOGO, MARCA
 from pdf_relatorio import (
-    NAO_MEDIDO,
-    PASSE_FORA_MVP,
+    LEGENDA_VAZIO,
+    VAZIO,
     celula_jogador,
     gerar_de_arquivo,
     gerar_pdf,
@@ -44,19 +44,19 @@ def _bytes_pdf(caminho: Path) -> bytes:
 
 class ValorMedidoTeste(unittest.TestCase):
     def test_ausente_nao_vira_zero(self):
-        self.assertEqual(valor_medido(None), NAO_MEDIDO)
-        self.assertEqual(valor_medido(""), NAO_MEDIDO)
+        self.assertEqual(valor_medido(None), VAZIO)
+        self.assertEqual(valor_medido(""), VAZIO)
         self.assertEqual(valor_medido(0), "0")
-        self.assertEqual(valor_medido(0, "passes", {"passes"}), NAO_MEDIDO)
+        self.assertEqual(valor_medido(0, "passes", {"passes"}), VAZIO)
 
     def test_celula_jogador_respeita_nao_medido_e_passe(self):
         nao = {"posse_s", "passes", "jogador"}
         linha = {"jogador": None, "posse_s": 12, "passes": 4, "trocas": 0}
-        self.assertEqual(celula_jogador(linha, "jogador", nao), NAO_MEDIDO)
-        self.assertEqual(celula_jogador(linha, "posse_s", nao), NAO_MEDIDO)
-        self.assertEqual(celula_jogador(linha, "passes", nao), PASSE_FORA_MVP)
+        self.assertEqual(celula_jogador(linha, "jogador", nao), VAZIO)
+        self.assertEqual(celula_jogador(linha, "posse_s", nao), VAZIO)
+        self.assertEqual(celula_jogador(linha, "passes", nao), VAZIO)
         self.assertEqual(celula_jogador(linha, "trocas", nao), "0")
-        self.assertEqual(celula_jogador({}, "desarmes", set()), NAO_MEDIDO)
+        self.assertEqual(celula_jogador({}, "desarmes", set()), VAZIO)
 
 
 class PdfExemploDia5Teste(unittest.TestCase):
@@ -75,13 +75,14 @@ class PdfExemploDia5Teste(unittest.TestCase):
         self.assertTrue(self.pdf.is_file())
         self.assertGreater(self.pdf.stat().st_size, 1000)
         self.assertTrue(_bytes_pdf(self.pdf).startswith(b"%PDF"))
-        self.assertGreaterEqual(len(self.leitor.pages), 1)
+        self.assertEqual(len(self.leitor.pages), 1)
         self.assertTrue(LOGO.is_file())
         self.assertIn("/XObject", self.leitor.pages[0]["/Resources"])
 
     def test_identidade_scout21_sem_frase_proibida(self):
         self.assertIn(MARCA, self.texto)
         self.assertIn("Joinville x Jaraguá", self.texto)
+        self.assertIn("Gestão esportiva baseada em dados para decisões vencedoras", self.texto)
         self.assertNotIn(FRASE_PROIBIDA, self.texto)
         self.assertNotIn("Comissão não decide", self.texto)
         fluxo = b"".join(_fluxo(pagina) for pagina in self.leitor.pages)
@@ -103,9 +104,12 @@ class PdfExemploDia5Teste(unittest.TestCase):
         self.assertIn("Kaggle não entrou", self.texto)
 
     def test_nao_inventa_placar_gol_passe_nem_atleta(self):
-        self.assertIn(NAO_MEDIDO, self.texto)
+        self.assertIn(LEGENDA_VAZIO, self.texto)
         self.assertIn("Nenhuma linha de atleta", self.texto)
         self.assertIn("Nenhuma nesta corrida", self.texto)
+        self.assertNotRegex(self.texto, r"PLACAR\s+não medido")
+        self.assertNotRegex(self.texto, r"GOLS\s+não medido")
+        self.assertNotRegex(self.texto, r"Jogador\s+não medido")
         self.assertNotIn("0,7", self.texto)
         self.assertNotIn("53 IDs", self.texto)
         self.assertNotIn("2 x 1", self.texto)
@@ -160,8 +164,10 @@ class PdfNaoInventaZeroTeste(unittest.TestCase):
             texto = _texto_pdf(pdf)
         self.assertIn("Atleta A", texto)
         self.assertIn("7", texto)
-        self.assertIn(NAO_MEDIDO, texto)
+        self.assertIn(LEGENDA_VAZIO, texto)
         self.assertIn("Passe fica fora do PDF do MVP", texto)
+        self.assertNotIn("não medido", texto.replace(LEGENDA_VAZIO, ""))
+        self.assertEqual(texto.count("não medido"), texto.count(LEGENDA_VAZIO))
         self.assertNotIn(FRASE_PROIBIDA, texto)
         self.assertNotRegex(texto, r"Passes\s+4\b")
 
