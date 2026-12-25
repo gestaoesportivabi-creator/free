@@ -201,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
 
       {!retracted && (
       <div className="px-6 pt-8 pb-2">
-        <p className="text-[10px] uppercase tracking-widest text-zinc-600 font-bold whitespace-nowrap">Menu Principal</p>
+        <p className="text-[10px] uppercase tracking-widest text-zinc-400 font-bold whitespace-nowrap">Menu Principal</p>
       </div>
       )}
       
@@ -210,11 +210,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
             href="/blog"
             title="Blog"
             onClick={() => onNavigate?.()}
-            className={`w-full flex items-center rounded-xl transition-all duration-200 text-zinc-500 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent ${
+            className={`w-full flex items-center rounded-xl transition-all duration-200 text-zinc-400 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent ${
               retracted ? 'justify-center p-2.5' : 'space-x-3 px-4 py-3'
             }`}
           >
-            <BookOpen size={20} className="shrink-0 text-zinc-600" />
+            <BookOpen size={20} className="shrink-0 text-zinc-400" />
             {!retracted && (
               <span className="text-xs uppercase tracking-wider font-bold whitespace-nowrap">Blog</span>
             )}
@@ -231,12 +231,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
             } ${
               assistantActive
                 ? 'bg-[#00f0ff] text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                : 'text-zinc-500 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent'
+                : 'text-zinc-400 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent'
             }`}
           >
-            <MessageCircle size={20} className={`shrink-0 ${assistantActive ? 'text-black' : 'text-zinc-600'}`} />
+            <MessageCircle size={20} className={`shrink-0 ${assistantActive ? 'text-black' : 'text-zinc-400'}`} />
             {!retracted && (
-              <span className={`text-xs uppercase tracking-wider whitespace-nowrap ${assistantActive ? 'font-black' : 'font-bold'}`}>
+              <span className={`text-xs uppercase tracking-wide leading-snug ${assistantActive ? 'font-black' : 'font-bold'}`}>
                 Assistente
               </span>
             )}
@@ -251,17 +251,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                   onClick={() => { setActiveTab(item.id); onNavigate?.(); }}
                   title={retracted ? item.label : undefined}
                   data-testid={item.id === 'guide' ? 'nav-guide' : undefined}
-                  className={`w-full flex items-center rounded-xl transition-all duration-200 group overflow-hidden ${
+                  className={`w-full flex items-center rounded-xl transition-all duration-200 group ${
                     retracted ? 'justify-center p-2.5' : 'space-x-3 px-4 py-3'
                   } ${
                     isActive
                       ? 'bg-[#00f0ff] text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
-                      : 'text-zinc-500 hover:bg-zinc-900 hover:text-white border border-transparent'
+                      : 'text-zinc-400 hover:bg-zinc-900 hover:text-white border border-transparent'
                   }`}
                 >
-                  <Icon size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
+                  <Icon size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
                   {!retracted && (
-                  <span className={`text-xs uppercase tracking-wider whitespace-nowrap text-ellipsis overflow-hidden ${isActive ? 'font-black' : 'font-bold'}`}>{item.label}</span>
+                  <span className={`text-xs uppercase tracking-wide leading-snug ${isActive ? 'font-black' : 'font-bold'}`}>{item.label}</span>
                   )}
                 </button>
             );
@@ -284,9 +284,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                       href={item.href}
                       title={item.label}
                       onClick={() => onNavigate?.()}
-                      className="w-full flex justify-center p-2.5 rounded-xl transition-all duration-200 group text-zinc-500 hover:bg-zinc-900 hover:text-white"
+                      className="w-full flex justify-center p-2.5 rounded-xl transition-all duration-200 group text-zinc-400 hover:bg-zinc-900 hover:text-white"
                     >
-                      <ItemIcon size={20} className="shrink-0 text-zinc-600 group-hover:text-[#00f0ff]" />
+                      <ItemIcon size={20} className="shrink-0 text-zinc-400 group-hover:text-[#00f0ff]" />
                     </a>
                   );
                 }
@@ -299,13 +299,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                   className={`w-full flex justify-center p-2.5 rounded-xl transition-all duration-200 group ${
                     isActive
                       ? 'bg-[#00f0ff] text-black shadow-[0_0_10px_rgba(0,240,255,0.3)]'
-                        : 'text-zinc-500 hover:bg-zinc-900 hover:text-white'
+                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
                     }`}
                   >
                     {showLock ? (
-                      <Lock size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
+                      <Lock size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
                     ) : (
-                      <ItemIcon size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
+                      <ItemIcon size={20} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
                     )}
                   </button>
                 );
@@ -324,19 +324,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 group ${
                       hasActiveItem
                         ? 'bg-zinc-900 text-white border border-zinc-800'
-                        : 'text-zinc-500 hover:bg-zinc-900 hover:text-white border border-transparent'
+                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-white border border-transparent'
                     }`}
                   >
                     <div className="flex items-center space-x-3">
-                      <CategoryIcon size={20} className={`shrink-0 ${hasActiveItem ? 'text-[#00f0ff]' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
-                      <span className={`text-xs uppercase tracking-wider whitespace-nowrap font-bold ${hasActiveItem ? 'text-white' : ''}`}>
+                      <CategoryIcon size={20} className={`shrink-0 ${hasActiveItem ? 'text-[#00f0ff]' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
+                      <span className={`text-xs uppercase tracking-wide leading-snug font-bold ${hasActiveItem ? 'text-white' : ''}`}>
                         {category.label}
                       </span>
                     </div>
                     {isExpanded ? (
-                      <ChevronDown size={16} className="text-zinc-600 group-hover:text-[#00f0ff]" />
+                      <ChevronDown size={16} className="text-zinc-400 group-hover:text-[#00f0ff]" />
                     ) : (
-                      <ChevronRight size={16} className="text-zinc-600 group-hover:text-[#00f0ff]" />
+                      <ChevronRight size={16} className="text-zinc-400 group-hover:text-[#00f0ff]" />
                     )}
                   </button>
                   {isExpanded && (
@@ -353,10 +353,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                               key={item.id}
                               href={item.href}
                               onClick={() => onNavigate?.()}
-                              className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-lg transition-all duration-200 group text-zinc-500 hover:bg-zinc-900 hover:text-white"
+                              className="w-full flex items-center space-x-3 px-4 py-2.5 rounded-lg transition-all duration-200 group text-zinc-400 hover:bg-zinc-900 hover:text-white"
                             >
-                              <ItemIcon size={18} className="shrink-0 text-zinc-600 group-hover:text-[#00f0ff]" />
-                              <span className="text-xs uppercase tracking-wider whitespace-nowrap text-ellipsis overflow-hidden font-medium">
+                              <ItemIcon size={18} className="shrink-0 text-zinc-400 group-hover:text-[#00f0ff]" />
+                              <span className="text-xs uppercase tracking-wide leading-snug font-medium">
                                 {item.label}
                               </span>
                             </a>
@@ -370,15 +370,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
                             className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-lg transition-all duration-200 group ${
                               isActive
                                 ? 'bg-[#00f0ff] text-black shadow-[0_0_10px_rgba(0,240,255,0.3)]'
-                                : 'text-zinc-500 hover:bg-zinc-900 hover:text-white'
+                                : 'text-zinc-400 hover:bg-zinc-900 hover:text-white'
                             }`}
                           >
                             {showLock ? (
-                              <Lock size={18} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
+                              <Lock size={18} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
                             ) : (
-                              <ItemIcon size={18} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-600 group-hover:text-[#00f0ff]'}`} />
+                              <ItemIcon size={18} className={`shrink-0 ${isActive ? 'text-black' : 'text-zinc-400 group-hover:text-[#00f0ff]'}`} />
                             )}
-                            <span className={`text-xs uppercase tracking-wider whitespace-nowrap text-ellipsis overflow-hidden ${isActive ? 'font-black' : 'font-medium'}`}>
+                            <span className={`text-xs uppercase tracking-wide leading-snug ${isActive ? 'font-black' : 'font-medium'}`}>
                               {item.label}
                             </span>
                           </button>
@@ -438,7 +438,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
         <button 
           onClick={onLogout}
           title={retracted ? 'Sair' : undefined}
-          className={`w-full flex items-center text-zinc-500 hover:bg-zinc-900 hover:text-red-500 border border-zinc-900 hover:border-red-900/30 transition-colors font-bold rounded-lg uppercase tracking-wide whitespace-nowrap ${retracted ? 'justify-center p-2.5' : 'justify-center space-x-2 px-3 py-2 text-xs'}`}
+          className={`w-full flex items-center text-zinc-400 hover:bg-zinc-900 hover:text-red-500 border border-zinc-900 hover:border-red-900/30 transition-colors font-bold rounded-lg uppercase tracking-wide whitespace-nowrap ${retracted ? 'justify-center p-2.5' : 'justify-center space-x-2 px-3 py-2 text-xs'}`}
         >
           <LogOut size={retracted ? 20 : 14} />
           {!retracted && <span>Sair</span>}

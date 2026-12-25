@@ -39,17 +39,17 @@ function TaskRow({
     <button
       type="button"
       onClick={onGo}
-      className="w-full flex items-center justify-between gap-3 p-4 rounded-2xl border border-zinc-800 bg-zinc-950 hover:border-[#10b981]/50 transition-colors text-left"
+      className="w-full flex items-start justify-between gap-3 p-4 rounded-2xl border border-zinc-800 bg-zinc-950 hover:border-[#10b981]/50 transition-colors text-left"
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start gap-3 min-w-0 flex-1">
         {done ? (
-          <CheckCircle2 className="text-[#10b981] shrink-0" size={22} />
+          <CheckCircle2 className="text-[#10b981] shrink-0 mt-0.5" size={22} />
         ) : (
-          <Circle className="text-amber-400 shrink-0" size={22} />
+          <Circle className="text-amber-400 shrink-0 mt-0.5" size={22} />
         )}
-        <span className="text-white font-medium text-sm truncate">{label}</span>
+        <span className="text-white font-medium text-sm leading-snug break-words">{label}</span>
       </div>
-      <span className="text-[10px] font-bold uppercase text-[#10b981] shrink-0">
+      <span className="text-[10px] font-bold uppercase text-[#10b981] shrink-0 pt-1">
         {done ? 'Preenchido' : 'Preencher'}
       </span>
     </button>
@@ -74,14 +74,14 @@ export const AthleteHome: React.FC<AthleteHomeProps> = ({
   return (
     <div className="max-w-lg mx-auto space-y-6 pb-8">
       <header>
-        <p className="text-zinc-500 text-xs font-bold uppercase tracking-wider">Olá,</p>
+        <p className="text-zinc-400 text-xs font-bold uppercase tracking-wider">Olá,</p>
         <h1 className="text-2xl font-black text-white">{displayName}</h1>
         {equipeName && <p className="text-zinc-400 text-sm mt-1">{equipeName}</p>}
       </header>
 
       <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
         <h2 className="text-white font-bold uppercase text-xs tracking-wider mb-1">Hoje</h2>
-        <p className="text-zinc-500 text-sm capitalize mb-4">{dateLabel}</p>
+        <p className="text-zinc-400 text-sm capitalize mb-4">{dateLabel}</p>
         <div className="space-y-2">
           {!today?.tasks.bemEstarDiario.required &&
             !today?.tasks.pseTreino.required &&

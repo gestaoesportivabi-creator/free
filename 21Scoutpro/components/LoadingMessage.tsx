@@ -34,13 +34,16 @@ export const LoadingMessage: React.FC<LoadingMessageProps> = ({ activeTab = 'das
 
   return (
     <div
-      className="flex min-h-[40vh] w-full flex-col items-center justify-center gap-4 px-4 py-12"
+      className="flex min-h-[40vh] w-full flex-col items-center justify-center px-4 py-12"
       role="status"
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#00f0ff] border-t-transparent" />
-      <p className="text-center text-sm font-medium tracking-wide text-zinc-300">{message}</p>
+      <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/80 px-6 py-8">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#00f0ff] border-t-transparent" />
+        <p className="text-center text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-400">Carregando</p>
+        <p className="text-center text-sm font-medium leading-relaxed tracking-wide text-zinc-200">{message}</p>
+      </div>
     </div>
   );
 };

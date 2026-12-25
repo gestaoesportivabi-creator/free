@@ -543,31 +543,31 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
         <div className="flex flex-col gap-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h2 className="text-2xl font-black text-white flex items-center gap-3 uppercase tracking-wide">
-                <Brain className="text-[#00f0ff]" /> Bem-Estar Diário
+              <h2 className="text-xl sm:text-2xl font-black text-white flex items-start sm:items-center gap-3 uppercase tracking-wide leading-tight">
+                <Brain className="text-[#00f0ff] shrink-0 mt-0.5 sm:mt-0" /> Bem-Estar Diário
               </h2>
-              <p className="text-zinc-500 text-xs mt-1 font-bold uppercase tracking-wider">
+              <p className="text-zinc-400 text-xs mt-1 font-bold uppercase tracking-wider leading-relaxed">
                 5 indicadores · escala 1–5 · só em dias com Treino, Jogo ou Musculação na programação ativa
               </p>
-              <p className="text-zinc-600 text-[11px] mt-2 max-w-xl">
+              <p className="text-zinc-400 text-[11px] mt-2 max-w-xl leading-relaxed">
                 Stress e dor muscular: quanto menor o valor, melhor (1 = melhor). Demais indicadores: quanto maior, melhor (5 = melhor). Depois de preencher, use o botão <strong>Salvar dia</strong> para enviar ao servidor.
               </p>
             </div>
             {teamAvgScore !== null && selectedDayHasCommitment && (
               <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl px-4 py-2">
-                <span className="text-[10px] text-zinc-500 font-bold uppercase mr-2">Média equipe (dia):</span>
+                <span className="text-[10px] text-zinc-400 font-bold uppercase mr-2">Média equipe (dia):</span>
                 <span className={`font-black text-lg ${scoreColor(teamAvgScore)}`}>{teamAvgScore}</span>
                 <span className="text-zinc-500 text-[10px]">/5</span>
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-end">
+          <div className="flex items-center justify-stretch sm:justify-end">
             <button
               type="button"
               onClick={saveSelectedDateToApi}
               disabled={savingDate === selectedDate}
-              className={`inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wide transition-colors ${
+              className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wide transition-colors ${
                 savingDate === selectedDate
                   ? 'bg-zinc-800 border-zinc-700 text-zinc-500 cursor-not-allowed'
                   : 'bg-[#00f0ff]/15 border-[#00f0ff]/40 text-[#00f0ff] hover:bg-[#00f0ff]/25'
@@ -584,22 +584,22 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
           )}
 
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-            {WELLNESS_DIMENSIONS.map((dim) => (
-              <div key={dim.key} className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2">
-                <p className="text-[10px] text-zinc-500 font-bold uppercase truncate">{dim.label}</p>
+            {WELLNESS_DIMENSIONS.map((dim, index) => (
+              <div key={dim.key} className={`rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 ${index === WELLNESS_DIMENSIONS.length - 1 ? 'col-span-2 md:col-span-1' : ''}`}>
+                <p className="text-[10px] text-zinc-400 font-bold uppercase leading-snug">{dim.label}</p>
                 <p className={`text-base font-black ${indicatorAvgColor(dim.key, averageByIndicator[dim.key])}`}>
-                  {averageByIndicator[dim.key] != null ? averageByIndicator[dim.key] : '—'}
+                  {averageByIndicator[dim.key] != null ? averageByIndicator[dim.key] : 'Sem média'}
                 </p>
               </div>
             ))}
           </div>
 
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3">
-            <p className="text-[10px] text-zinc-500 uppercase font-bold mb-2">
+            <p className="text-[10px] text-zinc-400 uppercase font-bold mb-2 leading-snug">
               Alerta · dor muscular por local (base: respostas preenchidas)
             </p>
             {painLocationStats.length === 0 ? (
-              <p className="text-[11px] text-zinc-500">Sem locais de dor apontados no dia selecionado.</p>
+              <p className="text-[11px] text-zinc-400">Sem locais de dor apontados no dia selecionado.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {painLocationStats.slice(0, 8).map((item) => (
@@ -615,7 +615,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
           </div>
 
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950/50 p-4 space-y-3">
-            <label htmlFor="wellness-date" className="block text-[10px] text-zinc-500 font-bold uppercase tracking-wide">
+            <label htmlFor="wellness-date" className="block text-[10px] text-zinc-400 font-bold uppercase tracking-wide">
               Data (calendário do sistema)
             </label>
             <input
@@ -635,7 +635,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
                 </span>
               </p>
             )}
-            <p className="text-[10px] text-zinc-600 uppercase font-bold">
+            <p className="text-[10px] text-zinc-400 uppercase font-bold leading-relaxed">
               Só é possível registrar bem-estar em dias com Treino, Jogo ou Musculação na programação ativa. Se escolher outro dia, a data ajusta para o dia válido mais próximo.
             </p>
           </div>
@@ -670,13 +670,13 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
                 >
                   {isExpanded ? <ChevronDown size={18} className="text-zinc-500" /> : <ChevronRight size={18} className="text-zinc-500" />}
                   <span className="text-white font-bold text-sm flex-1 break-words" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</span>
-                  <span className="text-zinc-600 text-[10px] mr-2">
+                  <span className="text-zinc-400 text-[10px] mr-2">
                     {filled}/{WELLNESS_DIMENSIONS.length}
                   </span>
                   {score !== null ? (
                     <span className={`font-black text-lg ${scoreColor(score)}`}>{score}</span>
                   ) : (
-                    <span className="text-zinc-600 text-sm">—</span>
+                    <span className="text-zinc-400 text-sm">—</span>
                   )}
                 </button>
                 {isExpanded && (

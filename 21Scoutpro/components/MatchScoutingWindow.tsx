@@ -4153,7 +4153,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 <ArrowLeft size={16} /> Voltar ao Calendário
               </button>
             ) : (
-              <p className="text-zinc-500 text-[10px] font-bold uppercase">DADOS DA PARTIDA</p>
+              <p className="text-zinc-400 text-[10px] font-bold uppercase">DADOS DA PARTIDA</p>
             )}
             <button
               onClick={handleCloseWithSilentSave}
@@ -6129,7 +6129,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         {/* Eventos recentes - Parte inferior da tela */}
         <div className="bg-zinc-950 border-t border-zinc-800 px-3 py-1.5 flex-shrink-0 sm:h-[64px] sm:min-h-[64px] sm:max-h-[64px] sm:overflow-hidden sm:py-2">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs w-full sm:h-full">
-            <p className="text-zinc-500 font-bold uppercase shrink-0 text-[10px] sm:text-xs">Eventos recentes:</p>
+            <p className="text-zinc-400 font-bold uppercase shrink-0 text-[10px] sm:text-xs">Eventos recentes:</p>
             <div data-testid="recent-events" className="w-full sm:flex-1 flex gap-2 overflow-x-auto overflow-y-hidden min-w-0 pb-0.5">
               {lastCommandDisplayLines.length > 0 ? (
                 lastCommandDisplayLines.slice(-RECENT_EVENTS_UI_CAP).map((line) => (
@@ -6155,7 +6155,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   </div>
                 ))
               ) : (
-                <p className="text-zinc-600 text-xs truncate">Nenhum evento registrado ainda.</p>
+                <p className="text-zinc-400 text-xs leading-snug">Nenhum evento registrado ainda.</p>
               )}
             </div>
           </div>

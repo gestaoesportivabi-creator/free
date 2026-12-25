@@ -2504,14 +2504,14 @@ export default function App() {
           <div className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-4 sm:p-6 md:p-8 shadow-sm animate-fade-in overflow-x-hidden">
             <div className="flex flex-col gap-6 sm:gap-8">
               <header className="border-b border-zinc-800 pb-4 shrink-0">
-                <span className="text-[10px] uppercase tracking-[0.35em] text-zinc-500 font-medium">Visão geral</span>
+                <span className="text-[10px] uppercase tracking-[0.35em] text-zinc-400 font-medium">Visão geral</span>
                 <h1
                   className="mt-1 text-xl md:text-2xl text-white uppercase font-black italic"
                   style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '1px', color: '#FFFFFF' }}
                 >
                   CENTRAL DE INFORMAÇÕES
                 </h1>
-                <p className="text-zinc-500 text-sm mt-1">Indicadores e status operacional do clube.</p>
+                <p className="text-zinc-400 text-sm mt-1">Indicadores e status operacional do clube.</p>
               </header>
 
               <section className="shrink-0">

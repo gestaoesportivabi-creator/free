@@ -270,25 +270,27 @@ export const PseTab: React.FC<PseTabProps> = ({
         </div>
       )}
       <div className="bg-black p-4 sm:p-6 rounded-3xl border border-zinc-800 shadow-lg">
-        <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide mb-2">
-          <Activity className="text-[#00f0ff]" /> PSE (Treinos e Jogos)
+        <h2 className="text-xl sm:text-2xl font-black text-white flex items-start sm:items-center gap-2 uppercase tracking-wide mb-2 leading-tight">
+          <Activity className="text-[#00f0ff] shrink-0 mt-0.5 sm:mt-0" /> PSE (Treinos e Jogos)
         </h2>
-        <p className="text-zinc-500 text-xs font-bold mb-4">
+        <p className="text-zinc-400 text-xs font-bold mb-4 leading-relaxed">
           Preencha a PSE (0-10) por atleta em cada treino ou jogo. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
 
         <div className="flex flex-col gap-3 mb-4 bg-zinc-900/50 rounded-xl p-3 border border-zinc-800 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <Calendar size={14} className="text-zinc-500" />
-            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="min-h-[44px] flex-1 bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="De" />
-            <span className="text-zinc-600 text-xs">até</span>
-            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="min-h-[44px] flex-1 bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="Até" />
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <div className="flex min-w-0 items-center gap-2">
+              <Calendar size={14} className="shrink-0 text-zinc-400" />
+              <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="min-h-[44px] w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white text-xs [color-scheme:dark] sm:w-auto" placeholder="De" />
+            </div>
+            <span className="text-zinc-400 text-xs">até</span>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="min-h-[44px] w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-white text-xs [color-scheme:dark] sm:w-auto" placeholder="Até" />
           </div>
           <div className="relative w-full sm:w-48">
             <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input type="text" value={playerSearch} onChange={e => setPlayerSearch(e.target.value)} placeholder="Buscar atleta..." className="min-h-[44px] w-full bg-zinc-800 border border-zinc-700 rounded pl-6 pr-2 py-1 text-white text-xs" />
+            <input type="text" value={playerSearch} onChange={e => setPlayerSearch(e.target.value)} placeholder="Buscar atleta..." className="min-h-[44px] w-full bg-zinc-800 border border-zinc-700 rounded-lg pl-6 pr-2 py-1 text-white text-xs" />
           </div>
-          <button type="button" onClick={() => setExpandedKey(expandedKey ? null : filteredEvents[0]?.eventKey || null)} className="inline-flex min-h-[44px] items-center justify-center gap-1 bg-zinc-800 text-zinc-400 px-3 py-2 rounded-lg text-[10px] font-bold uppercase hover:bg-zinc-700 sm:ml-auto">
+          <button type="button" onClick={() => setExpandedKey(expandedKey ? null : filteredEvents[0]?.eventKey || null)} className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1 bg-zinc-800 text-zinc-200 px-3 py-2 rounded-lg text-[10px] font-bold uppercase hover:bg-zinc-700 sm:ml-auto">
             <ChevronsUpDown size={12} /> Expandir
           </button>
         </div>
