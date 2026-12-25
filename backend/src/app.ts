@@ -35,6 +35,7 @@ import meRoutes from './routes/me.routes';
 import telegramRoutes from './routes/telegram.routes';
 import assistantRoutes from './routes/assistant.routes';
 import webAssistantRoutes from './routes/webAssistant.routes';
+import whatsappVideoRoutes from './routes/whatsappVideo.routes';
 import { startTelegramPolling } from './services/telegram/telegramPolling';
 
 const app: Express = express();
@@ -84,6 +85,8 @@ app.use('/api/leads', leadsRoutes);
 app.use('/api/cron', trialRoutes);
 app.use('/api/telegram', telegramRoutes);
 app.use('/api/assistant', assistantRoutes);
+// Rascunho da cobrança do WhatsApp: catálogo e gating em memória. Sem Prisma, sem Stripe.
+app.use('/api/whatsapp-video', whatsappVideoRoutes);
 
 // Assistente web (dashboard) — JWT + tenant; todos os usuarios logados
 app.use('/api/web-assistant', authMiddleware, tenantMiddleware(), webAssistantRoutes);

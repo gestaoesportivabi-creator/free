@@ -223,6 +223,12 @@ Estes números estão em `assistente-whatsapp/defaults.py` e são testados. Não
 
 A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` neste PR: o SQL do plano continua ilustrativo, para o Bruno rodar depois.
 
+## Cobrança do dia 8 (rascunho)
+
+Contrato `scout21.whatsapp.cobranca.v1`. Planos anunciados: R$ 49 por jogo de até 40 min, ou R$ 149 por mês com 4 jogos. Escolinha, clube e liga ficam fora do anúncio. O bot não cobra, não manda Pix e não abre checkout. Stripe live não entra. Quem paga fala com o (48) 99148-6176; o humano marca o direito. A conta do app continua 30 dias e não libera o WhatsApp no dia 8. A experiência WhatsApp continua 7 dias.
+
+Gating em memória: `assistente-whatsapp/cobranca.py` e `backend/src/services/whatsappVideoCobranca.ts`. Tela: `/scout-21-video`. SQL ilustrativo: `assistente-whatsapp/sql/whatsapp-video-cobranca.ilustrativo.sql`. Não está em `backend/migrations/` e não deve ser executado por agente.
+
 ## Fora deste MVP
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
+Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança real, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.

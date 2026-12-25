@@ -17,6 +17,8 @@ O exemplo versionado é a corrida do dia 5 (Joinville x Jaraguá), só com os n�
 
 Defaults da experiência (plano do PR #38): 7 dias a partir do opt-in, 3 clipes de 60 s, teto de US$ 2 de GPU por telefone, oferta no dia 8 (R$ 49/jogo ou R$ 149/mês). O bot não cobra. A conta do app continua 30 dias. O (48) 99148-6176 permanece humano. Cloud API em número novo.
 
+Cobrança em rascunho: `cobranca.py`, contrato `formato/cobranca.v1.schema.json`, SQL ilustrativo em `sql/whatsapp-video-cobranca.ilustrativo.sql` (não executar). Tela de upgrade: `/scout-21-video`. Checkout, Pix e Stripe live ficam desligados.
+
 Kaggle é o acesso de GPU que o Bruno preenche depois. O ponto de configuração é `.env.example`, sem segredo. Login não está implementado. Sem as três variáveis, a corrida fica na CPU daqui.
 
 O corte de vídeo e áudio proposto está em `corte.py`. O jogo do dia 5 não é reprocessado.

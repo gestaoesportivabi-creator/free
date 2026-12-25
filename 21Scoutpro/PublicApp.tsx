@@ -25,11 +25,24 @@ const AuthEmailAction = lazy(() =>
 const JacksonPollock7Page = lazy(() =>
   import('./components/calculator/JacksonPollock7Page').then((m) => ({ default: m.JacksonPollock7Page }))
 );
+const ScoutVideoUpgradePage = lazy(() =>
+  import('./components/whatsappVideo/ScoutVideoUpgradePage').then((m) => ({
+    default: m.ScoutVideoUpgradePage,
+  }))
+);
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 
-type PublicRoute = 'landing' | 'login' | 'signup' | 'blog' | 'legal' | 'calculator' | 'notfound';
+type PublicRoute =
+  | 'landing'
+  | 'login'
+  | 'signup'
+  | 'blog'
+  | 'legal'
+  | 'calculator'
+  | 'scoutVideo'
+  | 'notfound';
 
 function normalizePathname(): string {
   return window.location.pathname.replace(/\/$/, '') || '/';
@@ -59,9 +72,14 @@ function matchAuthEmailPath(p: string): { kind: 'reset-password' | 'magic-link' 
 
 const SIGNUP_PATHS = ['/criar-conta', '/cadastro', '/signup'];
 const CALCULATOR_PATH = '/calculadoras/jackson-pollock-7-dobras';
+const SCOUT_VIDEO_PATH = '/scout-21-video';
 
 function isCalculatorPath(p: string): boolean {
   return p === CALCULATOR_PATH || p === '/calculadora/jackson-pollock-7-dobras';
+}
+
+function isScoutVideoPath(p: string): boolean {
+  return p === SCOUT_VIDEO_PATH;
 }
 
 function getInitialRoute(): PublicRoute {
@@ -70,6 +88,7 @@ function getInitialRoute(): PublicRoute {
   if (matchLegalPath(p)) return 'legal';
   if (SIGNUP_PATHS.includes(p)) return 'signup';
   if (isCalculatorPath(p)) return 'calculator';
+  if (isScoutVideoPath(p)) return 'scoutVideo';
   if (p === '/login' || matchAuthEmailPath(p)) return 'login';
   if (p === '/' || p === '' || p === '/newsletter') return 'landing';
   return 'notfound';
@@ -133,6 +152,16 @@ export function PublicApp() {
     if (route === 'legal') {
       const path = legalDoc === 'terms' ? '/termos' : '/privacidade';
       trackPageView(path);
+      return;
+    }
+    if (route === 'scoutVideo') {
+      applyRouteMeta({
+        title: 'Scout 21 Vídeo — planos em rascunho | SCOUT21',
+        description:
+          'Rascunho: 7 dias no WhatsApp, depois R$ 49 o jogo ou R$ 149 o mês. Sem cobrança nesta página. A conta do app continua 30 dias.',
+        path: SCOUT_VIDEO_PATH,
+      });
+      trackPageView(SCOUT_VIDEO_PATH);
       return;
     }
     if (route === 'calculator') {
@@ -212,6 +241,8 @@ export function PublicApp() {
       ) : null}
 
       {route === 'calculator' ? <JacksonPollock7Page /> : null}
+
+      {route === 'scoutVideo' ? <ScoutVideoUpgradePage /> : null}
 
       {route === 'notfound' ? (
         <NotFoundPage

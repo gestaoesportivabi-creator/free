@@ -37,6 +37,10 @@ function isCalculatorPath(p: string): boolean {
   return p === '/calculadoras/jackson-pollock-7-dobras' || p === '/calculadora/jackson-pollock-7-dobras';
 }
 
+function isScoutVideoPath(p: string): boolean {
+  return p === '/scout-21-video';
+}
+
 /**
  * Paths que devem entrar pelo PublicApp (sem dashboard).
  * Sessão na home → App completo (restaura usuário).
@@ -52,6 +56,7 @@ export function shouldBootPublicApp(): boolean {
   if (matchLegalPath(p)) return true;
   if (SIGNUP_PATHS.includes(p)) return true;
   if (isCalculatorPath(p)) return true;
+  if (isScoutVideoPath(p)) return true;
   if (p === '/login' || isAuthEmailPath(p)) return true;
   if (p === '/' || p === '') return true;
   if (p === '/newsletter') return true;
