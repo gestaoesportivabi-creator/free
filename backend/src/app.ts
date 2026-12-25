@@ -5,8 +5,10 @@
 
 import express, { Express } from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
 import { env } from './config/env';
+import { corsEnvFromProcess, isCorsOriginAllowed } from './config/corsOrigins';
+import { apiHelmet } from './config/security';
+import { healthHandler } from './http/health';
 import { errorMiddleware } from './middleware/error.middleware';
 import { authMiddleware } from './middleware/auth.middleware';
 import { tenantMiddleware } from './middleware/tenant.middleware';
@@ -40,30 +42,11 @@ import { startTelegramPolling } from './services/telegram/telegramPolling';
 const app: Express = express();
 
 // Middleware de segurança
-app.use(helmet());
+app.use(apiHelmet);
 app.use(cors({
   origin: (origin, callback) => {
-    // Em desenvolvimento, aceitar qualquer localhost
-    if (env.NODE_ENV === 'development') {
-      if (!origin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
-        callback(null, true);
-        return;
-      }
-    }
-    
-    // Se estiver rodando no Vercel (serverless), aceitar requisições do mesmo domínio
-    if (process.env.VERCEL === '1') {
-      // No Vercel, aceitar requisições do mesmo domínio
-      callback(null, true);
-      return;
-    }
-    
-    // Em produção tradicional, usar a origem configurada
-    if (origin === env.CORS_ORIGIN) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+    const allowed = isCorsOriginAllowed(origin, corsEnvFromProcess(env));
+    callback(null, allowed);
   },
   credentials: true,
 }));
@@ -72,10 +55,9 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Health check
-app.get('/health', (_req, res) => {
-  res.json({ success: true, message: 'SCOUT 21 PRO Backend is running' });
-});
+// Health check público (liveness). /health permanece para o processo local.
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // Rotas públicas (sem autenticação)
 app.use('/api/auth', authRoutes);

@@ -2580,6 +2580,12 @@ export default function App() {
   // Rota 'app' - renderizar com Sidebar (escondida quando a janela Scout da Partida está aberta)
   return (
     <div className="platform-font flex min-h-screen bg-black text-zinc-100 min-w-0">
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[80] focus:bg-[#00f0ff] focus:text-black focus:px-3 focus:py-2 focus:rounded-lg focus:font-semibold"
+      >
+        Ir para o conteúdo
+      </a>
       {!scoutWindowOpen && (
         <>
           {/* Backdrop do drawer (apenas mobile) */}
@@ -2612,7 +2618,7 @@ export default function App() {
           />
         </>
       )}
-      <main className={`flex-1 flex flex-col overflow-y-auto h-screen scroll-smooth print:ml-0 print:p-0 min-w-0 ${scoutWindowOpen ? 'ml-0' : sidebarRetracted ? 'ml-0 md:ml-16' : 'ml-0 md:ml-64'}`}>
+      <main id="conteudo-principal" tabIndex={-1} className={`flex-1 flex flex-col overflow-y-auto h-screen scroll-smooth print:ml-0 print:p-0 min-w-0 ${scoutWindowOpen ? 'ml-0' : sidebarRetracted ? 'ml-0 md:ml-16' : 'ml-0 md:ml-64'}`}>
         {!scoutWindowOpen && (
           <header className="md:hidden shrink-0 flex items-center gap-3 px-4 py-3 bg-black border-b border-zinc-900">
             <button
