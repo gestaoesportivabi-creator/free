@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scout21.whatsapp.cobranca.v1",
+  "title": "Contrato de cobrança do Assistente WhatsApp (rascunho)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao",
+    "rascunho",
+    "cobranca_ativa",
+    "bot_cobra",
+    "stripe_live",
+    "checkout",
+    "pix",
+    "gravar_banco",
+    "experiencia_dias",
+    "app_trial_dias",
+    "planos"
+  ],
+  "properties": {
+    "versao": { "const": "scout21.whatsapp.cobranca.v1" },
+    "rascunho": { "const": true },
+    "cobranca_ativa": { "const": false },
+    "bot_cobra": { "const": false },
+    "stripe_live": { "const": false },
+    "checkout": { "const": false },
+    "pix": { "const": false },
+    "gravar_banco": { "const": false },
+    "experiencia_dias": { "const": 7 },
+    "app_trial_dias": { "const": 30 },
+    "jogo_max_s": { "const": 2400 },
+    "jogos_no_mes": { "const": 4 },
+    "numero_humano": { "type": "string" },
+    "numero_humano_wa": { "type": "string" },
+    "texto_oferta": { "type": "string" },
+    "texto_upgrade": { "type": "string" },
+    "planos": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["id", "preco_brl", "anunciado"],
+        "properties": {
+          "id": { "enum": ["experiencia", "jogo", "mes"] },
+          "preco_brl": { "type": "integer" },
+          "jogos": { "type": "integer" },
+          "clipes": { "type": "integer" },
+          "duracao_max_s": { "type": "integer" },
+          "anunciado": { "type": "boolean" }
+        }
+      }
+    },
+    "planos_fora_do_anuncio": {
+      "type": "array",
+      "items": { "enum": ["escolinha", "clube", "liga"] }
+    },
+    "scout_subscriptions": { "const": "intocado" },
+    "trial_duration_days": { "const": "intocado" }
+  }
+}

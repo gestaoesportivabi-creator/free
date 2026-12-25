@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scout21.whatsapp.cobranca.v1",
+  "title": "Contrato de cobrança do Assistente WhatsApp (rascunho)",
+  "type": "object",
+  "required": [
+    "versao",
+    "rascunho",
+    "bot_cobra",
+    "experiencia_dias",
+    "app_trial_dias",
+    "planos"
+  ],
+  "properties": {
+    "versao": { "const": "scout21.whatsapp.cobranca.v1" },
+    "rascunho": { "const": true },
+    "cobranca_ativa": { "const": false },
+    "bot_cobra": { "const": false },
+    "stripe_live": { "const": false },
+    "checkout": { "const": false },
+    "pix": { "const": false },
+    "experiencia_dias": { "const": 7 },
+    "app_trial_dias": { "const": 30 },
+    "planos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "preco_brl"],
+        "properties": {
+          "id": { "enum": ["experiencia", "jogo", "mes"] },
+          "preco_brl": { "enum": [0, 49, 149] }
+        }
+      }
+    }
+  }
+}
