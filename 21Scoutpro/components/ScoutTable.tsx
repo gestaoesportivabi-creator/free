@@ -27,6 +27,7 @@ import {
 } from '../utils/trialExpiredSave';
 import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { EMPTY_UNION_EVENT_LOG_MESSAGE, isEmptyUnionEventLogError } from '../utils/eventLogConflict';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
 const EMPTY_TECHNICAL_ANALYSIS: TechnicalAnalysis = {
@@ -2425,8 +2426,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {filteredMatches.length === 0 && (
                         <div className="text-center py-12 text-zinc-500 bg-black/50 rounded-2xl border border-zinc-900">
                             <Calendar size={48} className="mx-auto mb-3 opacity-50" />
-                            <p className="font-bold text-sm">Nenhuma partida no período</p>
-                            <p className="text-xs mt-1">Ajuste as datas para visualizar as partidas</p>
+                            <p className="font-bold text-sm">Nenhuma partida neste período</p>
+                            <p className="text-xs mt-1">Ajuste as datas ou cadastre um jogo na tabela de campeonato.</p>
                         </div>
                     )}
                 </div>
@@ -2467,8 +2468,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {/* Preparação tempo real — partida salva (não executada): seleção de atletas antes de abrir a nova aba */}
                     {!isScheduledMatch() && selectedMatch && isMatchNotExecuted(selectedMatch) && showRealtimePrepForSavedMatch && (
                         <div className="space-y-6 animate-fade-in pb-12">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+                                <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                                     <Target className="text-[#00f0ff]" size={28} /> Preparação da Partida — Tempo Real
                                 </h2>
                                 <button
@@ -2550,15 +2551,15 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                             : null;
                                         const baseBorderClass = suspended ? 'border-red-500' : injured ? 'border-orange-500' : pendurado ? 'border-amber-500' : 'border-zinc-700 hover:border-[#00f0ff]/50';
                                         const borderClass = isSelected ? 'border border-emerald-400' : `border ${baseBorderClass}`;
-                                        const nickname = (player.nickname && player.nickname.trim()) ? player.nickname.trim() : '';
+                                        const rosterLabel = athleteRosterLabel(player);
                                         return (
-                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={nickname || player.name} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
+                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={rosterLabel.label} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
                                                 <input type="checkbox" checked={isSelected} disabled={unavailable} onChange={(e) => { if (unavailable) return; const newSet = new Set(selectedPlayersForMatch); if (e.target.checked) newSet.add(id); else newSet.delete(id); setSelectedPlayersForMatch(newSet); }} className="sr-only" />
                                                 <div className="flex-shrink-0 flex items-center">
                                                     {player.photoUrl ? <img src={player.photoUrl} alt="" className="w-9 h-9 rounded-full object-cover border border-zinc-700" aria-hidden /> : <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[#00f0ff] font-bold text-[10px]">{player.jerseyNumber}</div>}
                                                 </div>
                                                 <div className="flex-1 min-w-0 flex flex-col items-center justify-center py-0.5">
-                                                    <p className={`font-bold text-[10px] truncate w-full text-center ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={nickname || player.name}>{nickname || player.name}</p>
+                                                    <p className={`font-bold text-[10px] break-words w-full text-center leading-tight ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={rosterLabel.title}>{rosterLabel.label}</p>
                                                     <p className="text-[9px] text-zinc-500 font-medium" title={`Camisa ${player.jerseyNumber}`}>#{player.jerseyNumber}</p>
                                                     {player.position && <p className={`text-[8px] font-medium mt-0.5 ${player.position === 'Goleiro' ? 'text-amber-400' : 'text-zinc-500'}`}>{player.position === 'Goleiro' ? '🥅 Goleiro' : player.position}</p>}
                                                 </div>
@@ -2653,8 +2654,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {/* Interface de Preparação para Partida Programada — tempo real */}
                     {isScheduledMatch() && selectedScheduledMatch && collectionType === 'realtime' && !showPostMatchSheet && (
                         <div className="space-y-6 animate-fade-in pb-12">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+                                <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                                     <Target className="text-[#00f0ff]" size={28} /> Preparação da Partida
                                 </h2>
                                 <button
@@ -2729,15 +2730,15 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                             : null;
                                         const baseBorderClass = suspended ? 'border-red-500' : injured ? 'border-orange-500' : pendurado ? 'border-amber-500' : 'border-zinc-700 hover:border-[#00f0ff]/50';
                                         const borderClass = isSelected ? 'border border-emerald-400' : `border ${baseBorderClass}`;
-                                        const nickname = (player.nickname && player.nickname.trim()) ? player.nickname.trim() : '';
+                                        const rosterLabel = athleteRosterLabel(player);
                                         return (
-                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={nickname || player.name} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
+                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={rosterLabel.label} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
                                                 <input type="checkbox" checked={isSelected} disabled={unavailable} onChange={(e) => { if (unavailable) return; const newSet = new Set(selectedPlayersForMatch); if (e.target.checked) newSet.add(id); else newSet.delete(id); setSelectedPlayersForMatch(newSet); }} className="sr-only" />
                                                 <div className="flex-shrink-0 flex items-center">
                                                     {player.photoUrl ? <img src={player.photoUrl} alt="" className="w-9 h-9 rounded-full object-cover border border-zinc-700" aria-hidden /> : <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[#00f0ff] font-bold text-[10px]">{player.jerseyNumber}</div>}
                                                 </div>
                                                 <div className="flex-1 min-w-0 flex flex-col items-center justify-center py-0.5">
-                                                    <p className={`font-bold text-[10px] truncate w-full text-center ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={nickname || player.name}>{nickname || player.name}</p>
+                                                    <p className={`font-bold text-[10px] break-words w-full text-center leading-tight ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={rosterLabel.title}>{rosterLabel.label}</p>
                                                     <p className="text-[9px] text-zinc-500 font-medium" title={`Camisa ${player.jerseyNumber}`}>#{player.jerseyNumber}</p>
                                                     {player.position && <p className={`text-[8px] font-medium mt-0.5 ${player.position === 'Goleiro' ? 'text-amber-400' : 'text-zinc-500'}`}>{player.position === 'Goleiro' ? '🥅 Goleiro' : player.position}</p>}
                                                 </div>
@@ -2837,8 +2838,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {/* Pós-jogo: seleção de atletas (só programada) — depois da partida */}
                     {isScheduledMatch() && selectedScheduledMatch && collectionType === 'postmatch' && !showPostMatchSheet && (
                         <div className="space-y-6 animate-fade-in pb-12">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+                                <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                                     <Target className="text-[#00f0ff]" size={28} /> Depois da Partida — Selecionar Atletas
                                 </h2>
                                 <button
@@ -2907,16 +2908,16 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                             : null;
                                         const baseBorderClass = suspended ? 'border-red-500' : injured ? 'border-orange-500' : pendurado ? 'border-amber-500' : 'border-zinc-700 hover:border-[#00f0ff]/50';
                                         const borderClass = isSelected ? 'border border-emerald-400' : `border ${baseBorderClass}`;
-                                        const nickname = (player.nickname && player.nickname.trim()) ? player.nickname.trim() : '';
+                                        const rosterLabel = athleteRosterLabel(player);
                                         return (
-                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={nickname || player.name} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
+                                            <label key={player.id} data-testid={`prep-athlete-${id}`} data-player-name={rosterLabel.label} data-player-jersey={String(player.jerseyNumber ?? '')} className={`flex flex-row items-stretch gap-1.5 p-1.5 rounded-lg border transition-colors bg-zinc-900/90 min-w-[200px] ${unavailable ? 'cursor-not-allowed opacity-90' : 'cursor-pointer'} ${borderClass}`}>
                                                 <input type="checkbox" checked={isSelected} disabled={unavailable} onChange={(e) => { if (unavailable) return; const newSet = new Set(selectedPlayersForMatch); if (e.target.checked) newSet.add(id); else newSet.delete(id); setSelectedPlayersForMatch(newSet); }} className="sr-only" />
                                                 <div className="flex-shrink-0 flex items-center">
                                                     {player.photoUrl ? <img src={player.photoUrl} alt="" className="w-9 h-9 rounded-full object-cover border border-zinc-700" aria-hidden /> : <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[#00f0ff] font-bold text-[10px]">{player.jerseyNumber}</div>}
                                                 </div>
                                                 <div className="flex-1 min-w-0 flex flex-col items-center justify-center py-0.5 text-center">
                                                     <div className="flex items-center justify-center gap-1.5 min-w-0">
-                                                        <p className={`font-bold text-sm truncate max-w-[100px] ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={nickname || player.name}>{nickname || player.name}</p>
+                                                        <p className={`font-bold text-sm break-words ${unavailable ? 'text-zinc-400' : 'text-white'}`} title={rosterLabel.title}>{rosterLabel.label}</p>
                                                         <span className="text-[10px] text-zinc-500 font-medium shrink-0" title={`Camisa ${player.jerseyNumber}`}>#{player.jerseyNumber}</span>
                                                     </div>
                                                     {player.position && (
@@ -3060,11 +3061,11 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {/* Interface de Análise para Partida Salva (apenas executadas) */}
                     {!isScheduledMatch() && selectedMatch && !isMatchNotExecuted(selectedMatch) && !showPostMatchSheet && (
                         <div className="space-y-6 animate-fade-in pb-12">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+                                <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                                     <Target className="text-[#00f0ff]" size={28} /> Análise da Partida
                                 </h2>
-                                <div className="flex items-center gap-3">
+                                <div className="flex flex-wrap items-center gap-3">
                                     <button
                                         type="button"
                                         onClick={() => {

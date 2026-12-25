@@ -1,182 +1,49 @@
 import React from 'react';
 
-// Estilos inline para animação shimmer
-const shimmerStyle = `
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-`;
-
-if (typeof document !== 'undefined') {
-    const styleSheet = document.createElement('style');
-    styleSheet.type = 'text/css';
-    styleSheet.innerText = shimmerStyle;
-    if (!document.head.querySelector('style[data-shimmer]')) {
-        styleSheet.setAttribute('data-shimmer', 'true');
-        document.head.appendChild(styleSheet);
-    }
-}
-
 interface LoadingMessageProps {
-    activeTab?: string;
+  activeTab?: string;
 }
 
-// Mapeamento de abas para animações e mensagens
-const TAB_ANIMATIONS: Record<string, { message: string; animation: 'shield' | 'field' | 'default' }> = {
-    'team': { message: 'Colocando a caneleira...', animation: 'shield' },
-    'table': { message: 'Entrando em quadra...', animation: 'field' },
-    'championship': { message: 'Carregando tabela de campeonato...', animation: 'field' },
-    'time-control': { message: 'Entrando em quadra...', animation: 'field' },
-    'general': { message: 'Montando quadro tático...', animation: 'field' },
-    'individual': { message: 'Analisando performance...', animation: 'field' },
-    'physical': { message: 'Carregando...', animation: 'default' },
-    'assessment': { message: 'Carregando...', animation: 'default' },
-    'ranking': { message: 'Organizando dados...', animation: 'shield' },
-    'video': { message: 'Carregando vídeo...', animation: 'field' },
-    'schedule': { message: 'Organizando programação...', animation: 'shield' },
-    'settings': { message: 'Ajustando configurações...', animation: 'shield' },
-    'dashboard': { message: 'Preparando o ambiente...', animation: 'default' },
-    'default': { message: 'Carregando...', animation: 'default' },
+const TAB_MESSAGES: Record<string, string> = {
+  team: 'Carregando o elenco…',
+  table: 'Carregando os jogos…',
+  championship: 'Carregando a tabela de campeonato…',
+  'time-control': 'Carregando os tempos de jogo…',
+  general: 'Carregando o scout coletivo…',
+  individual: 'Carregando a análise individual…',
+  physical: 'Carregando o monitoramento…',
+  assessment: 'Carregando as avaliações…',
+  ranking: 'Carregando o ranking…',
+  video: 'Carregando o vídeo…',
+  schedule: 'Carregando a agenda…',
+  settings: 'Carregando as configurações…',
+  dashboard: 'Carregando a visão geral…',
+  pse: 'Carregando a PSE…',
+  psr: 'Carregando o PSR…',
+  wellness: 'Carregando o bem-estar…',
+  'athlete-home': 'Carregando o portal do atleta…',
+  'athlete-pse': 'Carregando a PSE…',
+  'athlete-psr': 'Carregando o PSR…',
+  'athlete-wellness': 'Carregando o bem-estar…',
+  'athlete-profile': 'Carregando o perfil…',
+  default: 'Carregando…',
 };
 
-// Componente de Escudo/Caneleira
-const ShieldAnimation: React.FC = () => (
-    <div className="relative w-24 h-32">
-        {/* Escudo */}
-        <svg viewBox="0 0 100 120" className="w-full h-full animate-pulse">
-            <defs>
-                <linearGradient id="shieldGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.8" />
-                    <stop offset="100%" stopColor="#059669" stopOpacity="0.4" />
-                </linearGradient>
-            </defs>
-            {/* Forma do escudo */}
-            <path
-                d="M50 10 L20 20 L15 60 Q15 90 50 110 Q85 90 85 60 L80 20 Z"
-                fill="url(#shieldGradient)"
-                stroke="#10b981"
-                strokeWidth="2"
-                className="animate-pulse"
-            />
-            {/* Número 21 no escudo */}
-            <text
-                x="50"
-                y="65"
-                fontSize="32"
-                fill="#10b981"
-                textAnchor="middle"
-                fontWeight="bold"
-                className="animate-pulse"
-                opacity="0.9"
-            >
-                21
-            </text>
-        </svg>
-        {/* Caneleira brilhando */}
-        <div className="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-16 h-20 bg-gradient-to-b from-zinc-700 to-zinc-900 rounded-lg border-2 border-[#10b981]/50 shadow-[0_0_20px_rgba(16,185,129,0.5)] animate-pulse"></div>
-    </div>
-);
-
-// Componente de Quadra/Quadro Tático
-const FieldAnimation: React.FC = () => (
-    <div className="relative w-32 h-24">
-        {/* Quadra de futsal */}
-        <div className="relative w-full h-full bg-gradient-to-b from-zinc-800 to-zinc-900 rounded-lg border-2 border-[#10b981]/50 overflow-hidden">
-            {/* Linha do meio */}
-            <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-[#10b981]/50"></div>
-            {/* Círculo central */}
-            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full border border-[#10b981]/50"></div>
-            {/* Área (semi-círculo) */}
-            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-12 h-6 border-t-2 border-x-2 border-[#10b981]/50 rounded-t-full"></div>
-            {/* Grid tático animado */}
-            <div className="absolute inset-0 opacity-20">
-                {[0, 1, 2].map((row) => (
-                    <div key={row} className="absolute w-full h-0.5 bg-[#10b981]/30" style={{ top: `${(row + 1) * 25}%` }}></div>
-                ))}
-                {[0, 1, 2].map((col) => (
-                    <div key={col} className="absolute h-full w-0.5 bg-[#10b981]/30" style={{ left: `${(col + 1) * 25}%` }}></div>
-                ))}
-            </div>
-            {/* Pontos animados (jogadores) */}
-            {[0, 1, 2, 3, 4].map((i) => (
-                <div
-                    key={i}
-                    className="absolute w-2 h-2 bg-[#10b981] rounded-full animate-pulse"
-                    style={{
-                        left: `${20 + (i * 15)}%`,
-                        top: `${30 + (i % 2) * 40}%`,
-                        animationDelay: `${i * 0.2}s`,
-                    }}
-                ></div>
-            ))}
-        </div>
-        {/* Brilho animado - removido shimmer para simplificar */}
-    </div>
-);
-
-// Animação padrão (spinner)
-const DefaultAnimation: React.FC = () => (
-    <div className="relative w-16 h-16">
-        <div className="inline-block animate-spin rounded-full h-16 w-16 border-4 border-[#10b981] border-t-transparent"></div>
-        <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-8 h-8 bg-[#10b981]/20 rounded-full animate-ping"></div>
-        </div>
-    </div>
-);
-
 export const LoadingMessage: React.FC<LoadingMessageProps> = ({ activeTab = 'dashboard' }) => {
-    // Guard clause: Garantir que sempre temos uma configuração válida
-    // Usa optional chaining e fallbacks seguros para evitar acesso a propriedades de undefined
-    const config = TAB_ANIMATIONS[activeTab] || TAB_ANIMATIONS['default'] || TAB_ANIMATIONS['dashboard'] || {
-        message: 'Carregando...',
-        animation: 'default' as const
-    };
-    
-    // Guard clause adicional: Verificar se config e config.animation existem antes de usar
-    const animationType = config?.animation || 'default';
-    
-    const renderAnimation = () => {
-        // Switch seguro: animationType sempre terá um valor válido devido ao fallback acima
-        switch (animationType) {
-            case 'shield':
-                return <ShieldAnimation />;
-            case 'field':
-                return <FieldAnimation />;
-            default:
-                return <DefaultAnimation />;
-        }
-    };
+  const message = TAB_MESSAGES[activeTab] || TAB_MESSAGES.default;
 
-    // Guard clause final: Se config for undefined (não deveria acontecer, mas por segurança)
-    if (!config) {
-        return (
-            <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center">
-                <div className="text-center">
-                    <DefaultAnimation />
-                    <p className="text-white font-light text-lg tracking-wider animate-pulse mt-6">
-                        Carregando...
-                    </p>
-                </div>
-            </div>
-        );
-    }
-
-    return (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center">
-            <div className="text-center">
-                <div className="mb-6 flex justify-center">
-                    {renderAnimation()}
-                </div>
-                {/* Optional chaining para segurança adicional, mas config já foi validado acima */}
-                <p className="text-white font-light text-lg tracking-wider animate-pulse">
-                    {config?.message || 'Carregando...'}
-                </p>
-            </div>
-        </div>
-    );
+  return (
+    <div
+      className="flex min-h-[40vh] w-full flex-col items-center justify-center px-4 py-12"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-950/80 px-6 py-8">
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-[#00f0ff] border-t-transparent" />
+        <p className="text-center text-[10px] font-bold uppercase tracking-[0.28em] text-zinc-400">Carregando</p>
+        <p className="text-center text-sm font-medium leading-relaxed tracking-wide text-zinc-200">{message}</p>
+      </div>
+    </div>
+  );
 };

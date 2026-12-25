@@ -3,6 +3,7 @@ import { AlertCircle, Moon, Activity, AlertTriangle } from 'lucide-react';
 import { Player, WeeklySchedule } from '../types';
 import { normalizeScheduleDays } from '../utils/scheduleUtils';
 import { QUALIDADE_SONO_STORAGE_KEY } from './QualidadeSonoTab';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 
 const PSE_JOGOS_STORAGE_KEY = 'scout21_pse_jogos';
 const PSE_TREINOS_STORAGE_KEY = 'scout21_pse_treinos';
@@ -235,7 +236,7 @@ export const DashboardInterpretiveAlerts: React.FC<DashboardInterpretiveAlertsPr
       const chronicAvg = cc > 0 ? chronic / cc : 0;
       if (chronicAvg > 0) {
         const acwr = acuteAvg / chronicAvg;
-        if (acwr > 1.5) acwrRiskPlayers.push(p.nickname || p.name);
+        if (acwr > 1.5) acwrRiskPlayers.push(athleteRosterLabel(p).label);
       }
     });
 

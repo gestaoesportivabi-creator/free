@@ -9,6 +9,7 @@ import { getApiUrl, API_RESOURCES } from '../config';
 import { Player, MatchRecord, PhysicalAssessment, WeeklySchedule, StatTargets, Team, SubscriptionPlanName } from '../types';
 import { ApiRequestError, TRIAL_EXPIRED_CODE, TRIAL_EXPIRED_STATUS } from '../utils/trialExpiredSave';
 import { classifyGetOneHttp, GetOneFailure, type GetOneBody } from '../utils/getOneOutcome';
+import { userFacingError, userFacingHttpError } from '../utils/userFacingError';
 
 /** Abaixo do maxDuration de 60s da Vercel, para o cliente desistir antes do corte. */
 export const MATCH_SAVE_TIMEOUT_MS = 55_000;
@@ -33,7 +34,11 @@ function throwApiResponse(
     response.status === TRIAL_EXPIRED_STATUS &&
     (errorField === TRIAL_EXPIRED_CODE || codeField === TRIAL_EXPIRED_CODE)
   ) {
-    throw new ApiRequestError(response.status, TRIAL_EXPIRED_CODE, parsed?.message || errorField || TRIAL_EXPIRED_CODE);
+    throw new ApiRequestError(
+      response.status,
+      TRIAL_EXPIRED_CODE,
+      userFacingHttpError(response.status, parsed?.message || errorField, 'Seu período de teste terminou. A consulta continua disponível.')
+    );
   }
   if (
     response.status === 403 &&
@@ -42,13 +47,17 @@ function throwApiResponse(
     throw new ApiRequestError(
       response.status,
       'email_not_verified',
-      parsed?.message || errorField || 'email_not_verified'
+      userFacingHttpError(response.status, parsed?.message || errorField, 'Confirme seu e-mail para continuar.')
     );
   }
   if (response.status === 409 && codeField) {
-    throw new ApiRequestError(response.status, codeField, parsed?.message || errorField || codeField);
+    throw new ApiRequestError(
+      response.status,
+      codeField,
+      userFacingHttpError(response.status, parsed?.message || errorField)
+    );
   }
-  throw new Error(errorField || responseText || `Erro ${response.status}`);
+  throw new Error(userFacingHttpError(response.status, errorField || parsed?.message || responseText));
 }
 
 /**
@@ -224,7 +233,7 @@ async function post<T>(resource: string, data: T): Promise<T | null> {
     if (parsed && !parsed.success) {
       const errMsg = parsed.error || 'Erro desconhecido';
       console.error('API Error:', errMsg);
-      throw new Error(errMsg);
+      throw new Error(userFacingError(errMsg, 'Não foi possível concluir. Tente novamente.'));
     }
 
     return (parsed?.data ?? null) as T | null;
@@ -234,7 +243,7 @@ async function post<T>(resource: string, data: T): Promise<T | null> {
       console.error(`⏱️ Timeout ao fazer POST em ${resource} (15s)`);
       throw new Error('Tempo esgotado. Verifique sua conexão e tente novamente.');
     }
-    if (error instanceof Error) throw error;
+    if (error instanceof Error) throw new Error(userFacingError(error));
     console.error(`Error posting ${resource}:`, error);
     throw new Error('Erro ao comunicar com o servidor.');
   }
@@ -280,7 +289,7 @@ async function put<T>(resource: string, id: string, data: Partial<T>, timeoutMs 
     if (parsed && !parsed.success) {
       const errMsg = parsed.error || 'Erro desconhecido';
       console.error('API Error:', errMsg);
-      throw new Error(errMsg);
+      throw new Error(userFacingError(errMsg, 'Não foi possível concluir. Tente novamente.'));
     }
 
     return (parsed?.data ?? null) as T | null;
@@ -290,7 +299,7 @@ async function put<T>(resource: string, id: string, data: Partial<T>, timeoutMs 
       console.error(`⏱️ Timeout ao fazer PUT em ${resource} (${timeoutMs}ms)`);
       throw new Error('Tempo esgotado. Verifique sua conexão e tente novamente.');
     }
-    if (error instanceof Error) throw error;
+    if (error instanceof Error) throw new Error(userFacingError(error));
     console.error(`Error updating ${resource}:`, error);
     throw new Error('Erro ao comunicar com o servidor.');
   } finally {
@@ -568,7 +577,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error((result as { error?: string }).error || `Erro ${response.status}`);
+      throw new Error(userFacingHttpError(response.status, (result as { error?: string }).error));
     }
     if (!(result as { success?: boolean }).success || !(result as { data?: unknown }).data) {
       throw new Error((result as { error?: string }).error || 'Resposta inválida');
@@ -600,7 +609,7 @@ export const adminApi = {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error((result as { error?: string }).error || `Erro ${response.status}`);
+      throw new Error(userFacingHttpError(response.status, (result as { error?: string }).error));
     }
     if (!(result as { success?: boolean }).success || !(result as { data?: unknown }).data) {
       throw new Error((result as { error?: string }).error || 'Resposta inválida');
@@ -640,7 +649,7 @@ async function adminFetch<T>(path: string, options?: RequestInit): Promise<T> {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error((result as { error?: string }).error || `Erro ${response.status}`);
+    throw new Error(userFacingHttpError(response.status, (result as { error?: string }).error));
   }
   if (!(result as { success?: boolean }).success) {
     throw new Error((result as { error?: string }).error || 'Resposta inválida');
@@ -769,7 +778,7 @@ async function meFetch<T>(path: string, options?: RequestInit): Promise<T | null
       return null;
     }
     if (!response.ok || !parsed?.success) {
-      throw new Error(parsed?.error || `Erro ${response.status}`);
+      throw new Error(userFacingHttpError(response.status, parsed?.error));
     }
     return (parsed.data ?? null) as T | null;
   } catch (e) {

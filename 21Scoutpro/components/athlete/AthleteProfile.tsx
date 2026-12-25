@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Save, Eye, EyeOff } from 'lucide-react';
 import { meApi } from '../../services/api';
+import { userFacingError } from '../../utils/userFacingError';
+import { LoadingMessage } from '../LoadingMessage';
 
 interface AthleteProfileProps {
   profile: Record<string, unknown> | null;
@@ -24,14 +26,14 @@ export const AthleteProfile: React.FC<AthleteProfileProps> = ({ profile, onUpdat
       alert('Senha atualizada!');
       onUpdated?.();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Erro ao atualizar senha');
+      alert(userFacingError(e, 'Não foi possível atualizar a senha. Tente novamente.'));
     } finally {
       setSaving(false);
     }
   };
 
   if (!profile) {
-    return <p className="text-zinc-500 text-center py-12">Carregando perfil...</p>;
+    return <LoadingMessage activeTab="athlete-profile" />;
   }
 
   return (

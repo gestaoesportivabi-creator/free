@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Save } from 'lucide-react';
 import { meApi, MeWellnessType } from '../../services/api';
+import { userFacingError } from '../../utils/userFacingError';
+import { EmptyState } from '../EmptyState';
 
 interface AthleteNumericFormProps {
   title: string;
@@ -38,7 +40,7 @@ export const AthleteNumericForm: React.FC<AthleteNumericFormProps> = ({
       alert('Salvo com sucesso!');
       onSaved?.();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Erro ao salvar');
+      alert(userFacingError(e, 'Não foi possível salvar. Tente novamente.'));
     } finally {
       setSaving(null);
     }
@@ -51,16 +53,18 @@ export const AthleteNumericForm: React.FC<AthleteNumericFormProps> = ({
         <p className="text-zinc-500 text-sm mt-1">{subtitle}</p>
       </header>
 
-      {types.map((t) => (
-        <section key={t.type} className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
+      {types.length === 0 ? (
+        <EmptyState title="Nada para preencher agora" description="Quando houver treino ou jogo, a escala aparece aqui." />
+      ) : types.map((t) => (
+        <section key={t.type} className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5 space-y-4">
           <h2 className="text-white font-bold text-sm">{t.label}</h2>
-          <div className="grid grid-cols-6 gap-2">
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {Array.from({ length: 11 }, (_, i) => i).map((n) => (
               <button
                 key={n}
                 type="button"
                 onClick={() => setValues((v) => ({ ...v, [t.type]: n }))}
-                className={`py-4 rounded-xl text-lg font-black border-2 transition-all ${
+                className={`min-h-[44px] py-3 rounded-xl text-lg font-black border-2 transition-all ${
                   values[t.type] === n
                     ? 'bg-[#10b981] border-white text-black'
                     : 'bg-black border-zinc-800 text-zinc-400'
@@ -74,7 +78,7 @@ export const AthleteNumericForm: React.FC<AthleteNumericFormProps> = ({
             type="button"
             disabled={saving === t.type}
             onClick={() => saveOne(t)}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#10b981] text-black font-bold uppercase text-xs disabled:opacity-50"
+            className="min-h-[44px] w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#10b981] text-black font-bold uppercase text-xs disabled:opacity-50"
           >
             <Save size={16} />
             {saving === t.type ? 'Salvando...' : 'Salvar'}
