@@ -27,10 +27,11 @@ describe('tela de revisão do WhatsApp', () => {
     container.remove();
   });
 
-  function render() {
+  function render(jogos = jogosRevisaoSinteticos(), carregando = false) {
     const element = createElement(WhatsAppReviewPage, {
       onBack: () => {},
-      jogos: jogosRevisaoSinteticos(),
+      jogos,
+      carregando,
     }) as ReactElement;
     act(() => {
       root.render(element);
@@ -64,6 +65,15 @@ describe('tela de revisão do WhatsApp', () => {
     });
   }
 
+  function selecionarJogo(id: string) {
+    const seletor = container.querySelector('[data-testid="seletor-jogo"]');
+    if (!(seletor instanceof HTMLSelectElement)) throw new Error('seletor ausente');
+    act(() => {
+      seletor.value = id;
+      seletor.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
   it('cabeçalho fica no fluxo e o conteúdo rola abaixo dele', () => {
     render();
     const header = container.querySelector('[data-testid="revisao-cabecalho"]');
@@ -81,12 +91,28 @@ describe('tela de revisão do WhatsApp', () => {
       /sintéticos/i,
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
-    expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(/Passe fora/);
+    expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
+      /não entra nesta revisão/,
+    );
     expect(container.querySelector('[data-testid="aviso-rastreio"]')?.textContent).toMatch(
       /não é jogador/,
     );
-    expect(container.querySelector('[data-testid="tabela-tracks"]')?.textContent).toMatch(/track-1/);
+    expect(container.querySelector('[data-testid="tabela-tracks"]')?.textContent).toMatch(/Rastreio 1/);
     expect(container.querySelector('[data-testid="lista-lances"]')?.children.length).toBe(3);
+    expect(container.querySelector('[data-testid="status-lance-troca-1"]')?.textContent).toBe('Pendente');
+    expect(container.textContent).not.toMatch(/gravar_banco|clockSnapshot|possessionSecondsWith/);
+  });
+
+  it('campos e botões têm altura confortável no celular', () => {
+    render();
+    const posse = container.querySelector('[data-testid="posse-com"]');
+    const seletor = container.querySelector('[data-testid="seletor-jogo"]');
+    const aceitar = container.querySelector('[data-testid="aceitar-lance-troca-1"]');
+    const confirmar = container.querySelector('[data-testid="confirmar-revisao"]');
+    expect(posse?.className).toMatch(/min-h-\[44px\]/);
+    expect(seletor?.className).toMatch(/min-h-\[44px\]/);
+    expect(aceitar?.className).toMatch(/min-h-\[44px\]/);
+    expect(confirmar?.className).toMatch(/min-h-\[44px\]/);
   });
 
   it('edita posse e troca o atleta do lance', () => {
@@ -112,11 +138,14 @@ describe('tela de revisão do WhatsApp', () => {
     click('confirmar-revisao');
     const resultado = container.querySelector('[data-testid="resultado-proposta"]');
     expect(resultado?.textContent).toMatch(/bloqueada/i);
-    expect(container.querySelector('[data-testid="gravar-banco"]')?.textContent).toMatch(/false/);
+    expect(container.querySelector('[data-testid="gravar-banco"]')?.textContent).toMatch(
+      /Nada é gravado no banco/,
+    );
     expect(container.querySelector('[data-testid="proposta-motivos"]')?.textContent).toMatch(
       /qual cor é a do seu time/i,
     );
     expect(container.querySelector('[data-testid="lineup-proposto"]')).toBeNull();
+    expect(container.textContent).not.toMatch(/gravar_banco|cor_do_time_nao_confirmada/);
   });
 
   it('aceita lances, confirma cor e placar e só então monta a proposta sem gravar', () => {
@@ -135,22 +164,20 @@ describe('tela de revisão do WhatsApp', () => {
     expect(container.querySelector('[data-testid="proposta-permitido"]')?.textContent).toMatch(
       /Nada foi gravado/,
     );
-    expect(container.querySelector('[data-testid="gravar-banco"]')?.textContent).toMatch(/false/);
+    expect(container.querySelector('[data-testid="gravar-banco"]')?.textContent).toMatch(
+      /Nada é gravado no banco/,
+    );
     const lineup = container.querySelector('[data-testid="lineup-proposto"]')?.textContent || '';
-    expect(lineup).toMatch(/"possessionSecondsWith": 10/);
-    expect(lineup).toMatch(/"possessionSource": "video"/);
-    expect(lineup).toMatch(/"clockSnapshot"/);
-    expect(lineup).not.toMatch(/possession_seconds_with/);
+    expect(lineup).toMatch(/Segundos com bola/);
+    expect(lineup).toMatch(/10/);
+    expect(lineup).toMatch(/vídeo/);
+    expect(lineup).toMatch(/preservado/);
+    expect(lineup).not.toMatch(/possessionSecondsWith|clockSnapshot|possession_seconds_with/);
   });
 
   it('jogo com coleta existente bloqueia e não sobrescreve', () => {
     render();
-    const seletor = container.querySelector('[data-testid="seletor-jogo"]');
-    if (!(seletor instanceof HTMLSelectElement)) throw new Error('seletor ausente');
-    act(() => {
-      seletor.value = 'sintetico-coleta';
-      seletor.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    selecionarJogo('sintetico-coleta');
     expect(container.querySelector('[data-testid="aviso-coleta"]')).toBeTruthy();
     click('cor-azul');
     check('confirmar-cor');
@@ -172,5 +199,41 @@ describe('tela de revisão do WhatsApp', () => {
       /bloqueada/i,
     );
     expect(container.querySelector('[data-testid="lineup-proposto"]')).toBeNull();
+  });
+
+  it('estado vazio de jogo, rastreio e lance aparece em português', () => {
+    render([]);
+    expect(container.querySelector('[data-testid="revisao-cabecalho"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="estado-vazio"]')?.textContent).toMatch(
+      /Nenhum jogo para revisar/,
+    );
+
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    render();
+    selecionarJogo('sintetico-sem-lances');
+    expect(container.querySelector('[data-testid="tracks-vazio"]')?.textContent).toMatch(
+      /Nenhum rastreio neste jogo/,
+    );
+    expect(container.querySelector('[data-testid="lances-vazio"]')?.textContent).toMatch(
+      /Nenhum lance para revisar/,
+    );
+    expect(container.querySelector('[data-testid="tabela-tracks"]')).toBeNull();
+    expect(container.querySelector('[data-testid="lista-lances"]')).toBeNull();
+  });
+
+  it('estado de carregamento mantém o cabeçalho e avisa em português', () => {
+    render(jogosRevisaoSinteticos(), true);
+    const header = container.querySelector('[data-testid="revisao-cabecalho"]');
+    expect(header).toBeTruthy();
+    expect(header?.className).not.toMatch(/\bsticky\b|\bfixed\b/);
+    expect(container.querySelector('[data-testid="estado-carregando"]')?.textContent).toMatch(
+      /Carregando jogos do WhatsApp/,
+    );
+    expect(container.querySelector('[data-testid="seletor-jogo"]')).toBeNull();
+    expect(container.querySelector('[data-testid="tabela-tracks"]')).toBeNull();
+    expect(container.querySelector('[data-testid="lista-lances"]')).toBeNull();
   });
 });

@@ -3,7 +3,10 @@ import {
   anotacaoDoJogo,
   jogosRevisaoSinteticos,
   jogoTemColeta,
+  motivoLabel,
   proporPublicacao,
+  rotuloRastreio,
+  rotuloStatusLance,
 } from './whatsappReview';
 
 const CLOCK = {
@@ -128,5 +131,17 @@ describe('portão de revisão do WhatsApp', () => {
     expect(JSON.stringify(jogos)).not.toMatch(/Joinville|Jaraguá/i);
     expect(jogoTemColeta(jogos[1].jogoAtual)).toBe(true);
     expect(anotacaoDoJogo(jogos[0]).app.lineup.possessionSecondsWith).toBe(10);
+    expect(jogos[2].tracks).toEqual([]);
+    expect(jogos[2].lances).toEqual([]);
+  });
+
+  it('rótulos de bloqueio, status e rastreio saem em português, sem código cru', () => {
+    expect(motivoLabel('cor_do_time_nao_confirmada')).toMatch(/qual cor é a do seu time/i);
+    expect(motivoLabel('codigo_desconhecido_xyz')).not.toMatch(/codigo_desconhecido_xyz/);
+    expect(motivoLabel('codigo_desconhecido_xyz')).toMatch(/impedimento/i);
+    expect(rotuloStatusLance('pendente')).toBe('Pendente');
+    expect(rotuloStatusLance('aceito')).toBe('Aceito');
+    expect(rotuloRastreio(1, 'track-1')).toBe('Rastreio 1');
+    expect(rotuloRastreio(null)).toBe('Rastreio não identificado');
   });
 });
