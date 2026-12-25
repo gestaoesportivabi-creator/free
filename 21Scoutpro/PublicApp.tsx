@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import type { User } from './types';
 import type { BlogLang } from './blog/types';
-import { applyRouteMeta } from './utils/seo';
+import { applyRouteMeta, notFoundMeta } from './utils/seo';
 import { trackPageView } from './utils/analytics';
 
 const LandingPage = lazy(() =>
@@ -117,16 +117,20 @@ export function PublicApp() {
 
   useEffect(() => {
     if (route === 'blog') {
-      applyRouteMeta({
-        title: blogSlug ? `Blog — SCOUT21` : 'Blog — SCOUT21',
-        description: 'Artigos sobre gestão e performance no futsal.',
-        path: blogPathFor(blogLang, blogSlug),
-      });
+      // BlogPage aplica title/canonical/OG do artigo. Não sobrescrever aqui:
+      // o efeito do pai corre depois do filho e apagaria o meta específico.
       trackPageView(blogPathFor(blogLang, blogSlug));
       return;
     }
     if (route === 'signup') {
       window.history.replaceState({}, '', '/criar-conta');
+      applyRouteMeta({
+        title: 'Criar conta — Teste grátis de 30 dias | SCOUT 21 PRO',
+        description:
+          'Crie sua conta no SCOUT21 e teste a plataforma completa por 30 dias. Sem cartão de crédito.',
+        path: '/criar-conta',
+        lang: 'pt-BR',
+      });
       trackPageView('/criar-conta');
       return;
     }
@@ -152,11 +156,19 @@ export function PublicApp() {
       if (!matchAuthEmailPath(normalizePathname())) {
         window.history.replaceState({}, '', '/login');
       }
+      applyRouteMeta({
+        title: 'Entrar | SCOUT21',
+        description: 'Acesse o painel do SCOUT21 para coletar o jogo, ver o elenco e a prontidão.',
+        path: '/login',
+        lang: 'pt-BR',
+        robots: 'noindex,follow',
+      });
       trackPageView('/login');
       return;
     }
     if (route === 'notfound') {
-      trackPageView('/404');
+      applyRouteMeta(notFoundMeta(normalizePathname()));
+      trackPageView(normalizePathname());
       return;
     }
     window.history.replaceState({}, '', '/');
