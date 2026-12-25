@@ -84,6 +84,7 @@ import type { BlogLang } from './blog/types';
 import { applyRouteMeta } from './utils/seo';
 import { track, trackPageView } from './utils/analytics';
 import { clearLegacyWellnessLocalStorage } from './utils/wellnessStaffData';
+import { userFacingError } from './utils/userFacingError';
 import { AssistantChatPage } from './components/assistant/AssistantChatPage';
 import { UsageGuidePage } from './components/guide/UsageGuidePage';
 
@@ -338,6 +339,8 @@ export default function App() {
   } = useSubscription(Boolean(currentUser) && !isAthleteUser);
 
   const [athleteProfile, setAthleteProfile] = useState<Record<string, unknown> | null>(null);
+  const [athletePortalLoading, setAthletePortalLoading] = useState(true);
+  const [athletePortalError, setAthletePortalError] = useState('');
   const [athleteToday, setAthleteToday] = useState<AthleteTodayData | null>(null);
 
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -920,6 +923,8 @@ export default function App() {
   };
 
   const loadAthletePortalData = async () => {
+    setAthletePortalLoading(true);
+    setAthletePortalError('');
     try {
       const [profile, today] = await Promise.all([
         meApi.getProfile(),
@@ -929,6 +934,9 @@ export default function App() {
       setAthleteToday(today as AthleteTodayData | null);
     } catch (e) {
       console.error('Erro ao carregar portal do atleta:', e);
+      setAthletePortalError(userFacingError(e, 'Não foi possível carregar o portal do atleta. Tente novamente.'));
+    } finally {
+      setAthletePortalLoading(false);
     }
   };
 
@@ -1331,7 +1339,7 @@ export default function App() {
           if (!isAutosave) alert(SAVE_UNCONFIRMED_MESSAGE);
           return undefined;
         }
-        const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+        const msg = userFacingError(error, 'Não foi possível salvar a partida.');
         if (!isAutosave) {
           alert(`Erro ao salvar partida: ${msg}\n\nA coleta continua nesta tela e não foi apagada.`);
         }
@@ -1339,10 +1347,7 @@ export default function App() {
       }
   };
 
-  const playerApiErrorMessage = (error: unknown, fallback: string) => {
-    if (error instanceof Error && error.message.trim()) return error.message;
-    return fallback;
-  };
+  const playerApiErrorMessage = (error: unknown, fallback: string) => userFacingError(error, fallback);
 
   const importPlayer = async (newPlayer: Player): Promise<Player> => {
     const saved = await playersApi.create(newPlayer);
@@ -1362,12 +1367,12 @@ export default function App() {
       alert('Atleta cadastrado com sucesso!');
       return true;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '';
-      if (msg.includes('já cadastrado') || msg.includes('Email')) {
+      const msg = playerApiErrorMessage(error, 'Não foi possível salvar o atleta no servidor. Os dados não foram gravados.');
+      if (msg.includes('já cadastrado') || msg.includes('Email') || msg.includes('e-mail')) {
         alert(msg);
       } else {
         console.error('Erro ao criar atleta:', error);
-        alert(playerApiErrorMessage(error, 'Erro ao salvar atleta no servidor. Os dados não foram gravados.'));
+        alert(msg);
       }
       return false;
     }
@@ -2141,6 +2146,24 @@ export default function App() {
     }
 
     if (isAthleteUser) {
+      if (athletePortalLoading && !athleteProfile) {
+        return <LoadingMessage activeTab={activeTab} />;
+      }
+      if (athletePortalError && !athleteProfile) {
+        return (
+          <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-10 text-center">
+            <p className="text-sm font-bold text-zinc-200">Não foi possível abrir o portal</p>
+            <p className="mt-2 text-sm text-zinc-400">{athletePortalError}</p>
+            <button
+              type="button"
+              onClick={() => { void loadAthletePortalData(); }}
+              className="mt-5 min-h-[44px] rounded-xl bg-[#00f0ff] px-4 py-2 text-xs font-bold uppercase text-black"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        );
+      }
       switch (activeTab) {
         case 'athlete-home':
           return (

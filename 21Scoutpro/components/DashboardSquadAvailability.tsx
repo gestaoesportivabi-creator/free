@@ -3,6 +3,7 @@ import { Check, AlertTriangle, Ambulance } from 'lucide-react';
 import { Player } from '../types';
 import { getChampionshipCards, getPlayerStatus } from '../utils/championshipCards';
 import { Championship } from '../types';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 
 type ChampionshipMatch = { competition?: string } | null;
 
@@ -68,7 +69,7 @@ export const DashboardSquadAvailability: React.FC<DashboardSquadAvailabilityProp
           </div>
           <p className="text-base font-semibold text-white">{isFreePlan ? players.length : available.length}</p>
           <p className="text-[10px] text-zinc-500 mt-0.5 truncate opacity-80">
-            {isFreePlan ? 'Atletas cadastrados' : (available.slice(0, 3).map((p) => p.nickname || p.name).join(' · ') + (available.length > 3 ? ` +${available.length - 3}` : ''))}
+            {isFreePlan ? 'Atletas cadastrados' : (available.slice(0, 3).map((p) => athleteRosterLabel(p).label).join(' · ') + (available.length > 3 ? ` +${available.length - 3}` : ''))}
           </p>
         </div>
         <div className="rounded border border-white/[0.08] bg-zinc-900/30 px-3 py-2.5 border-l-[3px] border-l-amber-500/80">
@@ -84,7 +85,7 @@ export const DashboardSquadAvailability: React.FC<DashboardSquadAvailabilityProp
               <p className="text-[10px] text-zinc-500 mt-0.5 truncate opacity-80">
                 {withRestriction.length === 0
                   ? 'Nenhum pendurado'
-                  : withRestriction.slice(0, 3).map((p) => p.nickname || p.name).join(' · ') + (withRestriction.length > 3 ? ` +${withRestriction.length - 3}` : '')}
+                  : withRestriction.slice(0, 3).map((p) => athleteRosterLabel(p).label).join(' · ') + (withRestriction.length > 3 ? ` +${withRestriction.length - 3}` : '')}
               </p>
             </>
           )}
@@ -102,7 +103,7 @@ export const DashboardSquadAvailability: React.FC<DashboardSquadAvailabilityProp
               <p className="text-[10px] text-zinc-500 mt-0.5 truncate opacity-80">
                 {injuredOnly.length === 0
                   ? 'Nenhum'
-                  : injuredOnly.slice(0, 3).map((p) => p.nickname || p.name).join(' · ') + (injuredOnly.length > 3 ? ` +${injuredOnly.length - 3}` : '')}
+                  : injuredOnly.slice(0, 3).map((p) => athleteRosterLabel(p).label).join(' · ') + (injuredOnly.length > 3 ? ` +${injuredOnly.length - 3}` : '')}
               </p>
             </>
           )}

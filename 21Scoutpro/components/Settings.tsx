@@ -181,14 +181,14 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
         <div className="md:col-span-2 space-y-8">
             
             {/* 1. Profile Form */}
-            <form onSubmit={handleSubmit} className="bg-black p-8 rounded-3xl border border-zinc-800 shadow-xl space-y-6">
+            <form onSubmit={handleSubmit} className="bg-black p-4 sm:p-8 rounded-3xl border border-zinc-800 shadow-xl space-y-6">
                 
                 <div className="space-y-4">
                     <h3 className="text-white font-bold uppercase text-sm tracking-widest border-b border-zinc-800 pb-2 flex items-center gap-2">
                         <Shield size={16} className="text-[#10b981]" /> Time Atual
                     </h3>
                     <p className="text-zinc-500 text-xs">Nome do clube, período de trabalho e escudo. Data de fim em branco = ainda no clube.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                         <div>
                             <label className="block text-xs font-bold text-zinc-400 uppercase mb-2">Nome do time</label>
                             <input
@@ -239,7 +239,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                                     type="file"
                                     accept=".jpg,.jpeg,.png,.svg,.webp"
                                     onChange={handleShieldUpload}
-                                    className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-white text-xs outline-none focus:border-[#10b981] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700"
+                                    className="w-full min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-white text-xs outline-none focus:border-[#10b981] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700"
                                 />
                             </div>
                         </div>

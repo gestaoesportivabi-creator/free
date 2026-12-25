@@ -6,6 +6,10 @@ import { wellnessApi } from '../services/api';
 import { resolveEquipeIdFromSchedules } from '../utils/resolveEquipeId';
 import { INJURY_LOCATIONS_BY_TYPE, WELLNESS_PAIN_SIDE_OPTIONS, WELLNESS_PAIN_TYPE_OPTIONS } from '../utils/injuryLocations';
 import { parseLocalDateOnly } from '../utils/dateUtils';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { userFacingError } from '../utils/userFacingError';
+import { EmptyState } from './EmptyState';
+import { LoadingMessage } from './LoadingMessage';
 
 export const WELLNESS_STORAGE_KEY = 'scout21_wellness'; // legado — não usado para persistência
 
@@ -285,16 +289,22 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
     return `${y}-${m}-${d}`;
   })();
   const [selectedDate, setSelectedDate] = useState(todayStr);
+  const [loadingWellness, setLoadingWellness] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let mounted = true;
     const load = async () => {
       try {
+        setLoadError('');
         const apiRows = await wellnessApi.getAll('bem-estar-diario');
         if (!mounted) return;
         setData(mapWellnessRowsFromApi(apiRows));
       } catch (err) {
         console.error('Erro ao carregar bem-estar diário:', err);
+        if (mounted) setLoadError(userFacingError(err, 'Não foi possível carregar o bem-estar. Tente novamente.'));
+      } finally {
+        if (mounted) setLoadingWellness(false);
       }
     };
     load();
@@ -395,7 +405,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
       window.dispatchEvent(new Event('wellness-updated'));
     } catch (err) {
       console.error('Erro ao salvar bem-estar diário no servidor:', err);
-      alert('Falha ao salvar no servidor. Verifique a conexão e tente novamente.');
+      alert(userFacingError(err, 'Não foi possível salvar o bem-estar. Verifique a conexão e tente novamente.'));
     } finally {
       setSavingDate(null);
     }
@@ -518,9 +528,18 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
     ? (['treino', 'jogo', 'musculacao'] as CommitType[]).filter(t => selectedCommitTypes.has(t))
     : [];
 
+  if (loadingWellness) {
+    return <LoadingMessage activeTab="wellness" />;
+  }
+
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="bg-black p-6 rounded-3xl border border-zinc-800 shadow-lg">
+      {loadError && (
+        <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+          {loadError}
+        </div>
+      )}
+      <div className="bg-black p-4 sm:p-6 rounded-3xl border border-zinc-800 shadow-lg">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
@@ -548,7 +567,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
               type="button"
               onClick={saveSelectedDateToApi}
               disabled={savingDate === selectedDate}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wide transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl border text-xs font-bold uppercase tracking-wide transition-colors ${
                 savingDate === selectedDate
                   ? 'bg-zinc-800 border-zinc-700 text-zinc-500 cursor-not-allowed'
                   : 'bg-[#00f0ff]/15 border-[#00f0ff]/40 text-[#00f0ff] hover:bg-[#00f0ff]/25'
@@ -606,7 +625,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
               onChange={e => setSelectedDate(e.target.value)}
               min={commitmentDateBounds.min}
               max={commitmentDateBounds.max}
-              className="w-full max-w-xs rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-white font-bold text-sm [color-scheme:dark] focus:border-[#00f0ff] focus:outline-none focus:ring-1 focus:ring-[#00f0ff]"
+              className="min-h-[44px] w-full max-w-xs rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-white font-bold text-sm [color-scheme:dark] focus:border-[#00f0ff] focus:outline-none focus:ring-1 focus:ring-[#00f0ff]"
             />
             {selectedCommitList.length > 0 && (
               <p className="text-[11px] text-zinc-400">
@@ -631,9 +650,14 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
         </div>
       </div>
 
-      <div className="bg-black rounded-3xl border border-zinc-800 p-6 shadow-lg">
+      <div className="bg-black rounded-3xl border border-zinc-800 p-4 sm:p-6 shadow-lg">
         <div className="space-y-2">
-          {activePlayers.map(player => {
+          {activePlayers.length === 0 ? (
+            <EmptyState
+              title="Nenhum atleta no elenco"
+              description="Cadastre atletas em Elenco para registrar o bem-estar diário."
+            />
+          ) : activePlayers.map(player => {
             const isExpanded = expandedPlayerId === player.id;
             const score = getPlayerScore(player.id);
             const filled = getPlayerFilled(player.id);
@@ -645,7 +669,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
                   className="w-full flex items-center gap-3 p-4 text-left hover:bg-zinc-800/50 transition-colors"
                 >
                   {isExpanded ? <ChevronDown size={18} className="text-zinc-500" /> : <ChevronRight size={18} className="text-zinc-500" />}
-                  <span className="text-white font-bold text-sm flex-1">{player.nickname || player.name}</span>
+                  <span className="text-white font-bold text-sm flex-1 break-words" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</span>
                   <span className="text-zinc-600 text-[10px] mr-2">
                     {filled}/{WELLNESS_DIMENSIONS.length}
                   </span>
@@ -677,7 +701,7 @@ export const WellnessTab: React.FC<WellnessTabProps> = ({ players, schedules = [
                                     key={opt.value}
                                     type="button"
                                     onClick={() => save(player.id, dim.key, opt.value)}
-                                    className={`flex-1 py-1.5 rounded text-[10px] font-bold transition-all ${
+                                    className={`min-h-[40px] flex-1 py-1.5 rounded text-[10px] font-bold transition-all ${
                                       current === opt.value
                                         ? `${opt.color} text-white scale-105`
                                         : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'

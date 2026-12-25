@@ -21,6 +21,7 @@ import { isPersistedServerMatchId } from '../utils/matchUpsert';
 import { matchNeedsEventLogFetch, omitUnhydratedEventLog } from '../utils/matchListState';
 import { preservePossessionSeconds, readPossessionSeconds } from '../utils/possessionStats';
 import { readKickoffTime } from '../utils/reopenRealtimeCollection';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 import { saveLaterUi, statusForScoutSave } from '../utils/matchStatus';
 import { isWoodworkShot, shotResultToAction } from '../utils/shotsOnTarget';
 import { buildStartingLineupSave, LineupDraftRecord, shouldPersistStartingLineup } from '../utils/startingLineupDraft';
@@ -3746,7 +3747,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           key: `${event.id}-passer`,
           relativeTime,
           period: event.period,
-          playerName: event.playerName || 'N/A',
+          playerName: (() => {
+            const p = players.find((pl) => String(pl.id).trim() === String(event.playerId || '').trim());
+            return p ? athleteRosterLabel(p).label : (event.playerName || 'N/A');
+          })(),
           actionText: formatRecentEventAction(event),
           zone,
         });
@@ -3763,14 +3767,17 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           key: event.id,
           relativeTime,
           period: event.period,
-          playerName: event.playerName || 'N/A',
+          playerName: (() => {
+            const p = players.find((pl) => String(pl.id).trim() === String(event.playerId || '').trim());
+            return p ? athleteRosterLabel(p).label : (event.playerName || 'N/A');
+          })(),
           actionText: formatRecentEventAction(event),
           zone,
         });
       }
     }
     return lines;
-  }, [formatRecentEventAction, lastRecentEvents]);
+  }, [formatRecentEventAction, lastRecentEvents, players]);
 
   const eventLogRowsForTable = useMemo(() => {
     const reversed = [...matchEvents].reverse();
@@ -4106,7 +4113,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   );
 
   const isRealtimePage = window.location.pathname === '/scout-realtime';
-  const useFullViewport = isRealtimePage || takeFullWidth;
+  const [isNarrowViewport, setIsNarrowViewport] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const onResize = () => setIsNarrowViewport(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const useFullViewport = isRealtimePage || takeFullWidth || isNarrowViewport;
   const leftOffset = sidebarRetracted ? 'left-16' : 'left-64';
   return (
     <div className={`fixed z-[100] bg-black/95 backdrop-blur-md flex items-center justify-center animate-fade-in overflow-hidden p-0 ${
@@ -4189,7 +4202,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             </div>
 
             {/* Log no extremo esquerdo, Finalizar Coleta no extremo direito */}
-            <div className="flex items-center justify-between w-full">
+            <div className="flex flex-wrap items-center justify-between w-full gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -4298,7 +4311,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   Mostrando últimos {EVENT_LOG_TABLE_CAP} de {eventLogRowsForTable.total}
                 </p>
               )}
-              <table className="w-full text-left border-collapse">
+              <table className="w-full min-w-[560px] text-left border-collapse">
                 <thead className="sticky top-0 bg-zinc-900 border-b-2 border-zinc-700 z-10">
                   <tr>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Tempo</th>
@@ -4364,7 +4377,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                   <option value="">—</option>
                                   {players.map((p) => (
                                     <option key={p.id} value={String(p.id).trim()}>
-                                      #{p.jerseyNumber ?? '?'} {p.nickname || p.name}
+                                      #{p.jerseyNumber ?? '?'} {athleteRosterLabel(p).label}
                                     </option>
                                   ))}
                                 </select>
@@ -4460,7 +4473,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 <option value="">Sem assistência</option>
                                 {players.map((p) => (
                                   <option key={p.id} value={String(p.id).trim()}>
-                                    #{p.jerseyNumber ?? '?'} {p.nickname || p.name}
+                                    #{p.jerseyNumber ?? '?'} {athleteRosterLabel(p).label}
                                   </option>
                                 ))}
                               </select>
@@ -4576,13 +4589,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         ) : (
         <>
         {/* Corpo Principal - Painéis Esquerdo e Direito (responsivo: celular horizontal mantém proporções) */}
-        <div className="flex-1 flex gap-2 p-2 overflow-hidden min-h-0 min-w-0">
+        <div className="flex-1 flex flex-col gap-2 p-2 overflow-y-auto min-h-0 min-w-0 sm:flex-row sm:overflow-hidden">
           {/* Painel Esquerdo - Seleção de Jogador (ocupa toda a altura; lista + substituição preenchem o card) */}
           <div
             data-testid="player-selector-panel"
             data-tour-highlighted={isClockTourTargetHighlighted('player-selector-panel') ? 'true' : undefined}
             className={`rounded-lg p-2 flex flex-col border-2 shrink-0 min-h-0 bg-black transition-all duration-300 ${
-            shouldHighlightPlayerPanel ? 'w-64 min-w-[10rem] max-w-[17rem] animate-pulse' : 'w-52 min-w-[7rem] max-w-[14rem]'
+            shouldHighlightPlayerPanel ? 'w-full max-h-[42vh] sm:max-h-none sm:w-64 sm:min-w-[10rem] sm:max-w-[17rem] animate-pulse' : 'w-full max-h-[38vh] sm:max-h-none sm:w-52 sm:min-w-[7rem] sm:max-w-[14rem]'
           } ${
             goalStep === 'time'
               ? 'border-cyan-500/70'
@@ -4618,12 +4631,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         : pendingPassEventId && requirePassReceiver
                           ? 'PASSE — recebedor'
                           : selectedPlayer
-                            ? `#${selectedPlayer.jerseyNumber ?? '?'} ${(selectedPlayer.nickname?.trim() || selectedPlayer.name || 'Atleta').trim()}`
+                            ? `#${selectedPlayer.jerseyNumber ?? '?'} ${athleteRosterLabel(selectedPlayer).label}`
                         : 'SELECIONAR ATLETA'}
             </h3>
             {selectedPlayer && !goalStep && !actionFlow && !pendingPassEventId && (
               <p data-testid="selected-athlete-summary" className="text-emerald-300 text-[11px] font-semibold text-center mb-2 shrink-0">
-                {(selectedPlayer.nickname?.trim() || selectedPlayer.name || '').trim()}
+                {athleteRosterLabel(selectedPlayer).label}
                 {selectedPlayer.jerseyNumber != null ? ` (#${selectedPlayer.jerseyNumber})` : ''} em ação
               </p>
             )}
@@ -4695,7 +4708,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   const isGoalkeeper = pid === currentGoalkeeperId;
                   const isGk = player.position === 'Goleiro' || isGoalkeeper;
                   const displayNum = player.jerseyNumber ?? '?';
-                  const labelName = player.nickname?.trim() || player.name || '';
+                  const labelName = athleteRosterLabel(player).label;
                   const isInactiveLocked =
                     !isPostmatch &&
                     !lockerOpen &&
@@ -5995,7 +6008,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     </div>
 
                     {/* Linha inferior: PÊNALTI, TIRO LIVRE, LATERAL, CARTÃO, CARTÃO ADVERSÁRIO */}
-                    <div className="relative z-20 grid grid-cols-5 gap-1 shrink-0 min-h-[56px] bg-black">
+                    <div className="relative z-20 grid grid-cols-3 gap-1 shrink-0 min-h-[56px] bg-black sm:grid-cols-5">
                       <button
                         onClick={() => {
                           if (shouldDisableRealtimeEventButtons) return;

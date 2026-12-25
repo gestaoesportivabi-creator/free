@@ -31,8 +31,8 @@ export const CollectionTypeSelector: React.FC<CollectionTypeSelectorProps> = ({
 }) => {
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
           Tipo de Coleta
         </h2>
         <button

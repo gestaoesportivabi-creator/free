@@ -1,5 +1,6 @@
 import React from 'react';
 import { Activity, Brain, RefreshCw, CheckCircle2, Circle } from 'lucide-react';
+import { EmptyState } from '../EmptyState';
 
 export interface AthleteTodayData {
   date: string;
@@ -82,6 +83,15 @@ export const AthleteHome: React.FC<AthleteHomeProps> = ({
         <h2 className="text-white font-bold uppercase text-xs tracking-wider mb-1">Hoje</h2>
         <p className="text-zinc-500 text-sm capitalize mb-4">{dateLabel}</p>
         <div className="space-y-2">
+          {!today?.tasks.bemEstarDiario.required &&
+            !today?.tasks.pseTreino.required &&
+            !today?.tasks.psrTreino.required &&
+            !(today?.recentMatchOpponent && (today?.tasks.pseJogo.required || today?.tasks.psrJogo.required)) && (
+            <EmptyState
+              title="Nenhuma tarefa para hoje"
+              description="Quando a comissão marcar treino ou jogo, os registros do dia aparecem aqui."
+            />
+          )}
           <TaskRow
             label="Bem-estar diário"
             done={!!today?.tasks.bemEstarDiario.completed}

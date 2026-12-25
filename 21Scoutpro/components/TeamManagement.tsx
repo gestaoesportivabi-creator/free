@@ -800,7 +800,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                      </div>
                      
                      <div className="absolute bottom-4 left-4 right-24 min-w-0">
-                         <h3 className="text-xl font-black text-white uppercase italic tracking-tighter drop-shadow-lg truncate" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</h3>
+                         <h3 className="text-base font-black text-white uppercase italic tracking-tight drop-shadow-lg break-words leading-tight sm:text-lg" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</h3>
                          <p className={`font-bold text-xs uppercase tracking-widest ${player.position === 'Goleiro' ? 'text-amber-400' : 'text-[#10b981]'}`}>{player.position || '—'}</p>
                      </div>
                 </div>
@@ -908,8 +908,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                     </h2>
                     <p className="text-zinc-500 text-xs font-bold mt-1">Cadastro, edição e status dos atletas.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <div className="relative flex-1 md:flex-initial md:min-w-[220px]">
+                <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center md:w-auto">
+                    <div className="relative w-full sm:flex-1 md:flex-initial md:min-w-[220px]">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
                         <input
                             type="text"
@@ -938,7 +938,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             setIsFormOpen(false);
                             setPasteError('');
                         }}
-                        className="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 font-bold uppercase text-xs rounded-xl transition-colors border border-zinc-700"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 font-bold uppercase text-xs rounded-xl transition-colors border border-zinc-700 sm:w-auto"
                     >
                         <ClipboardPaste size={16} className="text-[#10b981]" />
                         {isPasteOpen ? 'Fechar colagem' : 'Colar lista da planilha'}
@@ -957,7 +957,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             setIsPasteOpen(false);
                             setIsFormOpen(!isFormOpen);
                         }}
-                        className="flex items-center gap-2 bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 font-bold uppercase text-xs rounded-xl transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)]"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 font-bold uppercase text-xs rounded-xl transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)] sm:w-auto"
                     >
                         {isFormOpen ? 'Cancelar' : <><Plus size={16} /> Novo atleta</>}
                     </button>
@@ -993,7 +993,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
             {/* Registration/Edit Form */}
             {isFormOpen && (
-                <div className="bg-zinc-950 p-8 rounded-3xl border border-zinc-800 animate-slide-down">
+                <div className="bg-zinc-950 p-4 sm:p-8 rounded-3xl border border-zinc-800 animate-slide-down">
                     <div className="flex flex-col md:flex-row justify-between border-b border-zinc-900 pb-4 mb-6 gap-4">
                         <h3 className="text-white font-bold uppercase tracking-wider flex items-center gap-2">
                             {editMode ? <Edit2 size={18} className="text-orange-500" /> : <FileText size={18} className="text-[#10b981]" />} 
@@ -1409,8 +1409,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
                                 {/* History List */}
                                 {injuryHistory.length > 0 && (
-                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-hidden">
-                                        <table className="w-full text-left">
+                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-x-auto">
+                                        <table className="w-full min-w-[520px] text-left">
                                             <thead className="bg-zinc-900 text-[10px] text-zinc-500 uppercase">
                                                 <tr>
                                                     <th className="p-3" title="Data em que a lesão ocorreu">Data da lesão</th>
@@ -1644,8 +1644,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
                                 {/* Lista de Cargas Máximas */}
                                 {maxLoads.length > 0 && (
-                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-hidden">
-                                        <table className="w-full text-left">
+                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-x-auto">
+                                        <table className="w-full min-w-[560px] text-left">
                                             <thead className="bg-zinc-900 text-[10px] text-zinc-500 uppercase">
                                                 <tr>
                                                     <th className="p-3">Categoria</th>
@@ -1775,8 +1775,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             ) : (
                                 <div className="text-center py-12">
                                     <Shirt size={64} className="text-zinc-700 mx-auto mb-4" />
-                                    <p className="text-zinc-500 text-lg font-bold uppercase mb-2">Nenhum atleta cadastrado em {pos}</p>
-                                    <p className="text-zinc-600 text-sm">Use o botão &quot;Novo atleta&quot; no topo da página para cadastrar.</p>
+                                    <p className="text-zinc-500 text-lg font-bold uppercase mb-2">{searchQuery.trim() ? `Nenhum atleta encontrado em ${pos}` : `Nenhum atleta cadastrado em ${pos}`}</p>
+                                    <p className="text-zinc-600 text-sm">{searchQuery.trim() ? 'Tente outro nome ou limpe a busca.' : 'Use o botão "Novo atleta" no topo da página para cadastrar.'}</p>
                                 </div>
                             )}
                         </div>

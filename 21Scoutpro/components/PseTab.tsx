@@ -7,6 +7,10 @@ import { resolveEquipeIdFromSchedules } from '../utils/resolveEquipeId';
 import { formatDateSafe } from '../utils/dateUtils';
 import { fetchPseJogosFromApi, fetchPseTreinosFromApi } from '../utils/wellnessStaffData';
 import type { CalendarSavedMatch } from '../utils/calendarListStatus';
+import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { userFacingError } from '../utils/userFacingError';
+import { EmptyState } from './EmptyState';
+import { LoadingMessage } from './LoadingMessage';
 import {
   resolveWellnessJogoId,
   savedJogoIdFromBulk,
@@ -59,11 +63,14 @@ export const PseTab: React.FC<PseTabProps> = ({
   const [savingEventKey, setSavingEventKey] = useState<string | null>(null);
   const [savedAtByEvent, setSavedAtByEvent] = useState<Record<string, string>>({});
   const [linkedJogoIdByAgenda, setLinkedJogoIdByAgenda] = useState<Record<string, string>>({});
+  const [loadingPse, setLoadingPse] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let mounted = true;
     const load = async () => {
       try {
+        setLoadError('');
         const [jogos, treinos] = await Promise.all([
           fetchPseJogosFromApi(),
           fetchPseTreinosFromApi(schedules),
@@ -73,6 +80,9 @@ export const PseTab: React.FC<PseTabProps> = ({
         setPseTreinos(treinos);
       } catch (err) {
         console.error('Erro ao carregar PSE:', err);
+        if (mounted) setLoadError(userFacingError(err, 'Não foi possível carregar a PSE. Tente novamente.'));
+      } finally {
+        if (mounted) setLoadingPse(false);
       }
     };
     load();
@@ -138,11 +148,11 @@ export const PseTab: React.FC<PseTabProps> = ({
       window.dispatchEvent(new Event('wellness-updated'));
     } catch (err) {
       console.error('Erro ao salvar sessão PSE no servidor:', err);
-      const detail = err instanceof Error ? err.message : '';
+      const detail = userFacingError(err, 'Não foi possível salvar a PSE. Verifique a conexão e tente novamente.');
       alert(
-        detail.includes('não encontrado')
+        detail.toLowerCase().includes('não encontrado')
           ? 'Não foi possível salvar a PSE: o jogo desta partida não foi encontrado.'
-          : 'Falha ao salvar no servidor. Verifique a conexão e tente novamente.'
+          : detail
       );
     } finally {
       setSavingEventKey(null);
@@ -223,7 +233,7 @@ export const PseTab: React.FC<PseTabProps> = ({
     const list = (Array.isArray(players) ? players : []).filter(p => p && !p.isTransferred);
     if (!playerSearch.trim()) return list;
     const q = playerSearch.toLowerCase();
-    return list.filter(p => (p.nickname || p.name).toLowerCase().includes(q));
+    return list.filter(p => athleteRosterLabel(p).label.toLowerCase().includes(q) || (p.name || '').toLowerCase().includes(q));
   }, [players, playerSearch]);
 
   const filteredEvents = useMemo(() => {
@@ -234,18 +244,19 @@ export const PseTab: React.FC<PseTabProps> = ({
     });
   }, [events, dateFrom, dateTo]);
 
+  if (loadingPse) {
+    return <LoadingMessage activeTab="pse" />;
+  }
+
   if (events.length === 0) {
     return (
       <div className="space-y-6 animate-fade-in pb-12">
-        <div className="bg-black p-6 rounded-3xl border border-zinc-900 shadow-lg">
-          <div className="flex items-center justify-center flex-col py-16">
-            <Activity size={64} className="text-[#10b981] mb-6 opacity-50" />
-            <h2 className="text-2xl font-black text-white uppercase tracking-wide mb-4">PSE (Treinos e Jogos)</h2>
-            <p className="text-zinc-500 text-sm font-bold text-center max-w-md">
-              Cadastre <strong>treinos</strong> na Programação (Treino ou Musculação) e/ou <strong>jogos</strong> na
-              Tabela de Campeonato para preencher a PSE (0-10) de cada atleta.
-            </p>
-          </div>
+        <div className="bg-black p-4 sm:p-6 rounded-3xl border border-zinc-900 shadow-lg">
+          <EmptyState
+            icon={<Activity size={48} className="text-[#00f0ff] opacity-70" />}
+            title="Nenhum treino ou jogo para PSE"
+            description="Cadastre treinos na Programação (Treino ou Musculação) e/ou jogos na Tabela de Campeonato para preencher a PSE (0-10) de cada atleta."
+          />
         </div>
       </div>
     );
@@ -253,7 +264,12 @@ export const PseTab: React.FC<PseTabProps> = ({
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="bg-black p-6 rounded-3xl border border-zinc-800 shadow-lg">
+      {loadError && (
+        <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+          {loadError}
+        </div>
+      )}
+      <div className="bg-black p-4 sm:p-6 rounded-3xl border border-zinc-800 shadow-lg">
         <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide mb-2">
           <Activity className="text-[#00f0ff]" /> PSE (Treinos e Jogos)
         </h2>
@@ -261,24 +277,26 @@ export const PseTab: React.FC<PseTabProps> = ({
           Preencha a PSE (0-10) por atleta em cada treino ou jogo. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
 
-        <div className="flex flex-wrap items-center gap-3 mb-4 bg-zinc-900/50 rounded-xl p-3 border border-zinc-800">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-3 mb-4 bg-zinc-900/50 rounded-xl p-3 border border-zinc-800 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Calendar size={14} className="text-zinc-500" />
-            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="De" />
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="min-h-[44px] flex-1 bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="De" />
             <span className="text-zinc-600 text-xs">até</span>
-            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="Até" />
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="min-h-[44px] flex-1 bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-white text-xs" placeholder="Até" />
           </div>
-          <div className="relative">
+          <div className="relative w-full sm:w-48">
             <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input type="text" value={playerSearch} onChange={e => setPlayerSearch(e.target.value)} placeholder="Buscar atleta..." className="bg-zinc-800 border border-zinc-700 rounded pl-6 pr-2 py-1 text-white text-xs w-32" />
+            <input type="text" value={playerSearch} onChange={e => setPlayerSearch(e.target.value)} placeholder="Buscar atleta..." className="min-h-[44px] w-full bg-zinc-800 border border-zinc-700 rounded pl-6 pr-2 py-1 text-white text-xs" />
           </div>
-          <button onClick={() => setExpandedKey(expandedKey ? null : filteredEvents[0]?.eventKey || null)} className="ml-auto flex items-center gap-1 bg-zinc-800 text-zinc-400 px-2 py-1 rounded text-[10px] font-bold uppercase hover:bg-zinc-700">
+          <button type="button" onClick={() => setExpandedKey(expandedKey ? null : filteredEvents[0]?.eventKey || null)} className="inline-flex min-h-[44px] items-center justify-center gap-1 bg-zinc-800 text-zinc-400 px-3 py-2 rounded-lg text-[10px] font-bold uppercase hover:bg-zinc-700 sm:ml-auto">
             <ChevronsUpDown size={12} /> Expandir
           </button>
         </div>
 
         <div className="space-y-2">
-          {filteredEvents.map(ev => {
+          {filteredEvents.length === 0 ? (
+            <EmptyState title="Nenhuma sessão neste período" description="Ajuste as datas para ver treinos e jogos." />
+          ) : filteredEvents.map(ev => {
             const isExpanded = expandedKey === ev.eventKey;
             const avg = teamAverage(ev);
             const totalPlayers = (Array.isArray(players) ? players : []).filter(p => p && !p.isTransferred).length;
@@ -356,18 +374,22 @@ export const PseTab: React.FC<PseTabProps> = ({
                         Sessão salva no servidor às {savedAtByEvent[ev.eventKey]}.
                       </p>
                     )}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                    {activePlayers.length === 0 ? (
+                      <EmptyState title="Nenhum atleta encontrado" description="Ajuste a busca ou cadastre atletas no elenco." />
+                    ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                       {activePlayers.map(player => {
                         const val = getStoredValue(ev, player.id);
                         const valNum = typeof val === 'number' ? val : -1;
                         const inputBg = valNum >= 0 && valNum <= 3 ? 'bg-emerald-900/50 border-emerald-700' : valNum > 3 && valNum <= 6 ? 'bg-amber-900/40 border-amber-700' : valNum > 6 ? 'bg-red-900/40 border-red-700' : 'bg-zinc-800 border-zinc-600';
+                        const rosterLabel = athleteRosterLabel(player);
                         return (
                         <div
                           key={player.id}
                           className="flex items-center gap-2 bg-black/50 rounded-xl px-3 py-2 border border-zinc-800"
                         >
-                          <span className="text-xs text-white truncate flex-1" title={player.nickname || player.name}>
-                            {player.nickname || player.name}
+                          <span className="text-xs text-white break-words flex-1" title={rosterLabel.title}>
+                            {rosterLabel.label}
                           </span>
                           <input
                             type="number"
@@ -384,13 +406,14 @@ export const PseTab: React.FC<PseTabProps> = ({
                               }
                             }}
                             onClick={e => e.stopPropagation()}
-                            className={`w-14 ${inputBg} rounded px-2 py-1 text-white text-xs text-center`}
+                            className={`min-h-[44px] w-16 ${inputBg} rounded px-2 py-1 text-white text-xs text-center`}
                             placeholder="PSE"
                           />
                         </div>
                         );
                       })}
                     </div>
+                    )}
                   </div>
                 )}
               </div>

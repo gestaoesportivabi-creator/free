@@ -51,7 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
     currentUser?.isPlatformAdmin || currentUser?.planName === 'ADMINISTRADOR'
   );
   const isAthlete = currentUser?.role === 'Atleta';
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['gestao', 'performance']));
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['gestao', 'performance', 'fisiologia', 'athlete-fisio']));
 
   // Estrutura hierárquica de categorias
   const categories: Category[] = [
