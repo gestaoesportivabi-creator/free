@@ -2,7 +2,7 @@
 
 O código já está pronto. Sem as variáveis abaixo **nada muda**: o app funciona normal, o webhook responde 503 e os botões de pagamento não aparecem (o aviso de teste expirado continua mostrando o contato por e-mail).
 
-PRO = plano `PERFORMANCE`. Não há mudança obrigatória no banco (ver `docs/STRIPE_SQL.md`).
+PRO = plano `PERFORMANCE`. Não há mudança obrigatória no banco (ver `docs/STRIPE_SQL.md` e o arquivo [`docs/STRIPE_PR25.sql`](./STRIPE_PR25.sql), que **não** deve ser executado por agente/CI). Checklist exato de secrets, QA e rollback: [`docs/STRIPE_CHECKLIST.md`](./STRIPE_CHECKLIST.md).
 
 ## 1. Variáveis (Vercel → Project → Settings → Environment Variables)
 

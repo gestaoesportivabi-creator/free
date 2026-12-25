@@ -13,7 +13,7 @@ import { isCheckoutEnabled, isPortalEnabled, isWebhookEnabled } from '../src/con
 import { isEmailVerificationOverdue, resolveEffectiveAccess } from '../src/utils/subscription.helper';
 
 const SECRET = 'whsec_test_not_a_real_secret';
-const ENV_KEYS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_ID_PRO', 'ADMIN_PRO_EMAILS'];
+const ENV_KEYS = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_ID_PRO', 'ADMIN_PRO_EMAILS', 'FRONTEND_URL'];
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
@@ -384,5 +384,179 @@ describe('checkout e portal (com chaves de teste falsas e fetch simulado)', () =
       }),
       (error: unknown) => error instanceof BillingError && error.code === 'no_customer'
     );
+  });
+
+  test('checkout recusa assinatura já ativa e não chama o Stripe', async () => {
+    const { db } = fakeDb([
+      makeSub({ status: 'active', provider: 'stripe', providerCustomerId: 'cus_1', providerSubscriptionId: 'sub_1' }),
+    ]);
+    await assert.rejects(
+      () => createCheckoutSession(db, { id: 'user-1', email: 'cliente@exemplo.com' }, async () => {
+        throw new Error('não deve chamar o Stripe');
+      }),
+      (error: unknown) => error instanceof BillingError && error.code === 'already_subscribed' && error.status === 409
+    );
+  });
+
+  test('checkout reusa customer Stripe existente em vez de customer_email', async () => {
+    const { db } = fakeDb([
+      makeSub({ status: 'canceled', provider: 'stripe', providerCustomerId: 'cus_reuse', providerSubscriptionId: null }),
+    ]);
+    let body = '';
+    await createCheckoutSession(db, { id: 'user-1', email: 'cliente@exemplo.com' }, async (_url, init) => {
+      body = init.body || '';
+      return { ok: true, status: 200, json: async () => ({ url: 'https://checkout.stripe.test/reuse' }) };
+    });
+    const decoded = decodeURIComponent(body);
+    assert.match(decoded, /customer=cus_reuse/);
+    assert.doesNotMatch(decoded, /customer_email=/);
+  });
+
+  test('checkout e portal usam só o mock: URL da API Stripe, Bearer de teste e FRONTEND_URL', async () => {
+    process.env.FRONTEND_URL = 'https://preview.example.test';
+    const checkoutDb = fakeDb([makeSub()]);
+    let checkoutCall: { url: string; auth: string; body: string } | null = null;
+    await createCheckoutSession(checkoutDb.db, { id: 'user-1', email: 'cliente@exemplo.com' }, async (url, init) => {
+      checkoutCall = { url, auth: init.headers.Authorization, body: init.body || '' };
+      return { ok: true, status: 200, json: async () => ({ url: 'https://checkout.stripe.test/s' }) };
+    });
+    assert.equal(checkoutCall!.url, 'https://api.stripe.com/v1/checkout/sessions');
+    assert.equal(checkoutCall!.auth, 'Bearer sk_test_fake');
+    const checkoutBody = decodeURIComponent(checkoutCall!.body);
+    assert.match(checkoutBody, /success_url=https:\/\/preview\.example\.test\/\?checkout=success/);
+    assert.match(checkoutBody, /cancel_url=https:\/\/preview\.example\.test\/\?checkout=cancel/);
+    assert.match(checkoutBody, /customer_email=cliente@exemplo.com/);
+    assert.match(checkoutBody, /mode=subscription/);
+
+    const portalDb = fakeDb([makeSub({ status: 'active', provider: 'stripe', providerCustomerId: 'cus_1' })]);
+    let portalCall: { url: string; auth: string; body: string } | null = null;
+    await createPortalSession(portalDb.db, { id: 'user-1', email: 'a@b.com' }, async (url, init) => {
+      portalCall = { url, auth: init.headers.Authorization, body: init.body || '' };
+      return { ok: true, status: 200, json: async () => ({ url: 'https://portal.stripe.test/p' }) };
+    });
+    assert.equal(portalCall!.url, 'https://api.stripe.com/v1/billing_portal/sessions');
+    assert.equal(portalCall!.auth, 'Bearer sk_test_fake');
+    assert.match(decodeURIComponent(portalCall!.body), /return_url=https:\/\/preview\.example\.test\//);
+  });
+
+  test('checkout sem URL na resposta do Stripe vira checkout_failed', async () => {
+    const { db } = fakeDb([makeSub()]);
+    await assert.rejects(
+      () => createCheckoutSession(db, { id: 'user-1', email: 'cliente@exemplo.com' }, async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      })),
+      (error: unknown) => error instanceof BillingError && error.code === 'checkout_failed' && error.status === 502
+    );
+  });
+
+  test('portal sem URL na resposta do Stripe vira portal_failed', async () => {
+    const { db } = fakeDb([makeSub({ status: 'active', provider: 'stripe', providerCustomerId: 'cus_1' })]);
+    await assert.rejects(
+      () => createPortalSession(db, { id: 'user-1', email: 'a@b.com' }, async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+      })),
+      (error: unknown) => error instanceof BillingError && error.code === 'portal_failed' && error.status === 502
+    );
+  });
+});
+
+describe('webhook — casos extras com mock de banco', () => {
+  beforeEach(() => {
+    process.env.STRIPE_WEBHOOK_SECRET = SECRET;
+  });
+
+  test('checkout unpaid não ativa o PRO', async () => {
+    const { db, rows } = fakeDb([makeSub()]);
+    const res = await postWebhook(db, {
+      id: 'evt_unpaid',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          mode: 'subscription',
+          payment_status: 'unpaid',
+          client_reference_id: 'user-1',
+          customer: 'cus_1',
+          subscription: 'sub_1',
+        },
+      },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.action, 'ignored_unpaid');
+    assert.equal(rows[0].status, 'trialing');
+    assert.equal(rows[0].provider, null);
+  });
+
+  test('checkout que não é subscription é ignorado', async () => {
+    const { db, rows } = fakeDb([makeSub()]);
+    const res = await postWebhook(db, {
+      id: 'evt_payment',
+      type: 'checkout.session.completed',
+      data: { object: { mode: 'payment', client_reference_id: 'user-1', payment_status: 'paid' } },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.action, 'ignored_not_subscription');
+    assert.equal(rows[0].status, 'trialing');
+  });
+
+  test('checkout.session.completed cria assinatura se a conta ainda não tinha linha', async () => {
+    const { db, rows } = fakeDb([], ['user-1']);
+    const res = await postWebhook(db, {
+      id: 'evt_create',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          mode: 'subscription',
+          payment_status: 'paid',
+          metadata: { userId: 'user-1' },
+          customer: 'cus_new',
+          subscription: 'sub_new',
+        },
+      },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.action, 'pro_activated');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].userId, 'user-1');
+    assert.equal(rows[0].status, 'active');
+    assert.equal(rows[0].providerCustomerId, 'cus_new');
+  });
+
+  test('invoice.payment_failed localiza a conta pelo customer quando falta subscription', async () => {
+    const { db, rows } = fakeDb([
+      makeSub({ status: 'active', provider: 'stripe', providerCustomerId: 'cus_only', providerSubscriptionId: 'sub_x' }),
+    ]);
+    const res = await postWebhook(db, {
+      id: 'evt_cus',
+      type: 'invoice.payment_failed',
+      data: { object: { customer: 'cus_only' } },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(rows[0].status, 'past_due');
+  });
+
+  test('falha ao gravar o evento responde 500 para o Stripe reenviar', async () => {
+    const { db } = fakeDb([makeSub()]);
+    db.subscription.upsert = async () => {
+      throw new Error('db down');
+    };
+    const res = await postWebhook(db, {
+      id: 'evt_fail',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          mode: 'subscription',
+          payment_status: 'paid',
+          client_reference_id: 'user-1',
+          customer: 'cus_1',
+          subscription: 'sub_1',
+        },
+      },
+    });
+    assert.equal(res.statusCode, 500);
+    assert.equal(res.body.error, 'webhook_failed');
   });
 });

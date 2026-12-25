@@ -1,6 +1,6 @@
 # Stripe — SQL pendente (para o Bruno rodar)
 
-**Nada foi aplicado em nenhum banco.**
+**Nada foi aplicado em nenhum banco.** O arquivo executável-à-mão (ainda assim **não** rode daqui) está em [`docs/STRIPE_PR25.sql`](./STRIPE_PR25.sql). Checklist de secrets e rollback: [`docs/STRIPE_CHECKLIST.md`](./STRIPE_CHECKLIST.md).
 
 ## Obrigatório
 
