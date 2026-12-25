@@ -329,9 +329,9 @@ export const PseTab: React.FC<PseTabProps> = ({
                     <Trophy size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-bold text-sm leading-snug">
-                      <span className="block sm:inline">{formatDateSafe(ev.date)}</span>
-                      <span className="block sm:inline">
+                    <p className="flex flex-col gap-0.5 text-white font-bold text-sm leading-snug sm:flex-row sm:items-baseline sm:gap-2">
+                      <span>{formatDateSafe(ev.date)}</span>
+                      <span>
                         {ev.type === 'treino' ? ev.activity : `vs ${ev.opponent}`}
                       </span>
                     </p>
