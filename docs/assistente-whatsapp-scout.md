@@ -1,6 +1,6 @@
 # Assistente WhatsApp Scout
 
-**Status:** MVP técnico neste repositório. Integra o contrato do detector com a estrutura do assistente. Não faz merge, não faz deploy, não cria schema de banco em produção, não gasta dinheiro e não pede nem grava token do Kaggle.
+**Status:** MVP técnico neste repositório, mais a fatia 1A do webhook. Integra o contrato do detector com a estrutura do assistente. Não faz merge, não faz deploy, não cria schema de banco em produção, não gasta dinheiro, não chama a Graph API da Meta e não pede nem grava token do Kaggle.
 
 O técnico manda o jogo pelo WhatsApp e recebe uma leitura de scout que dá para usar: tabela por jogador, totais, o que é estimativa e o que não foi medido. O mesmo número, depois de revisão, pode entrar no app Scout 21. A análise de vídeo e de áudio roda neste workspace.
 
@@ -166,7 +166,25 @@ cd backend
 node --import tsx --test scripts/detectorScout/converter.test.ts
 ```
 
-O que roda hoje é a consulta da saída, a proposta de corte, a cota da experiência e a integração do JSON do detector. O detector (RT-DETRv2 + ByteTrack) entra nesta mesma pasta quando for a hora. Até o Kaggle estar configurado, a corrida é na CPU daqui, como a do dia 5.
+O que roda hoje é a consulta da saída, a proposta de corte, a cota da experiência, a integração do JSON do detector e o webhook mockado da Cloud API. O detector (RT-DETRv2 + ByteTrack) entra nesta mesma pasta quando for a hora. Até o Kaggle estar configurado, a corrida é na CPU daqui, como a do dia 5.
+
+### Webhook e máquina de opt-in (fatia 1A)
+
+Rotas no backend, públicas, sem JWT:
+
+| Método e caminho | Função |
+| --- | --- |
+| `GET /api/whatsapp/webhook` | Desafio da Meta (`hub.mode`, `hub.verify_token`, `hub.challenge`). |
+| `POST /api/whatsapp/webhook` | Exige `X-Hub-Signature-256` (HMAC-SHA256 do corpo bruto com `WHATSAPP_APP_SECRET`). Sem secret, 503. Assinatura inválida, 401. |
+
+A persistência desta fatia é só memória. Não há migration e o SQL ilustrativo do plano #38 continua sem aplicação. O primeiro texto dispara o opt-in `wa-experiencia-7d-1`. O SIM grava `opted_in_at` e `experiencia_ate` (mais 7 dias) e inclui a autorização de imagem, inclusive de menor. Sem esse sim, vídeo não vira job. Três clipes prontos, o dia 8 ou o teto de US$ 2 mandam a oferta de R$ 49 / R$ 149. O bot não cobra. Job que falha não consome clipe. Pedido de humano aponta para o (48) 99148-6176. Se o `display_phone_number` for esse número, o webhook não age como robô.
+
+O cliente da Cloud API é mock: registra a resposta em memória, não baixa mídia e não faz HTTP para a Meta. Secrets só em `.env.example`, vazios.
+
+```bash
+cd backend
+node --import tsx --test src/services/whatsapp/cota.test.ts src/services/whatsapp/webhook.test.ts
+```
 
 ---
 
@@ -221,8 +239,8 @@ Estes números estão em `assistente-whatsapp/defaults.py` e são testados. Não
 - Número humano (48) 99148-6176 permanece humano. Cloud API em número novo.
 - Passe fora do MVP.
 
-A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` neste PR: o SQL do plano continua ilustrativo, para o Bruno rodar depois.
+A cota em `cota.py` e no backend é só em memória. Não há tabela `whatsapp_vinculos` neste PR: o SQL do plano continua ilustrativo, para o Bruno rodar depois.
 
 ## Fora deste MVP
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
+Worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga, login no Kaggle e chamada real à Cloud API.

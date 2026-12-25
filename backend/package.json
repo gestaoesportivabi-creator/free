@@ -20,7 +20,7 @@
     "lint": "eslint src --ext .ts",
     "type-check": "tsc --noEmit",
     "detector:anotar": "tsx scripts/detector-para-scout.ts",
-    "test": "node --import tsx --test test/*.test.ts src/services/matchLineupClock.test.ts src/validators/jerseyNumber.test.ts src/services/staffWellness.service.test.ts src/controllers/wellness.controller.test.ts src/services/championships.service.test.ts src/services/tenantIsolation.test.ts src/utils/transactionBudget.test.ts src/services/wellnessJogoResolve.test.ts src/services/webAssistant.model.test.ts scripts/detectorScout/converter.test.ts",
+    "test": "node --import tsx --test test/*.test.ts src/services/matchLineupClock.test.ts src/validators/jerseyNumber.test.ts src/services/staffWellness.service.test.ts src/controllers/wellness.controller.test.ts src/services/championships.service.test.ts src/services/tenantIsolation.test.ts src/utils/transactionBudget.test.ts src/services/wellnessJogoResolve.test.ts src/services/webAssistant.model.test.ts src/services/whatsapp/cota.test.ts src/services/whatsapp/webhook.test.ts scripts/detectorScout/converter.test.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [
