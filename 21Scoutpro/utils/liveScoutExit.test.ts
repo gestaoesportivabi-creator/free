@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   exitLiveScoutToDashboard,
+  finalizeLiveScoutToDashboard,
   onSoftNavigateDashboard,
   retainScoutProgressOnLeave,
   screenAfterLiveScoutExit,
+  shouldClearExplicitStartOnFinalize,
   shouldClearExplicitStartOnLeave,
   type SoftDashboardRoute,
 } from './liveScoutExit';
+import {
+  OPEN_MATCH_ANALYSIS_KEY,
+  peekOpenMatchAnalysisId,
+  shouldKeepSessionAfterFinalize,
+} from './openMatchAnalysis';
 import {
   hasExplicitScoutStart,
   markExplicitScoutStart,
@@ -212,6 +219,127 @@ describe('saída da coleta ao vivo (P0 Verify 5)', () => {
       expect(keptPreGame.explicitStart).toBe(true);
       expect(keptPreGame.clockSnapshot).toEqual(preGameClock);
       expect(shouldReturnUnconfirmedRealtimeToPrep(preGame, keptPreGame.explicitStart)).toBe(false);
+    } finally {
+      globalThis.localStorage = previousLocal;
+      globalThis.sessionStorage = previousSession;
+    }
+  });
+
+  it('finalizar guarda relógio, início e análise e abre a tabela sem assign', () => {
+    const previousLocal = globalThis.localStorage;
+    const previousSession = globalThis.sessionStorage;
+    globalThis.localStorage = storageMock();
+    globalThis.sessionStorage = storageMock();
+    const clockSnapshot = {
+      state: 'ENCERRADO' as const,
+      currentTimeSeconds: 1200,
+      period: '2T' as const,
+      isRunning: false,
+      firstHalfLocked: true,
+    };
+    const match = {
+      status: 'encerrado' as const,
+      postMatchEventCount: 4,
+      teamStats: { goals: 2, passesCorrect: 0 },
+      playerStats: {},
+      lineup: {
+        players: squad,
+        selectedPlayerIds: squad,
+        ballPossessionStart: 'us' as const,
+        clockSnapshot,
+      },
+    };
+    try {
+      localStorage.setItem('token', 'sessao-qa');
+      markExplicitScoutStart();
+      let assigned: string | null = null;
+      let pushed: string | null = null;
+      let route: SoftDashboardRoute = {
+        pathname: '/scout-realtime',
+        currentRoute: 'login',
+        leftRealtime: false,
+        activeTab: 'dashboard',
+      };
+      const kind = finalizeLiveScoutToDashboard({
+        matchId: 'jogo-final',
+        hasLiveOpener: false,
+        pushState: (url) => {
+          pushed = url;
+        },
+        assign: (url) => {
+          assigned = url;
+        },
+        close: () => {},
+        clockSnapshot,
+        onSoftNavigateDashboard: () => {
+          route = onSoftNavigateDashboard(route, {
+            openAnalysis: Boolean(peekOpenMatchAnalysisId()),
+          });
+        },
+      });
+
+      expect(kind).toBe('soft');
+      expect(shouldClearExplicitStartOnFinalize()).toBe(false);
+      expect(assigned).toBeNull();
+      expect(pushed).toBeNull();
+      expect(route.pathname).toBe('/dashboard');
+      expect(route.currentRoute).toBe('app');
+      expect(route.leftRealtime).toBe(true);
+      expect(route.activeTab).toBe('table');
+      expect(screenAfterLiveScoutExit(route)).toBe('calendar');
+      expect(peekOpenMatchAnalysisId()).toBe('jogo-final');
+      expect(localStorage.getItem(OPEN_MATCH_ANALYSIS_KEY)).toBe('jogo-final');
+      expect(shouldKeepSessionAfterFinalize()).toBe(true);
+      expect(hasExplicitScoutStart()).toBe(true);
+      expect(sessionStorage.getItem(REALTIME_FRESH_KEY)).toBe('1');
+      expect(clockSnapshot.state).toBe('ENCERRADO');
+      expect(clockSnapshot.currentTimeSeconds).toBe(1200);
+      expect(localStorage.getItem('token')).toBe('sessao-qa');
+      expect(peekOpenPrep()).toBeNull();
+      expect(localStorage.getItem(OPEN_PREP_KEY)).toBeNull();
+      expect(shouldReturnUnconfirmedRealtimeToPrep(match, hasExplicitScoutStart())).toBe(false);
+    } finally {
+      globalThis.localStorage = previousLocal;
+      globalThis.sessionStorage = previousSession;
+    }
+  });
+
+  it('finalizar sem router faz assign e não apaga o relógio nem o início', () => {
+    const previousLocal = globalThis.localStorage;
+    const previousSession = globalThis.sessionStorage;
+    globalThis.localStorage = storageMock();
+    globalThis.sessionStorage = storageMock();
+    const clockSnapshot = {
+      state: 'ENCERRADO' as const,
+      currentTimeSeconds: 1200,
+      period: '2T' as const,
+      isRunning: false,
+      firstHalfLocked: true,
+    };
+    try {
+      markExplicitScoutStart();
+      let assigned: string | null = null;
+      let pushed: string | null = null;
+      const kind = finalizeLiveScoutToDashboard({
+        matchId: 'jogo-final',
+        hasLiveOpener: false,
+        pushState: (url) => {
+          pushed = url;
+        },
+        assign: (url) => {
+          assigned = url;
+        },
+        close: () => {},
+        clockSnapshot,
+      });
+      expect(kind).toBe('missing-router');
+      expect(assigned).toBe('/dashboard');
+      expect(pushed).toBeNull();
+      expect(hasExplicitScoutStart()).toBe(true);
+      expect(clockSnapshot.currentTimeSeconds).toBe(1200);
+      expect(peekOpenMatchAnalysisId()).toBe('jogo-final');
+      expect(shouldKeepSessionAfterFinalize()).toBe(true);
+      expect(peekOpenPrep()).toBeNull();
     } finally {
       globalThis.localStorage = previousLocal;
       globalThis.sessionStorage = previousSession;

@@ -1,4 +1,4 @@
-import { markKeepSessionAfterFinalize } from './openMatchAnalysis';
+import { markKeepSessionAfterFinalize, stashOpenMatchAnalysis } from './openMatchAnalysis';
 import { hasExplicitScoutStart, markExplicitScoutStart } from './prepReopen';
 import { performFinalizeNavigation, type FinalizeNavigationDeps } from './sessionRestore';
 
@@ -69,6 +69,27 @@ export function exitLiveScoutToDashboard<T>(
 /** Sair da coleta (voltar/lista) não apaga explicitStart nem clockSnapshot. */
 export function shouldClearExplicitStartOnLeave(): boolean {
   return false;
+}
+
+/** Finalizar também guarda explicitStart e clockSnapshot. A partida encerrada não volta à Preparação. */
+export function shouldClearExplicitStartOnFinalize(): boolean {
+  return false;
+}
+
+/**
+ * Finalizar na mesma aba: guarda análise, sessão, início e relógio, e troca a rota.
+ * Não chama clearExplicitScoutStart. Sem router, assign('/dashboard') depois do retain.
+ */
+export function finalizeLiveScoutToDashboard<T>(
+  deps: Pick<FinalizeNavigationDeps, 'hasLiveOpener' | 'close' | 'pushState' | 'assign'> & {
+    matchId: string;
+    onSoftNavigateDashboard?: () => void;
+    keepSession?: () => void;
+    clockSnapshot?: T | null;
+  }
+): ReturnType<typeof performFinalizeNavigation> {
+  stashOpenMatchAnalysis(deps.matchId);
+  return exitLiveScoutToDashboard(deps);
 }
 
 /**

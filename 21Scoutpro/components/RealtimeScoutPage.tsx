@@ -15,8 +15,11 @@ import {
   OPEN_MATCH_ANALYSIS_KEY,
   markKeepSessionAfterFinalize,
 } from '../utils/openMatchAnalysis';
-import { performFinalizeNavigation } from '../utils/sessionRestore';
-import { exitLiveScoutToDashboard, retainScoutProgressOnLeave } from '../utils/liveScoutExit';
+import {
+  exitLiveScoutToDashboard,
+  finalizeLiveScoutToDashboard,
+  retainScoutProgressOnLeave,
+} from '../utils/liveScoutExit';
 import { isTrialExpiredSaveError } from '../utils/trialExpiredSave';
 import { stashFinalizedMatch } from '../utils/finalizedMatchHandoff';
 import { readKickoffTime, resolveRealtimeOpenTarget } from '../utils/reopenRealtimeCollection';
@@ -283,8 +286,7 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
   const handoffToDashboardAnalysis = (finalizedId: string) => {
     stashOpenMatchAnalysis(finalizedId);
     markKeepSessionAfterFinalize();
-    // Only clear scout bootstrap payload — never touch `token` / `user`.
-    clearExplicitScoutStart();
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     localStorage.removeItem('realtimeScoutData');
     if (window.opener && !window.opener.closed) {
       try {
@@ -303,14 +305,15 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
         /* fall through to same-tab dashboard */
       }
     }
-    // Router da App. Sem ele, performFinalizeNavigation faz assign('/dashboard').
-    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
-    performFinalizeNavigation({
+    // Router da App. Sem ele, assign('/dashboard') depois de guardar relógio e início.
+    finalizeLiveScoutToDashboard({
+      matchId: finalizedId,
       hasLiveOpener: false,
       pushState: () => {},
       assign: (url) => window.location.assign(url),
       close: () => window.close(),
-      softRoute: onSoftNavigateDashboard,
+      onSoftNavigateDashboard,
+      clockSnapshot: match?.lineup?.clockSnapshot,
     });
   };
 
