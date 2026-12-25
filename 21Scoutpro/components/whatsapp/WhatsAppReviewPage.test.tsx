@@ -64,6 +64,17 @@ describe('tela de revisão do WhatsApp', () => {
     });
   }
 
+  it('cabeçalho fica no fluxo e o conteúdo rola abaixo dele', () => {
+    render();
+    const header = container.querySelector('[data-testid="revisao-cabecalho"]');
+    const conteudo = container.querySelector('[data-testid="revisao-conteudo"]');
+    expect(header).toBeTruthy();
+    expect(conteudo).toBeTruthy();
+    expect(header?.className).not.toMatch(/\bsticky\b|\bfixed\b/);
+    expect(conteudo?.className).toMatch(/overflow-y-auto/);
+    expect(header?.compareDocumentPosition(conteudo as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('mostra fixture sintética, esconde passe e não trata rastreio como atleta', () => {
     render();
     expect(container.querySelector('[data-testid="aviso-sintetico"]')?.textContent).toMatch(

@@ -116,10 +116,14 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
 
   return (
     <div
-      className="platform-font min-h-screen bg-black text-zinc-100"
+      className="platform-font flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden bg-black text-zinc-100"
       data-testid="whatsapp-review-page"
     >
-      <header className="sticky top-0 z-10 flex items-center gap-3 h-14 px-3 sm:px-4 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur">
+      <header
+        className="relative z-10 flex shrink-0 items-center gap-3 min-h-14 px-3 sm:px-4 py-2 border-b border-zinc-800 bg-zinc-950"
+        data-testid="revisao-cabecalho"
+        style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
+      >
         <button
           type="button"
           onClick={onBack}
@@ -134,7 +138,10 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+      <main
+        className="min-h-0 flex-1 overflow-y-auto max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 space-y-4"
+        data-testid="revisao-conteudo"
+      >
         <div
           className="rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"
           data-testid="aviso-sintetico"
