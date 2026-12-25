@@ -1,6 +1,6 @@
 # Assistente WhatsApp Scout
 
-MVP técnico neste repositório. A análise roda neste workspace. O resultado fica num JSON consultável. O contrato do detector (`scout21.detector.v1`) entra aqui e vira anotação pelo conversor do backend. Nada é gravado no banco. Nada entra no scout sem revisão humana.
+MVP técnico neste repositório. A análise roda neste workspace. O resultado fica num JSON consultável. O contrato do detector (`scout21.detector.v1`) entra aqui e vira anotação pelo conversor do backend. Nada é gravado no banco. Nada entra no scout sem revisão humana. A tela no app é `/dashboard/revisao-whatsapp`; ela usa fixture sintética e não publica.
 
 O contexto do produto está em `docs/assistente-whatsapp-scout.md`. Os PRs #38, #39 e #41 continuam abertos; este módulo não os reescreve.
 

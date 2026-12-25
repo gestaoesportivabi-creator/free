@@ -146,6 +146,8 @@ Os testes em `assistente-whatsapp/testes/test_corte.py` usam falas sintéticas. 
 
 O módulo não escreve em Supabase, Prisma nem `jogos`. A ponte, quando a corrida tiver o JSON do detector, é o conversor copiado do PR #39, chamado por `assistente-whatsapp/integrar.py`. Publicar no scout continua sendo o caminho do plano técnico: revisão humana, posse no `lineup` (`possessionSecondsWith` / `possessionSecondsWithout`, `possessionSource: "video"`), sem recriar coluna da migration 015, sem `clockSnapshot` e sem cobrir coleta já feita. `revisao.py` só devolve a proposta; `gravar_banco` permanece falso.
 
+A tela de revisão no app fica em `/dashboard/revisao-whatsapp` (menu **Revisão WhatsApp**, só staff). O técnico vê os lances, edita posse, placar e atleta, confirma a cor do time e só então a proposta é montada. A fixture da tela é sintética. Confirmar não grava banco e não publica dado real.
+
 A tabela por jogador deste módulo usa as mesmas colunas que o técnico precisa ver e que o contrato já nomeia: jogador, número, time, posse, passes, trocas, desarmes, disputas, confiança. Na corrida do dia 5 todas ficam vazias, porque o detector não entregou track com esses campos e nenhum atleta foi identificado.
 
 ### 4. Rodar neste workspace
@@ -225,4 +227,4 @@ A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` nest
 
 ## Fora deste MVP
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
+Webhook da Meta, worker de detecção, PDF, persistência da revisão no banco, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.

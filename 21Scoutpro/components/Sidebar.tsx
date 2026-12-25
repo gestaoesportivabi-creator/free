@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, Users, User as UserIcon, LogOut, HeartPulse, Brain, MonitorPlay, Settings, Table2, Shirt, Trophy, Ruler, CalendarClock, ChevronDown, ChevronRight, ChevronLeft, Dumbbell, Activity, RefreshCw, X, Lock, ShieldCheck, Zap, FileText, BookOpen, Home, MessageCircle, Calculator } from 'lucide-react';
+import { LayoutDashboard, Users, User as UserIcon, LogOut, HeartPulse, Brain, MonitorPlay, Settings, Table2, Shirt, Trophy, Ruler, CalendarClock, ChevronDown, ChevronRight, ChevronLeft, Dumbbell, Activity, RefreshCw, X, Lock, ShieldCheck, Zap, FileText, BookOpen, Home, MessageCircle, Calculator, ClipboardCheck } from 'lucide-react';
 import { User } from '../types';
 
 // Importação explícita da logo oficial
@@ -44,9 +44,12 @@ interface SidebarProps {
   /** Abre o assistente web (rota /dashboard/assistente) */
   onOpenAssistant?: () => void;
   assistantActive?: boolean;
+  /** Abre a revisão do scout vindo do WhatsApp */
+  onOpenWhatsAppReview?: () => void;
+  whatsappReviewActive?: boolean;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLogout, currentUser, open = false, onClose, onNavigate, retracted = false, onToggleRetract, isFreePlan = false, fisiologiaUnlocked = false, onOpenAssistant, assistantActive = false }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLogout, currentUser, open = false, onClose, onNavigate, retracted = false, onToggleRetract, isFreePlan = false, fisiologiaUnlocked = false, onOpenAssistant, assistantActive = false, onOpenWhatsAppReview, whatsappReviewActive = false }) => {
   const canAccessAdminPanel = Boolean(
     currentUser?.isPlatformAdmin || currentUser?.planName === 'ADMINISTRADOR'
   );
@@ -241,6 +244,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
               </span>
             )}
           </button>
+          {onOpenWhatsAppReview && (
+          <button
+            type="button"
+            title="Revisão WhatsApp"
+            data-testid="nav-revisao-whatsapp"
+            onClick={() => {
+              onOpenWhatsAppReview();
+              onNavigate?.();
+            }}
+            className={`w-full flex items-center rounded-xl transition-all duration-200 ${
+              retracted ? 'justify-center p-2.5' : 'space-x-3 px-4 py-3'
+            } ${
+              whatsappReviewActive
+                ? 'bg-[#00f0ff] text-black shadow-[0_0_15px_rgba(0,240,255,0.4)]'
+                : 'text-zinc-500 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent'
+            }`}
+          >
+            <ClipboardCheck size={20} className={`shrink-0 ${whatsappReviewActive ? 'text-black' : 'text-zinc-600'}`} />
+            {!retracted && (
+              <span className={`text-xs uppercase tracking-wider whitespace-nowrap ${whatsappReviewActive ? 'font-black' : 'font-bold'}`}>
+                Revisão WhatsApp
+              </span>
+            )}
+          </button>
+          )}
           {/* Itens standalone (Visão Geral, Configurações) */}
           {visibleStandaloneItems.map((item) => {
             const Icon = item.icon;
