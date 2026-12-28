@@ -4,6 +4,7 @@
  * No 1º tempo a tela olha do nosso gol (embaixo) para o gol adversário (cima).
  * No intervalo e no 2º tempo os lados invertem: nosso gol fica em cima.
  * Esquerda e direita são de quem está atrás do nosso gol.
+ * Com o nosso gol em cima, esse ponto de vista gira 180°: ataque/defesa e esquerda/direita trocam.
  * 10 unidades no desenho = 1 metro.
  *
  * O campo `zone` do lance continua sendo lateral/escanteio
@@ -96,23 +97,37 @@ export function eventTypeUsesCourtZone(type: string | null | undefined): boolean
   return typeof type === 'string' && COURT_ZONE_EVENT_TYPES.has(type);
 }
 
-/** Espelho de ataque/defesa. Esquerda e direita permanecem as de quem olha a quadra. */
-export const SHOT_ZONE_MIRROR: Record<ShotOriginZone, ShotOriginZone> = {
+/**
+ * Giro de 180°, visto de trás do nosso gol.
+ * No 2º tempo o nosso gol fica em cima: a área de baixo é a adversária,
+ * e a direita do técnico passa a ser a esquerda da tela.
+ */
+export const SHOT_ZONE_ROTATE_180: Record<ShotOriginZone, ShotOriginZone> = {
   AREA_ADV: 'AREA_DEF',
   AREA_DEF: 'AREA_ADV',
   ENTRE_ADV: 'ENTRE_DEF',
   ENTRE_DEF: 'ENTRE_ADV',
-  LAT_AT_ESQ: 'LAT_DF_ESQ',
-  LAT_DF_ESQ: 'LAT_AT_ESQ',
-  LAT_AT_DIR: 'LAT_DF_DIR',
-  LAT_DF_DIR: 'LAT_AT_DIR',
+  LAT_AT_ESQ: 'LAT_DF_DIR',
+  LAT_DF_DIR: 'LAT_AT_ESQ',
+  LAT_AT_DIR: 'LAT_DF_ESQ',
+  LAT_DF_ESQ: 'LAT_AT_DIR',
   FAIXA_AT: 'FAIXA_DF',
   FAIXA_DF: 'FAIXA_AT',
   CENTRO: 'CENTRO',
 };
 
-export function mirrorShotOriginZone(zone: ShotOriginZone): ShotOriginZone {
-  return SHOT_ZONE_MIRROR[zone];
+export function rotateShotOriginZone(zone: ShotOriginZone): ShotOriginZone {
+  return SHOT_ZONE_ROTATE_180[zone];
+}
+
+/** Região do técnico a partir da região desenhada. No 2º tempo aplica o giro de 180°. */
+export function coachZoneFromDrawn(drawn: ShotOriginZone, sidesInverted: boolean): ShotOriginZone {
+  return sidesInverted ? rotateShotOriginZone(drawn) : drawn;
+}
+
+/** Região desenhada a partir da região gravada. O giro é o próprio inverso. */
+export function drawnZoneFromCoach(coach: ShotOriginZone, sidesInverted: boolean): ShotOriginZone {
+  return sidesInverted ? rotateShotOriginZone(coach) : coach;
 }
 
 function isOpponentGoalEvent(event: ShotHeatSource): boolean {

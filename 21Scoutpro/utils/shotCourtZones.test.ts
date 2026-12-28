@@ -3,8 +3,10 @@ import {
   SHOT_ORIGIN_ZONES,
   aggregateShotZoneHeat,
   countOurFinalizations,
+  coachZoneFromDrawn,
   courtZoneAt,
   eventTypeUsesCourtZone,
+  rotateShotOriginZone,
   isShotOriginZone,
   readShotOriginZone,
   shotZoneHeatMax,
@@ -123,6 +125,16 @@ describe('shotCourtZones', () => {
       { type: 'save', action: 'save', shotOriginZone: 'FAIXA_AT' },
     ]);
     expect(heat.FAIXA_AT).toEqual({ ours: 1, conceded: 1 });
+  });
+
+  it('no 2º tempo gira 180°: área de baixo é a adversária e a direita do técnico é a esquerda da tela', () => {
+    expect(rotateShotOriginZone('AREA_DEF')).toBe('AREA_ADV');
+    expect(rotateShotOriginZone('LAT_DF_ESQ')).toBe('LAT_AT_DIR');
+    expect(rotateShotOriginZone('LAT_AT_DIR')).toBe('LAT_DF_ESQ');
+    expect(coachZoneFromDrawn('AREA_DEF', true)).toBe('AREA_ADV');
+    expect(coachZoneFromDrawn('LAT_DF_ESQ', true)).toBe('LAT_AT_DIR');
+    expect(coachZoneFromDrawn('LAT_AT_DIR', false)).toBe('LAT_AT_DIR');
+    expect(rotateShotOriginZone(rotateShotOriginZone('LAT_AT_DIR'))).toBe('LAT_AT_DIR');
   });
 
   it('marca região no lance de quadra, inclusive no gol, e não no cartão ou bola parada', () => {

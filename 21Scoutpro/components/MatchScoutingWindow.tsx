@@ -5850,7 +5850,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           }}
                           data-testid="event-selector-corner"
                           disabled={!isMatchStarted || shouldDisableRealtimeEventButtons}
-                          className={`flex-1 min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
+                          className={`flex-1 min-h-[44px] w-full flex items-center justify-center overflow-visible rounded-lg border-2 px-0.5 font-bold uppercase tracking-tight text-[9px] leading-none transition-colors sm:px-1 sm:text-sm sm:tracking-normal ${
                             shouldDisableRealtimeEventButtons
                               ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                               : 'bg-cyan-500/10 border-cyan-500/40 text-cyan-500/70 hover:bg-cyan-500/20 hover:border-cyan-500 hover:text-cyan-400 shadow-sm'

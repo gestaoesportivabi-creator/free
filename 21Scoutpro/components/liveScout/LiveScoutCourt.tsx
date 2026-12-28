@@ -5,7 +5,9 @@ import {
   COURT_ZONE_ANCHORS,
   COURT_ZONE_PATHS,
   SHOT_ORIGIN_ZONES,
-  mirrorShotOriginZone,
+  coachZoneFromDrawn,
+  drawnZoneFromCoach,
+  shotOriginZoneById,
   shotZoneHeatMax,
   type ShotOriginZone,
   type ShotZoneHeat,
@@ -59,8 +61,7 @@ export function LiveScoutCourt({
   const max = counts ? shotZoneHeatMax(counts) : 0;
   const selected = selectedZone ? SHOT_ORIGIN_ZONES.find((zone) => zone.id === selectedZone) : undefined;
   const prompt = selected ? selected.label : 'Toque a região';
-  const logicalZone = (drawn: ShotOriginZone): ShotOriginZone =>
-    sidesInverted ? mirrorShotOriginZone(drawn) : drawn;
+  const logicalZone = (drawn: ShotOriginZone): ShotOriginZone => coachZoneFromDrawn(drawn, sidesInverted);
   const topGoal = sidesInverted ? 'NOSSO GOL' : 'GOL ADVERSÁRIO';
   const bottomGoal = sidesInverted ? 'GOL ADVERSÁRIO' : 'NOSSO GOL';
 
@@ -75,7 +76,7 @@ export function LiveScoutCourt({
         <div className="flex h-6 items-center justify-center gap-2">
         <p
           data-testid="shot-zone-prompt"
-          className={`truncate text-center text-[10px] font-bold uppercase tracking-[0.14em] ${
+          className={`max-w-full text-center text-[9px] font-bold uppercase leading-tight tracking-[0.06em] ${
             selected ? 'text-white' : 'text-emerald-100/70'
           }`}
         >
@@ -116,7 +117,7 @@ export function LiveScoutCourt({
             const ours = counts?.[logical].ours ?? 0;
             const conceded = counts?.[logical].conceded ?? 0;
             const isSelected = selectedZone === logical;
-            const label = `${zone.label}. Nossos chutes: ${ours}. Chutes sofridos: ${conceded}.`;
+            const label = `${shotOriginZoneById(logical).label}. Nossos chutes: ${ours}. Chutes sofridos: ${conceded}.`;
             const common = {
               'data-testid': `shot-zone-${logical}`,
               fill: zoneFill(ours, conceded, max, isSelected, hover === logical),
@@ -209,7 +210,7 @@ export function LiveScoutCourt({
           </g>
           {selected ? (
             (() => {
-              const drawn = sidesInverted ? mirrorShotOriginZone(selected.id) : selected.id;
+              const drawn = drawnZoneFromCoach(selected.id, sidesInverted);
               return drawn === 'CENTRO' ? (
               <circle
                 cx={100}
@@ -260,9 +261,9 @@ export function LiveScoutCourt({
         {children ? (
           <div
             data-testid="court-clock"
-            className="pointer-events-none absolute left-1/2 top-1/2 z-20 flex max-w-[4.8rem] -translate-x-1/2 -translate-y-1/2 justify-center sm:max-w-[58%]"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-20 flex max-w-[4.8rem] -translate-x-1/2 -translate-y-1/2 justify-center sm:max-w-[58%] [&_button]:pointer-events-auto"
           >
-            <div className="pointer-events-auto rounded-full border border-white/25 bg-black/80 px-1 py-0.5 shadow-lg sm:px-1.5 sm:py-1">
+            <div className="pointer-events-none rounded-full border border-white/25 bg-black/80 px-1 py-0.5 shadow-lg sm:px-1.5 sm:py-1">
               {children}
             </div>
           </div>

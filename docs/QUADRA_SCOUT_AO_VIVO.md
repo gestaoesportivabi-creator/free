@@ -15,7 +15,7 @@ Desenho de futsal, 40 m × 20 m, olhando do nosso gol (embaixo) para o gol adver
 
 Não há grade. A divisão em regiões não é pintada. Ela aparece no toque e no mapa de calor.
 
-Regiões, da esquerda de quem está atrás do nosso gol:
+Regiões, da esquerda de quem está atrás do nosso gol. No intervalo e no 2º tempo o nosso gol fica em cima e esse ponto de vista gira 180°: a área de baixo é a adversária, e a direita do técnico passa a ser a esquerda da tela. O `shotOriginZone` gravado é essa região, com o mesmo rótulo do toque.
 
 - área adversária e a nossa área
 - entre a área e os 10 m, em cada metade
@@ -52,7 +52,7 @@ A pausa fácil não muda o motor do relógio. Com o relógio pausado, os botões
 
 Na Análise da Partida, o mapa de finalizações usa a mesma quadra, com fundo azul escuro. Cada metade fica em quatro zonas. A cor vai de verde a amarelo, laranja e vermelho conforme a contagem. O número aparece em cada zona. Há uma versão contínua, no mesmo desenho, para comparar.
 
-O 1º tempo ataca para cima. No intervalo o lado inverte sozinho: no 2º tempo atacamos para baixo, e o lance entra na metade de ataque do desenho. Feitas e sofridas ficam separadas.
+O 1º tempo ataca para cima. No intervalo o lado inverte sozinho: no 2º tempo atacamos para baixo. A região gravada já é a do técnico, então o mapa lê `AREA_ADV` na metade de ataque do desenho, sem espelhar de novo. Contínuo, zonas e fita somam as mesmas finalizações com região. Feitas e sofridas ficam separadas.
 
 Gol sofrido continua no fluxo de gol e não pinta a quadra. Passe, falta e os outros lances com região ficam na fita e não entram no mapa. Lance sem região também não entra.
 

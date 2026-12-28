@@ -1,9 +1,9 @@
 /**
  * Mapa de finalizações.
  *
- * A quadra desenhada põe o ataque para cima. No 1º tempo atacamos para cima.
- * No intervalo o lado inverte sozinho: no 2º tempo atacamos para baixo, e o
- * lance é espelhado para cair na metade de ataque do desenho.
+ * A quadra desenhada põe o ataque para cima.
+ * A coleta grava a região do técnico (`AREA_ADV` é a área adversária nos dois tempos).
+ * O mapa lê essa região e não espelha de novo o 2º tempo.
  *
  * Cada metade vira quatro zonas (esquerda/direita × fundo/meio).
  * Lance sem `shotOriginZone` não entra. Não há campo novo no banco.
@@ -14,7 +14,6 @@ import {
   courtZoneAt,
   isConcededFinalization,
   isOurFinalization,
-  mirrorShotOriginZone,
   readShotOriginZone,
   type ShotHeatSource,
   type ShotOriginZone,
@@ -102,9 +101,12 @@ export function heatCellForOrigin(zone: ShotOriginZone): HeatCellId {
   return ORIGIN_TO_HEAT_CELL[zone];
 }
 
-export function orientZoneToAttack(zone: ShotOriginZone, period: ShotHeatSource['period']): ShotOriginZone {
-  const half: MatchPeriod = period === '2T' ? '2T' : '1T';
-  return attackEndForPeriod(half) === 'baixo' ? mirrorShotOriginZone(zone) : zone;
+/**
+ * A região gravada já é a do técnico, com o ataque para cima no desenho do mapa.
+ * O período continua no lance; o mapa não espelha de novo.
+ */
+export function orientZoneToAttack(zone: ShotOriginZone, _period: ShotHeatSource['period']): ShotOriginZone {
+  return zone;
 }
 
 export function emptyHeatCellCount(): HeatCellCount {
@@ -166,7 +168,7 @@ const ANCHORS: Record<ShotOriginZone, { x: number; y: number }> = {
   LAT_AT_ESQ: { x: 24, y: 110 },
   LAT_AT_DIR: { x: 176, y: 110 },
   FAIXA_AT: { x: 100, y: 150 },
-  CENTRO: { x: 100, y: 188 },
+  CENTRO: { x: 100, y: 200 },
   FAIXA_DF: { x: 100, y: 250 },
   LAT_DF_ESQ: { x: 24, y: 290 },
   LAT_DF_DIR: { x: 176, y: 290 },

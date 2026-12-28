@@ -52,7 +52,7 @@ export function ShotHeatMap({ events, pending = false }: ShotHeatMapProps) {
         <div>
           <h3 className="text-sm font-black uppercase tracking-wide text-white">Mapa de finalizações</h3>
           <p className="mt-1 max-w-xl text-xs text-zinc-400">
-            O desenho põe o ataque para cima. No intervalo o lado inverte sozinho.
+            O desenho põe o ataque para cima. A região gravada é a do técnico, nos dois tempos.
             Lance antigo sem região fica de fora.
           </p>
         </div>

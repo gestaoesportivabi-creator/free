@@ -56,6 +56,8 @@ describe('coleta ao vivo em 390', () => {
     expect(container.querySelector('[data-testid="court-goal-top"]')?.textContent).toBe('GOL ADVERSÁRIO');
     expect(container.querySelector('[data-testid="court-goal-bottom"]')?.textContent).toBe('NOSSO GOL');
     expect(container.querySelector('[data-testid="court-clock"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="court-clock"]')?.className).toMatch(/pointer-events-none/);
+    expect(container.querySelector('[data-testid="court-clock"]')?.firstElementChild?.className).toMatch(/pointer-events-none/);
     expect(container.querySelector('[data-testid="live-scout-court-face"]')?.className).toMatch(/overflow-hidden/);
   });
 
