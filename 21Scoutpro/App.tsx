@@ -18,6 +18,7 @@ const ScoutVideoUpgradePage = React.lazy(() =>
 );
 import { TrialBanner } from './components/TrialBanner';
 import { AppInitSkeleton } from './components/AppInitSkeleton';
+import { isLocalQuadraPreview, QuadraScoutPreview } from './components/liveScout/QuadraScoutPreview';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { authApi } from './services/api';
 import { useSubscription } from './hooks/useSubscription';
@@ -1623,6 +1624,10 @@ export default function App() {
     let restored = false;
     const controller = new AbortController();
     const p = window.location.pathname.replace(/\/$/, '') || '/';
+    if (isLocalQuadraPreview()) {
+      setIsInitializing(false);
+      return;
+    }
     const blogMatch = matchBlogPath(p);
     const isBlogPath = blogMatch != null;
     const initialBlogSlug = blogMatch?.slug ?? null;
@@ -1841,6 +1846,9 @@ export default function App() {
   // Nunca alterar a URL quando estiver em /scout-realtime: a aba deve permanecer nessa URL e não ir para /dashboard
   useEffect(() => {
     if (isInitializing) return;
+    // O preview local não é rota da landing. Sem este retorno o efeito grava `/`
+    // e o reload abre a home.
+    if (isLocalQuadraPreview()) return;
     if (window.location.pathname === '/scout-realtime') return;
     if (currentRoute === 'blog') {
       const blogUrl = blogPathFor(blogLang, blogSlug);
@@ -2020,6 +2028,10 @@ export default function App() {
   };
 
   // Mostrar loading enquanto inicializa (ANTES das verificações de rota para evitar flash da landing page)
+  if (isLocalQuadraPreview()) {
+    return <QuadraScoutPreview />;
+  }
+
   if (isInitializing) {
     return <AppInitSkeleton />;
   }

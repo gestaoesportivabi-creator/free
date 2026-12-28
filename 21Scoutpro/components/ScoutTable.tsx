@@ -28,6 +28,7 @@ import {
 import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { EMPTY_UNION_EVENT_LOG_MESSAGE, isEmptyUnionEventLogError } from '../utils/eventLogConflict';
 import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { ShotHeatMap } from './liveScout/ShotHeatMap';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
 const EMPTY_TECHNICAL_ANALYSIS: TechnicalAnalysis = {
@@ -3185,6 +3186,11 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             </div>
                         </div>
                     </div>
+
+                    <ShotHeatMap
+                        events={selectedMatch.postMatchEventLog}
+                        pending={matchNeedsEventLogFetch(selectedMatch) || eventLogLoading}
+                    />
 
                     {/* Informações Básicas */}
                     <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg">
