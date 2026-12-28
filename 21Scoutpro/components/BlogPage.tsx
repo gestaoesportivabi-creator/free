@@ -10,7 +10,7 @@ import {
 } from '../blog/posts';
 import { blocksOf, slugify, tocOf } from '../blog/types';
 import type { User } from '../types';
-import { applyRouteMeta, canonicalUrl, injectJsonLd, CANONICAL_ORIGIN } from '../utils/seo';
+import { applyRouteMeta, canonicalUrl, injectJsonLd, CANONICAL_ORIGIN, notFoundMeta } from '../utils/seo';
 import { formatDateSafe } from '../utils/dateUtils';
 import { onScrollPercent, track } from '../utils/analytics';
 import { NewsletterStickyBar, NewsletterTriggerButton, openNewsletter } from './NewsletterPopup';
@@ -213,9 +213,9 @@ export const BlogPage: React.FC<BlogPageProps> = ({
     }
     if (slug && !post) {
       applyRouteMeta({
-        title: '404 — SCOUT21',
+        ...notFoundMeta(`${LANG_PATH[lang]}/${slug}`),
+        title: 'Artigo não encontrado | SCOUT21',
         description: t.notFound,
-        path: LANG_PATH[lang],
         lang,
       });
       return;
@@ -282,13 +282,17 @@ export const BlogPage: React.FC<BlogPageProps> = ({
             <img src="/public-logo.png.png" alt="SCOUT21" className="h-8 w-auto opacity-90" />
           </div>
         </header>
-        <div className="flex-1 flex items-center justify-center px-4">
+        <div className="flex-1 flex items-center justify-center px-4 py-12">
           <div className="text-center max-w-md">
-            <p className="text-zinc-400 mb-6">{t.notFound}</p>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-[#00f0ff] font-semibold mb-3">404</p>
+            <h1 className="text-2xl font-black italic uppercase tracking-tight text-white mb-3">
+              {t.notFound}
+            </h1>
+            <p className="text-sm text-zinc-500 mb-6 break-all">/{slug}</p>
             <button
               type="button"
               onClick={() => onOpenPost('', lang)}
-              className="px-5 py-2.5 bg-[#00f0ff] text-black font-semibold rounded-lg text-sm"
+              className="px-5 py-2.5 bg-[#00f0ff] text-black font-semibold rounded-lg text-sm min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {t.allPosts}
             </button>
@@ -396,7 +400,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenPost(item.slug, lang)}
-                className="group h-full w-full text-left p-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 hover:border-[#00f0ff]/40 hover:bg-zinc-900/70 transition-all"
+                className="group h-full w-full text-left p-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 hover:border-[#00f0ff]/40 hover:bg-zinc-900/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00f0ff]"
               >
                 <PostCover post={item} compact />
                 {item.heroEmoji ? <div className="text-2xl mb-2">{item.heroEmoji}</div> : null}

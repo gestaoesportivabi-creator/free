@@ -5,9 +5,11 @@ import { ConsentBanner } from './components/ConsentBanner';
 import { NewsletterPopup } from './components/NewsletterPopup';
 import { shouldBootPublicApp } from './publicBoot';
 import { fixDirtyUrl } from './cleanPath';
+import { applyPathSeo } from './utils/seo';
 
 // Link com ponto/vírgula grudado no fim (comum no WhatsApp) não pode cair no 404.
 fixDirtyUrl();
+applyPathSeo();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

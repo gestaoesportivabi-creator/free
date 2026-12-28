@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User, SubscriptionPlanName } from '../types';
-import { ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { getApiUrl } from '../config';
 
 // Importação explícita da logo oficial
@@ -25,6 +25,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const requestAuthEmail = async (
     endpoint: '/auth/forgot-password' | '/auth/magic-link',
@@ -131,7 +132,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col relative bg-black overflow-hidden font-sans text-white">
+    <div className="min-h-dvh w-full flex flex-col relative bg-black overflow-x-hidden font-sans text-white">
       <nav className="fixed top-0 left-0 right-0 z-50 bg-black/90 backdrop-blur-lg border-b border-zinc-800/50 shadow-lg">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-3 md:py-4">
           <div className="flex items-center justify-between gap-6">
@@ -160,7 +161,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
       </nav>
 
       {/* Área central: sem rolagem, tudo visível */}
-      <div className="flex-1 flex flex-col items-center justify-center min-h-0 pt-16 pb-20 overflow-hidden">
+      <div className="flex-1 flex flex-col items-center justify-center min-h-0 pt-20 pb-24 overflow-y-auto">
       <div className="absolute inset-0 z-0 pointer-events-none">
           <img 
             src="https://images.unsplash.com/photo-1504450758481-7338eba7524a?q=80&w=2069&auto=format&fit=crop" 
@@ -197,29 +198,43 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
         {authMode === 'login' ? (
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-1.5">
-              <label className="text-[10px] font-light text-zinc-300 uppercase tracking-wider pl-1">E-mail ou Nome</label>
+              <label htmlFor="login-email" className="text-[10px] font-light text-zinc-300 uppercase tracking-wider pl-1">E-mail ou Nome</label>
               <input
+                id="login-email"
                 type="text"
                 required
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="login-email"
-                className="w-full px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-[#00f0ff] focus:bg-black/60 transition-all placeholder-zinc-400 font-light text-sm backdrop-blur-sm"
+                className="w-full px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-[#00f0ff] focus:bg-black/60 focus-visible:ring-2 focus-visible:ring-[#00f0ff]/70 transition-all placeholder-zinc-400 font-light text-sm backdrop-blur-sm"
                 placeholder="seu@email.com ou seu nome"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-light text-zinc-300 uppercase tracking-wider pl-1">Senha</label>
+              <label htmlFor="login-password" className="text-[10px] font-light text-zinc-300 uppercase tracking-wider pl-1">Senha</label>
+              <div className="relative">
               <input
-                type="password"
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 data-testid="login-password"
-                className="w-full px-4 py-3.5 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-[#00f0ff] focus:bg-black/60 transition-all placeholder-zinc-400 font-light text-sm backdrop-blur-sm"
+                className="w-full px-4 py-3.5 pr-12 bg-black/40 border border-white/10 rounded-xl text-white focus:outline-none focus:border-[#00f0ff] focus:bg-black/60 focus-visible:ring-2 focus-visible:ring-[#00f0ff]/70 transition-all placeholder-zinc-400 font-light text-sm backdrop-blur-sm"
                 placeholder="••••••"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00f0ff]"
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5 pt-1">
@@ -248,12 +263,12 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
             </div>
 
             {error && (
-              <div className="text-red-400 text-xs bg-red-950/60 p-3 rounded-xl border border-red-900/50 flex items-center gap-2 justify-center font-light backdrop-blur-sm">
+              <div role="alert" className="text-red-400 text-xs bg-red-950/60 p-3 rounded-xl border border-red-900/50 flex items-center gap-2 justify-center font-light backdrop-blur-sm">
                 <ShieldCheck size={14} /> {error}
               </div>
             )}
             {successMsg && (
-              <div className="text-[#00f0ff] text-xs bg-cyan-950/60 p-3 rounded-xl border border-cyan-900/50 text-center font-light backdrop-blur-sm text-zinc-300">
+              <div role="status" className="text-[#00f0ff] text-xs bg-cyan-950/60 p-3 rounded-xl border border-cyan-900/50 text-center font-light backdrop-blur-sm text-zinc-300">
                 {successMsg}
               </div>
             )}
