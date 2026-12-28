@@ -219,8 +219,30 @@ export function motivoLabel(motivo: string): string {
     case 'placar_nao_confirmado':
       return 'Confirme o placar. Gol automático não entra.';
     default:
-      return motivo;
+      return 'Há um impedimento nesta revisão. Confira os itens pendentes.';
   }
+}
+
+export function rotuloStatusLance(status: LanceStatus): string {
+  switch (status) {
+    case 'aceito':
+      return 'Aceito';
+    case 'rejeitado':
+      return 'Rejeitado';
+    default:
+      return 'Pendente';
+  }
+}
+
+export function rotuloRastreio(trackId: number | null | undefined, rotulo?: string | null): string {
+  if (rotulo && rotulo.trim()) {
+    const limpo = rotulo.trim();
+    const match = limpo.match(/^track[-_ ]?(\d+)$/i);
+    if (match) return `Rastreio ${match[1]}`;
+    return limpo;
+  }
+  if (trackId == null) return 'Rastreio não identificado';
+  return `Rastreio ${trackId}`;
 }
 
 export function formatarMedida(valor: number | null | undefined): string {
@@ -406,6 +428,28 @@ export function jogosRevisaoSinteticos(): JogoRevisaoWhatsApp[] {
         },
         post_match_event_log: [{ action: 'goal' }],
         collection_phase: 'coleta_feita',
+      },
+    },
+    {
+      id: 'sintetico-sem-lances',
+      titulo: 'Jogo sintético C — sem lances',
+      origem: 'whatsapp',
+      sintetico: true,
+      video_id: 'fixture-sintetico-vazio',
+      equipe_nossa: 'azul',
+      cores: ['azul', 'branco'],
+      possessionSecondsWith: null,
+      possessionSecondsWithout: null,
+      placarNosso: null,
+      placarAdversario: null,
+      tracks: [],
+      times: [],
+      lances: [],
+      jogoAtual: {
+        id: 'jogo-sintetico-sem-lances',
+        lineup: { clockSnapshot: CLOCK_SINTETICO },
+        post_match_event_log: [],
+        collection_phase: null,
       },
     },
   ];
