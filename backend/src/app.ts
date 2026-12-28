@@ -35,6 +35,7 @@ import leadsRoutes from './routes/leads.routes';
 import trialRoutes from './routes/trial.routes';
 import meRoutes from './routes/me.routes';
 import telegramRoutes from './routes/telegram.routes';
+import whatsappRoutes from './routes/whatsapp.routes';
 import assistantRoutes from './routes/assistant.routes';
 import webAssistantRoutes from './routes/webAssistant.routes';
 import { billingRouter, stripeWebhookRouter } from './routes/stripe.routes';
@@ -56,7 +57,13 @@ app.use(cors({
 app.use('/api/stripe', stripeWebhookRouter);
 
 // Parser de JSON (aumentado para suportar foto base64 no cadastro/edição de atleta)
-app.use(express.json({ limit: '10mb' }));
+// rawBody fica no request para o HMAC do webhook WhatsApp (X-Hub-Signature-256).
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, _res, buf) => {
+    (req as typeof req & { rawBody?: Buffer }).rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Health check público (liveness). /health permanece para o processo local.
@@ -69,6 +76,7 @@ app.use('/api/leads', leadsRoutes);
 // Cron do ciclo de vida do teste — protegido por Bearer CRON_SECRET no próprio router.
 app.use('/api/cron', trialRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/assistant', assistantRoutes);
 
 // Pagamento (Stripe): só staff autenticado e SEM requireActiveSubscription —
