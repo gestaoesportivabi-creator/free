@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:scout21:assistente-saida:v1",
+  "title": "Saída consultável do Assistente WhatsApp Scout",
+  "description": "Arquivo que uma corrida deixa no workspace para ser lido depois. Não é o contrato scout21.detector.v1 do PR #39: aquele JSON só aparece quando o detector de fato entrega tracks. Célula vazia, null ou campo ausente significa não medido. Zero significa medido e igual a zero. Rastreio por cor de camisa não é jogador.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versao",
+    "fonte",
+    "morada",
+    "jogo",
+    "execucao",
+    "corte",
+    "medido",
+    "estimativa",
+    "nao_medido",
+    "colunas_jogador",
+    "jogadores"
+  ],
+  "properties": {
+    "versao": {
+      "const": "scout21.assistente.saida.v1"
+    },
+    "fonte": {
+      "type": "string",
+      "minLength": 1,
+      "description": "De onde vieram os números. Uma corrida nova não reescreve o relato de outra."
+    },
+    "morada": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exemplo_versionado", "corridas"],
+      "properties": {
+        "exemplo_versionado": {
+          "type": "string",
+          "minLength": 1
+        },
+        "corridas": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Caminho das corridas deste workspace. <id> é o identificador da corrida."
+        }
+      }
+    },
+    "jogo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rotulo", "baixado"],
+      "properties": {
+        "rotulo": { "type": "string", "minLength": 1 },
+        "baixado": { "type": "boolean" }
+      }
+    },
+    "execucao": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hardware", "gpu", "kaggle_usado"],
+      "properties": {
+        "hardware": { "enum": ["cpu", "kaggle"] },
+        "gpu": { "type": "boolean" },
+        "kaggle_usado": { "type": "boolean" }
+      }
+    },
+    "corte": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metodo_usado",
+        "trechos",
+        "duracao_trecho_s",
+        "pode_cair_no_meio_da_fala",
+        "metodo_proposto",
+        "jogo_reprocessado"
+      ],
+      "properties": {
+        "metodo_usado": { "enum": ["relogio_fixo", "fronteira_de_fala"] },
+        "trechos": { "type": "integer", "minimum": 1 },
+        "duracao_trecho_s": { "type": "integer", "minimum": 1 },
+        "pode_cair_no_meio_da_fala": { "type": "boolean" },
+        "metodo_proposto": { "const": "fronteira_de_fala" },
+        "jogo_reprocessado": { "type": "boolean" }
+      }
+    },
+    "medido": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deteccoes",
+        "deteccoes_texto",
+        "bola_nos_quadros",
+        "rastreios",
+        "rastreios_por_cor"
+      ],
+      "properties": {
+        "deteccoes": { "type": "integer", "minimum": 0 },
+        "deteccoes_texto": {
+          "type": "string",
+          "description": "Como o número foi falado. 44000 no inteiro é o mesmo 44 mil, não uma recontagem."
+        },
+        "bola_nos_quadros": { "type": "string", "minLength": 1 },
+        "rastreios": { "type": "integer", "minimum": 0 },
+        "rastreios_por_cor": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "estimativa": {
+      "type": "object",
+      "description": "Só entra campo que a corrida estimou. Objeto vazio significa que não houve estimativa."
+    },
+    "nao_medido": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "colunas_jogador": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "enum": [
+          "jogador",
+          "numero",
+          "time",
+          "posse_s",
+          "passes",
+          "trocas",
+          "desarmes",
+          "disputas",
+          "confianca"
+        ]
+      }
+    },
+    "jogadores": {
+      "type": "array",
+      "description": "Uma linha por atleta identificado. Lista vazia significa que a corrida não reuniu rastreio em jogador.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "jogador": { "type": ["string", "null"] },
+          "numero": { "type": ["integer", "null"] },
+          "time": { "type": ["string", "null"] },
+          "posse_s": { "type": ["number", "null"], "minimum": 0 },
+          "passes": { "type": ["integer", "null"], "minimum": 0 },
+          "trocas": { "type": ["integer", "null"], "minimum": 0 },
+          "desarmes": { "type": ["integer", "null"], "minimum": 0 },
+          "disputas": { "type": ["integer", "null"], "minimum": 0 },
+          "confianca": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "contrato_detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["versao", "pr", "arquivo_entregue"],
+      "properties": {
+        "versao": { "const": "scout21.detector.v1" },
+        "pr": { "const": 39 },
+        "arquivo_entregue": {
+          "type": "boolean",
+          "description": "True só quando a corrida gravou o JSON do PR #39 ao lado deste arquivo."
+        }
+      }
+    }
+  }
+}
