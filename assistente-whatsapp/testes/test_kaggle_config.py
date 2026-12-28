@@ -11,8 +11,11 @@ from kaggle_config import EXEMPLO, ler_env_exemplo, ler_ponto_kaggle
 class KaggleConfigTeste(unittest.TestCase):
     def test_exemplo_nao_tem_segredo(self):
         valores = ler_env_exemplo(EXEMPLO)
-        self.assertEqual(set(valores), {"KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_KERNEL_SLUG"})
+        for chave in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_KERNEL_SLUG"):
+            self.assertIn(chave, valores)
+            self.assertEqual(valores[chave], "")
         self.assertTrue(all(valor == "" for valor in valores.values()))
+        self.assertNotIn("99148", "".join(valores.values()))
 
     def test_vazio_fica_na_cpu_deste_workspace(self):
         ponto = ler_ponto_kaggle({})

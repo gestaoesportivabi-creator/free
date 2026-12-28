@@ -1,15 +1,16 @@
 # Assistente WhatsApp Scout
 
-**Status:** começo do produto, neste repositório. Não faz merge, não faz deploy, não cria schema de banco em produção, não gasta dinheiro e não pede nem grava token do Kaggle.
+**Status:** MVP técnico neste repositório. Integra o contrato do detector com a estrutura do assistente. Não faz merge, não faz deploy, não cria schema de banco em produção, não gasta dinheiro e não pede nem grava token do Kaggle.
 
 O técnico manda o jogo pelo WhatsApp e recebe uma leitura de scout que dá para usar: tabela por jogador, totais, o que é estimativa e o que não foi medido. O mesmo número, depois de revisão, pode entrar no app Scout 21. A análise de vídeo e de áudio roda neste workspace.
 
 O nome de oferta continua **Scout 21 Vídeo**, o do plano de produto. Este documento é o contexto do módulo que começa a construir isso.
 
-Os planos já escritos não são reescritos e não são mergeados:
+Os planos já escritos não são reescritos e não são mergeados neste passo. Este documento descreve a integração num branch novo, a partir da main:
 
-- PR [#38](https://github.com/gestaoesportivabi-creator/free/pull/38), branch `cursor/plano-whatsapp-video-0f0b`: `docs/plano-whatsapp-analise-video.md` e `docs/plano-produto-scout21-whatsapp.md`.
-- PR [#39](https://github.com/gestaoesportivabi-creator/free/pull/39), branch `cursor/detector-scout-contrato-e017`: contrato `scout21.detector.v1`.
+- PR [#38](https://github.com/gestaoesportivabi-creator/free/pull/38), branch `cursor/plano-whatsapp-video-0f0b`: defaults adotados (7 dias, 3 clipes de 60 s, teto US$ 2, oferta no dia 8).
+- PR [#39](https://github.com/gestaoesportivabi-creator/free/pull/39), branch `cursor/detector-scout-contrato-e017`: contrato `scout21.detector.v1` e conversor, copiados para este branch.
+- PR [#41](https://github.com/gestaoesportivabi-creator/free/pull/41), branch `cursor/assistente-whatsapp-scout-1567`: estrutura `assistente-whatsapp/`, também copiada e ligada ao contrato.
 
 ---
 
@@ -64,9 +65,9 @@ O worker pago (Modal, RunPod) que o plano recomenda não está contratado. Este 
 
 ## O que entra do contrato do PR #39
 
-O PR #39 descreve o JSON que o detector entrega e a conversão desse JSON na tabela de scout. Este começo não copia esse PR e não o mergeia.
+O PR #39 descreve o JSON que o detector entrega e a conversão desse JSON na tabela de scout. Este branch copia esses arquivos a partir da main. Não mergeia o #39 e não reescreve o histórico dele.
 
-Contrato: `backend/contracts/detector-entrega.v1.schema.json`, versão `scout21.detector.v1`, na branch `cursor/detector-scout-contrato-e017`.
+Contrato neste branch: `backend/contracts/detector-entrega.v1.schema.json`, versão `scout21.detector.v1`. Conversor: `backend/scripts/detectorScout/converter.ts`.
 
 O que a folha daqui obedece desde já:
 
@@ -77,7 +78,11 @@ O que a folha daqui obedece desde já:
 - Célula vazia no CSV (separador `;`, vírgula decimal) significa não medido.
 - `app.estatisticas` fica vazio enquanto o detector não separar passe certo/errado nem o subtipo de desarme que a tabela do app já tem.
 
-A corrida do dia 5 não entregou esse JSON. O campo `contrato_detector.arquivo_entregue` no exemplo está `false`. Quando uma corrida entregar, o arquivo mora ao lado da saída, em `resultados/<id>/detector-entrega.v1.json`, e o conversor do PR #39 é quem gera a anotação. Sem esse arquivo, a tabela por jogador fica vazia de propósito.
+A corrida do dia 5 não entregou esse JSON. O campo `contrato_detector.arquivo_entregue` no exemplo está `false`. Quando uma corrida entregar, o arquivo mora ao lado da saída, em `resultados/<id>/detector-entrega.v1.json`. O comando `python3 integrar.py` chama o conversor e grava `integracao.v1.json`. Sem esse arquivo, a tabela por jogador fica vazia de propósito.
+
+A fixture `assistente-whatsapp/exemplos/detector-entrega.fixture.v1.json` é sintética. Serve para o contrato, não é o Joinville x Jaraguá.
+
+Na folha do MVP, passe fica de fora mesmo se o detector mandou contagem. Rastreio não vira atleta: `jogadores` continua lista vazia até a identidade ser reunida. Posse, quando completa, entra como estimativa.
 
 ---
 
@@ -139,7 +144,7 @@ Os testes em `assistente-whatsapp/testes/test_corte.py` usam falas sintéticas. 
 
 ### 3. Integração com o app
 
-O módulo não escreve em Supabase, Prisma nem `jogos`. A ponte, quando a corrida tiver o JSON do detector, é o conversor do PR #39. Publicar no scout continua sendo o caminho do plano técnico: revisão humana, posse no `lineup`, eventos aceitos no `post_match_event_log`, sem `clockSnapshot` e sem cobrir coleta já feita.
+O módulo não escreve em Supabase, Prisma nem `jogos`. A ponte, quando a corrida tiver o JSON do detector, é o conversor copiado do PR #39, chamado por `assistente-whatsapp/integrar.py`. Publicar no scout continua sendo o caminho do plano técnico: revisão humana, posse no `lineup` (`possessionSecondsWith` / `possessionSecondsWithout`, `possessionSource: "video"`), sem recriar coluna da migration 015, sem `clockSnapshot` e sem cobrir coleta já feita. `revisao.py` só devolve a proposta; `gravar_banco` permanece falso.
 
 A tabela por jogador deste módulo usa as mesmas colunas que o técnico precisa ver e que o contrato já nomeia: jogador, número, time, posse, passes, trocas, desarmes, disputas, confiança. Na corrida do dia 5 todas ficam vazias, porque o detector não entregou track com esses campos e nenhum atleta foi identificado.
 
@@ -150,10 +155,18 @@ A análise não roda na máquina do Grok, nem na Vercel, nem fica só numa aba d
 ```bash
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --chave bola
+python3 integrar.py exemplos/detector-entrega.fixture.v1.json --out /tmp/scout-integracao
 python3 -m unittest discover -s testes -v
 ```
 
-O que roda hoje é a consulta da saída e a proposta de corte. O detector (RT-DETRv2 + ByteTrack) entra nesta mesma pasta quando for a hora. Até o Kaggle estar configurado, a corrida é na CPU daqui, como a do dia 5.
+No backend, o conversor do detector:
+
+```bash
+cd backend
+node --import tsx --test scripts/detectorScout/converter.test.ts
+```
+
+O que roda hoje é a consulta da saída, a proposta de corte, a cota da experiência e a integração do JSON do detector. O detector (RT-DETRv2 + ByteTrack) entra nesta mesma pasta quando for a hora. Até o Kaggle estar configurado, a corrida é na CPU daqui, como a do dia 5.
 
 ---
 
@@ -169,6 +182,8 @@ A saída agora tem morada.
 | Exemplo versionado, a corrida do dia 5 | `assistente-whatsapp/exemplos/joinville-jaragua.saida.v1.json` |
 | Corrida nova, neste workspace | `assistente-whatsapp/resultados/<id>/saida.v1.json` (fora do git) |
 | Entrega do detector, quando existir | `assistente-whatsapp/resultados/<id>/detector-entrega.v1.json` |
+| Integração (folha, revisão, proposta) | `assistente-whatsapp/resultados/<id>/integracao.v1.json` |
+| Fixture sintética do contrato | `assistente-whatsapp/exemplos/detector-entrega.fixture.v1.json` |
 
 `resultados/` não entra no git porque vídeo e saída grande ficam no workspace. O exemplo entra no git porque foi a corrida cuja saída se perdeu. A consulta lê os dois caminhos com o mesmo script. Se a soma das cores não fechar com os rastreios, o arquivo é recusado: não dá para consultar um número que não fecha.
 
@@ -194,6 +209,20 @@ Copia-se o exemplo para `.env` (já ignorado, junto com `kaggle.json`). As três
 
 ---
 
-## Fora deste começo
+## Defaults adotados do PR #38
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida e reprocessamento do Joinville x Jaraguá.
+Estes números estão em `assistente-whatsapp/defaults.py` e são testados. Não alteram `TRIAL_DURATION_DAYS`.
+
+- Experiência grátis de 7 dias no WhatsApp, contada do opt-in (`wa-experiencia-7d-1`).
+- 3 clipes de até 60 segundos. Jogo de 40 min fica de fora desses 7 dias.
+- Teto de GPU de US$ 2 por telefone.
+- No dia 8, ou ao estourar a cota: oferta R$ 49/jogo ou R$ 149/mês. O bot não cobra.
+- A conta do app continua 30 dias.
+- Número humano (48) 99148-6176 permanece humano. Cloud API em número novo.
+- Passe fora do MVP.
+
+A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` neste PR: o SQL do plano continua ilustrativo, para o Bruno rodar depois.
+
+## Fora deste MVP
+
+Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
