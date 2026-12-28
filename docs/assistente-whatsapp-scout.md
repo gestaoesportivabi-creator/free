@@ -59,7 +59,7 @@ Regras que o plano já fechou e este módulo mantém:
 - Enquanto o lance está pendente ou rejeitado, `jogos` não muda. Se o jogo já tem coleta humana, a análise fica ao lado. Não sobrescreve.
 - O PDF do WhatsApp é outro arquivo, gerado no worker, com o visual do produto (fundo `#09090b`, destaque `#00f0ff`). O `exportScoutPdf.ts` continua sendo o relatório do que o humano coletou.
 
-O worker pago (Modal, RunPod) que o plano recomenda não está contratado. Este começo não abre conta e não gasta. A GPU prevista daqui para a frente é o Kaggle, na seção própria.
+O worker pago (Modal, RunPod) que o plano recomenda não está contratado. Este começo não abre conta e não gasta. A GPU prevista daqui para a frente é o Kaggle, na seção própria. O adaptador em `assistente-whatsapp/gpu/` já descreve o cliente Modal L4, a fila, o callback, o teto de US$ 2 e o fallback; a rede permanece recusada.
 
 ---
 
@@ -207,6 +207,12 @@ Ponto de configuração, sem segredo e sem login: `assistente-whatsapp/.env.exam
 
 Copia-se o exemplo para `.env` (já ignorado, junto com `kaggle.json`). As três variáveis vazias são o estado de hoje. O código não chama a API, não grava `kaggle.json` e não devolve a chave nem quando ela está preenchida. Com ou sem as variáveis, o acelerador efetivo deste começo é a CPU deste workspace. Login fica para quando o Bruno entregar o acesso.
 
+## Adaptador de GPU (Modal L4), desligado
+
+O cliente em `assistente-whatsapp/gpu/modal_l4.py` monta o pedido L4 e só fala com um transporte injetado. O transporte padrão recusa a rede. Sem `VIDEO_WORKER_URL`, o worker está desligado. Fila em memória: um job por telefone, no máximo dois em paralelo, duplicata por id ou hash não dispara de novo. O callback exige `X-Video-Worker-Secret` e é idempotente. O teto de US$ 2 por telefone reserva o estimado antes do disparo. Se o worker não responde, o fallback marca CPU, não inventa detecção, não consome clipe e não soma gasto. Testes em `testes/test_gpu.py` usam só mock. `python3 gpu_job.py` é dry-run.
+
+Variáveis novas, vazias no `.env.example`: `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`, `VIDEO_WORKER_URL`, `VIDEO_WORKER_SECRET`.
+
 ---
 
 ## Defaults adotados do PR #38
@@ -225,4 +231,4 @@ A cota em `cota.py` é só em memória. Não há tabela `whatsapp_vinculos` nest
 
 ## Fora deste MVP
 
-Webhook da Meta, worker de detecção, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, GPU paga e login no Kaggle.
+Webhook da Meta, worker de detecção de verdade, PDF, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, chamada real à GPU paga e login no Kaggle.

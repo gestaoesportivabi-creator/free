@@ -10,6 +10,7 @@ python3 consultar.py exemplos/joinville-jaragua.saida.v1.json
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --chave rastreios
 python3 consultar.py exemplos/joinville-jaragua.saida.v1.json --formato csv
 python3 integrar.py exemplos/detector-entrega.fixture.v1.json --out /tmp/scout-integracao
+python3 gpu_job.py
 python3 -m unittest discover -s testes -v
 ```
 
@@ -18,6 +19,8 @@ O exemplo versionado é a corrida do dia 5 (Joinville x Jaraguá), só com os n�
 Defaults da experiência (plano do PR #38): 7 dias a partir do opt-in, 3 clipes de 60 s, teto de US$ 2 de GPU por telefone, oferta no dia 8 (R$ 49/jogo ou R$ 149/mês). O bot não cobra. A conta do app continua 30 dias. O (48) 99148-6176 permanece humano. Cloud API em número novo.
 
 Kaggle é o acesso de GPU que o Bruno preenche depois. O ponto de configuração é `.env.example`, sem segredo. Login não está implementado. Sem as três variáveis, a corrida fica na CPU daqui.
+
+O adaptador de GPU (`gpu/`) é a porta da Modal L4: fila em memória, callback com segredo, teto de US$ 2 por telefone e fallback para CPU se o worker não responder. A rede fica recusada. Os testes usam mock. `gpu_job.py` é dry-run, sem Modal e sem Kaggle.
 
 O corte de vídeo e áudio proposto está em `corte.py`. O jogo do dia 5 não é reprocessado.
 
