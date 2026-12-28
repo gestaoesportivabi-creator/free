@@ -87,7 +87,9 @@ import { track, trackPageView } from './utils/analytics';
 import { clearLegacyWellnessLocalStorage } from './utils/wellnessStaffData';
 import { userFacingError } from './utils/userFacingError';
 import { AssistantChatPage } from './components/assistant/AssistantChatPage';
+import { WhatsAppReviewPage } from './components/whatsapp/WhatsAppReviewPage';
 import { UsageGuidePage } from './components/guide/UsageGuidePage';
+import { REVISAO_WHATSAPP_PATH } from './utils/whatsappReview';
 
 const SLIDES = [
     {
@@ -208,7 +210,13 @@ function isGuidePath(path?: string): boolean {
   return p === GUIDE_PATH;
 }
 
-function buildAppPath(activeTab: string, assistantOpen: boolean, guideSearch: string): string {
+function buildAppPath(
+  activeTab: string,
+  assistantOpen: boolean,
+  guideSearch: string,
+  whatsappReviewOpen = false,
+): string {
+  if (whatsappReviewOpen) return REVISAO_WHATSAPP_PATH;
   if (assistantOpen) return '/dashboard/assistente';
   if (activeTab === 'guide') {
     const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -240,6 +248,11 @@ function isAssistantPath(path?: string): boolean {
   return p === '/dashboard/assistente';
 }
 
+function isWhatsAppReviewPath(path?: string): boolean {
+  const p = path ?? normalizePathname();
+  return p === REVISAO_WHATSAPP_PATH;
+}
+
 function matchAuthEmailPath(p: string): { kind: AuthEmailActionKind; token: string } | null {
   const m = p.match(/^\/login\/(reset-password|magic-link|verify-email)$/);
   if (!m || typeof window === 'undefined') return null;
@@ -255,6 +268,7 @@ function isLoginRelatedPath(p: string): boolean {
     p === '/dashboard' ||
     p === GUIDE_PATH ||
     p === '/dashboard/assistente' ||
+    p === REVISAO_WHATSAPP_PATH ||
     matchAuthEmailPath(p) != null
   );
 }
@@ -350,6 +364,7 @@ export default function App() {
     return isGuidePath() ? window.location.search : '';
   });
   const [assistantOpen, setAssistantOpen] = useState(() => isAssistantPath());
+  const [whatsappReviewOpen, setWhatsappReviewOpen] = useState(() => isWhatsAppReviewPath());
   const [scoutWindowOpen, setScoutWindowOpen] = useState(false); // true quando a janela Scout da Partida está aberta (para esconder a sidebar)
   const [sidebarOpen, setSidebarOpen] = useState(false); // drawer da sidebar em mobile
   const [sidebarRetracted, setSidebarRetracted] = useState(false); // desktop: true = recolhida, false = expandida (padrão expandida)
@@ -1096,6 +1111,7 @@ export default function App() {
 
   const handleTabChange = (tab: string) => {
       setAssistantOpen(false);
+      setWhatsappReviewOpen(false);
       if (tab === 'guide') {
         setGuideSearch(isGuidePath() ? window.location.search : '');
       }
@@ -1108,6 +1124,7 @@ export default function App() {
   };
 
   const openAssistant = () => {
+    setWhatsappReviewOpen(false);
     setAssistantOpen(true);
     window.history.pushState({}, '', '/dashboard/assistente');
     trackPageView('/dashboard/assistente');
@@ -1115,7 +1132,21 @@ export default function App() {
 
   const closeAssistant = () => {
     setAssistantOpen(false);
-    const nextUrl = buildAppPath(activeTab, false, guideSearch);
+    const nextUrl = buildAppPath(activeTab, false, guideSearch, false);
+    window.history.pushState({}, '', nextUrl);
+    trackPageView(nextUrl);
+  };
+
+  const openWhatsAppReview = () => {
+    setAssistantOpen(false);
+    setWhatsappReviewOpen(true);
+    window.history.pushState({}, '', REVISAO_WHATSAPP_PATH);
+    trackPageView(REVISAO_WHATSAPP_PATH);
+  };
+
+  const closeWhatsAppReview = () => {
+    setWhatsappReviewOpen(false);
+    const nextUrl = buildAppPath(activeTab, false, guideSearch, false);
     window.history.pushState({}, '', nextUrl);
     trackPageView(nextUrl);
   };
@@ -1594,6 +1625,9 @@ export default function App() {
       else if (p === '/dashboard/assistente') {
         setCurrentRoute('login');
         setAssistantOpen(true);
+      } else if (p === REVISAO_WHATSAPP_PATH) {
+        setCurrentRoute('login');
+        setWhatsappReviewOpen(true);
       } else if (p === GUIDE_PATH) {
         setCurrentRoute('login');
       } else if (p === '/dashboard') setCurrentRoute('login');
@@ -1748,6 +1782,7 @@ export default function App() {
           }
           setCurrentRoute(p === WELCOME_PATH && !isAthleteRestore ? 'welcome' : 'app');
           if (p === '/dashboard/assistente') setAssistantOpen(true);
+          if (p === REVISAO_WHATSAPP_PATH) setWhatsappReviewOpen(true);
           setIsInitializing(false);
           restored = true;
         } else if (
@@ -1842,11 +1877,11 @@ export default function App() {
       });
       trackPageView('/');
     } else if (currentRoute === 'app') {
-      const appUrl = buildAppPath(activeTab, assistantOpen, guideSearch);
+      const appUrl = buildAppPath(activeTab, assistantOpen, guideSearch, whatsappReviewOpen);
       window.history.pushState({}, '', appUrl);
       trackPageView(appUrl);
     }
-  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, guideSearch]);
+  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, whatsappReviewOpen, guideSearch]);
 
   // Voltar/avançar no browser: sincronizar blog com a URL
   useEffect(() => {
@@ -1860,7 +1895,15 @@ export default function App() {
         return;
       }
       if (path === '/dashboard/assistente') {
+        setWhatsappReviewOpen(false);
         setAssistantOpen(true);
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === REVISAO_WHATSAPP_PATH) {
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(true);
         setCurrentRoute(currentUser ? 'app' : 'login');
         setBlogSlug(null);
         return;
@@ -1874,6 +1917,7 @@ export default function App() {
       }
       if (isSignupPath(path) || path === '/registro' || path === '/register') {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setCurrentRoute('signup');
         setBlogSlug(null);
         return;
@@ -1890,6 +1934,7 @@ export default function App() {
       }
       if (path === GUIDE_PATH) {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setGuideSearch(window.location.search);
         setActiveTab('guide');
         setCurrentRoute(currentUser ? 'app' : 'login');
@@ -1898,6 +1943,7 @@ export default function App() {
       }
       if (path === '/login' || path === '/dashboard' || matchAuthEmailPath(path)) {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setCurrentRoute('login');
         setBlogSlug(null);
       } else if (path === '/' || path === '') {
@@ -1927,6 +1973,10 @@ export default function App() {
     }
   }, [currentRoute, currentUser]);
 
+  useEffect(() => {
+    if (isAthleteUser && whatsappReviewOpen) setWhatsappReviewOpen(false);
+  }, [isAthleteUser, whatsappReviewOpen]);
+
   // Handle login with route change
   const handleLoginWithRoute = (user: User) => {
     handleLogin(user);
@@ -1936,6 +1986,7 @@ export default function App() {
     }
     setCurrentRoute('app');
     if (isAssistantPath()) setAssistantOpen(true);
+    if (isWhatsAppReviewPath()) setWhatsappReviewOpen(true);
   };
 
   // Mostrar loading enquanto inicializa (ANTES das verificações de rota para evitar flash da landing page)
@@ -1974,6 +2025,7 @@ export default function App() {
     void loadMatchesRef.current();
     void loadChampionshipMatchesRef.current();
     setAssistantOpen(false);
+    setWhatsappReviewOpen(false);
     setLeftRealtime(next.leftRealtime);
     setCurrentRoute('app');
     setActiveTab(next.activeTab);
@@ -2613,6 +2665,11 @@ export default function App() {
     return <AssistantChatPage onBack={closeAssistant} />;
   }
 
+  // Revisão do scout vindo do WhatsApp — tela cheia, só staff
+  if (currentRoute === 'app' && currentUser && whatsappReviewOpen && !isAthleteUser) {
+    return <WhatsAppReviewPage onBack={closeWhatsAppReview} />;
+  }
+
   // Rota 'app' - renderizar com Sidebar (escondida quando a janela Scout da Partida está aberta)
   return (
     <div className="platform-font flex min-h-screen bg-black text-zinc-100 min-w-0">
@@ -2638,6 +2695,8 @@ export default function App() {
           setActiveTab={handleTabChange} 
           onOpenAssistant={openAssistant}
           assistantActive={assistantOpen}
+          onOpenWhatsAppReview={isAthleteUser ? undefined : openWhatsAppReview}
+          whatsappReviewActive={whatsappReviewOpen}
           onLogout={() => {
               clearAllUserData(true);
             setCurrentUser(null);

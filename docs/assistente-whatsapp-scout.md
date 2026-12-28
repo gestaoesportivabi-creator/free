@@ -148,6 +148,8 @@ Os testes em `assistente-whatsapp/testes/test_corte.py` usam falas sintéticas. 
 
 O módulo não escreve em Supabase, Prisma nem `jogos`. A ponte, quando a corrida tiver o JSON do detector, é o conversor copiado do PR #39, chamado por `assistente-whatsapp/integrar.py`. Publicar no scout continua sendo o caminho do plano técnico: revisão humana, posse no `lineup` (`possessionSecondsWith` / `possessionSecondsWithout`, `possessionSource: "video"`), sem recriar coluna da migration 015, sem `clockSnapshot` e sem cobrir coleta já feita. `revisao.py` só devolve a proposta; `gravar_banco` permanece falso.
 
+A tela de revisão no app fica em `/dashboard/revisao-whatsapp` (menu **Revisão WhatsApp**, só staff). O técnico vê os lances, edita posse, placar e atleta, confirma a cor do time e só então a proposta é montada. A fixture da tela é sintética. Confirmar não grava banco e não publica dado real.
+
 A tabela por jogador deste módulo usa as mesmas colunas que o técnico precisa ver e que o contrato já nomeia: jogador, número, time, posse, passes, trocas, desarmes, disputas, confiança. Na corrida do dia 5 todas ficam vazias, porque o detector não entregou track com esses campos e nenhum atleta foi identificado.
 
 ### 4. Rodar neste workspace
@@ -253,4 +255,4 @@ A cota em `cota.py` e no backend é só em memória. Não há tabela `whatsapp_v
 
 ## Fora deste MVP
 
-Worker de detecção de verdade, tela de revisão, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, chamada real à GPU paga, login no Kaggle e chamada real à Cloud API. O gerador de PDF local lê o JSON já gravado; não dispara worker nem gasto.
+Worker de detecção de verdade, persistência da revisão no banco, migration aplicada, `TRIAL_DURATION_DAYS`, anúncio, cobrança, download de outra partida, reprocessamento do Joinville x Jaraguá, chamada real à GPU paga, login no Kaggle e chamada real à Cloud API. O gerador de PDF local lê o JSON já gravado; não dispara worker nem gasto. A tela de revisão existe e confirmar não grava banco.
