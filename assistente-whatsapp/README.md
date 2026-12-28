@@ -24,6 +24,8 @@ Defaults da experiência (plano do PR #38): 7 dias a partir do opt-in, 3 clipes 
 
 O webhook da Meta está no backend (`GET/POST /api/whatsapp/webhook`), com desafio `hub.challenge` e `X-Hub-Signature-256`. Os testes usam mock: não chamam a Graph API e não enviam mensagem. Secrets só em `.env.example`.
 
+Cobrança em rascunho: `cobranca.py`, contrato `formato/cobranca.v1.schema.json`, SQL ilustrativo em `sql/whatsapp-video-cobranca.ilustrativo.sql` (não executar). Tela de upgrade: `/scout-21-video`. Checkout, Pix e Stripe live ficam desligados.
+
 Kaggle é o acesso de GPU que o Bruno preenche depois. O ponto de configuração é `.env.example`, sem segredo. Login não está implementado. Sem as três variáveis, a corrida fica na CPU daqui.
 
 O adaptador de GPU (`gpu/`) é a porta da Modal L4: fila em memória, callback com segredo, teto de US$ 2 por telefone e fallback para CPU se o worker não responder. A rede fica recusada. Os testes usam mock. `gpu_job.py` é dry-run, sem Modal e sem Kaggle.

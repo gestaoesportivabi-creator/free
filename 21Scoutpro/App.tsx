@@ -11,6 +11,11 @@ const LandingPage = React.lazy(() =>
 const JacksonPollock7Page = React.lazy(() =>
   import('./components/calculator/JacksonPollock7Page').then((m) => ({ default: m.JacksonPollock7Page }))
 );
+const ScoutVideoUpgradePage = React.lazy(() =>
+  import('./components/whatsappVideo/ScoutVideoUpgradePage').then((m) => ({
+    default: m.ScoutVideoUpgradePage,
+  }))
+);
 import { TrialBanner } from './components/TrialBanner';
 import { AppInitSkeleton } from './components/AppInitSkeleton';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
@@ -291,7 +296,20 @@ function isCalculatorPath(p: string): boolean {
   return p === '/calculadoras/jackson-pollock-7-dobras' || p === '/calculadora/jackson-pollock-7-dobras';
 }
 
-type AppRoute = 'landing' | 'login' | 'app' | 'blog' | 'signup' | 'welcome' | 'legal' | 'calculator';
+function isScoutVideoPath(p: string): boolean {
+  return p === '/scout-21-video';
+}
+
+type AppRoute =
+  | 'landing'
+  | 'login'
+  | 'app'
+  | 'blog'
+  | 'signup'
+  | 'welcome'
+  | 'legal'
+  | 'calculator'
+  | 'scoutVideo';
 
 /** 1.º render alinhado à URL — evita cair na landing ao abrir /blog (SPA + Strict Mode). */
 function getInitialRouteFromPath(): AppRoute {
@@ -300,6 +318,7 @@ function getInitialRouteFromPath(): AppRoute {
   if (matchLegalPath(p)) return 'legal';
   if (isSignupPath(p)) return 'signup';
   if (isCalculatorPath(p)) return 'calculator';
+  if (isScoutVideoPath(p)) return 'scoutVideo';
   if (p === WELCOME_PATH) return 'welcome';
   if (isLoginRelatedPath(p)) {
     return 'login';
@@ -1631,6 +1650,7 @@ export default function App() {
       } else if (p === GUIDE_PATH) {
         setCurrentRoute('login');
       } else if (p === '/dashboard') setCurrentRoute('login');
+      else if (isScoutVideoPath(p)) setCurrentRoute('scoutVideo');
       else if (p === '/' || p === '') setCurrentRoute('landing');
     };
 
@@ -1857,6 +1877,11 @@ export default function App() {
       trackPageView('/calculadoras/jackson-pollock-7-dobras');
       return;
     }
+    if (currentRoute === 'scoutVideo') {
+      window.history.pushState({}, '', '/scout-21-video');
+      trackPageView('/scout-21-video');
+      return;
+    }
     if (currentRoute === 'login') {
       window.history.pushState({}, '', '/login');
       trackPageView('/login');
@@ -1924,6 +1949,11 @@ export default function App() {
       }
       if (isCalculatorPath(path)) {
         setCurrentRoute('calculator');
+        setBlogSlug(null);
+        return;
+      }
+      if (isScoutVideoPath(path)) {
+        setCurrentRoute('scoutVideo');
         setBlogSlug(null);
         return;
       }
@@ -2131,6 +2161,14 @@ export default function App() {
     return (
       <Suspense fallback={<AppInitSkeleton message="Carregando calculadora…" />}>
         <JacksonPollock7Page />
+      </Suspense>
+    );
+  }
+
+  if (currentRoute === 'scoutVideo') {
+    return (
+      <Suspense fallback={<AppInitSkeleton message="Carregando planos…" />}>
+        <ScoutVideoUpgradePage />
       </Suspense>
     );
   }
