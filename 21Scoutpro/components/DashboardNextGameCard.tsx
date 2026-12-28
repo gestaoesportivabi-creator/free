@@ -34,12 +34,12 @@ export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
   if (!nextMatch) {
     return (
       <div className="rounded-lg border border-white/[0.08] bg-zinc-900/40 p-4 flex flex-col min-h-0">
-        <h3 className="text-[10px] uppercase tracking-[0.3em] text-zinc-500 font-semibold flex items-center gap-2 mb-3 shrink-0">
-          <Trophy className="text-zinc-500" size={14} />
+        <h3 className="text-[10px] uppercase tracking-[0.3em] text-zinc-400 font-semibold flex items-center gap-2 mb-3 shrink-0">
+          <Trophy className="text-zinc-400" size={14} />
           Próximo jogo
         </h3>
         <div className="flex items-center justify-center py-4">
-          <p className="text-zinc-500 text-sm text-center">Sem próximo jogo</p>
+          <p className="text-zinc-400 text-sm text-center">Nenhum jogo agendado no momento.</p>
         </div>
       </div>
     );

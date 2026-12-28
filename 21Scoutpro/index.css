@@ -5,6 +5,10 @@ html {
   scroll-behavior: smooth;
 }
 
+input[type="date"] {
+  color-scheme: dark;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

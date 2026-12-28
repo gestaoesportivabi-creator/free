@@ -3,6 +3,7 @@ import { Save } from 'lucide-react';
 import { meApi } from '../../services/api';
 import { WellnessScale, type WellnessValues } from './WellnessScale';
 import type { WellnessDimensionKey } from '../WellnessTab';
+import { userFacingError } from '../../utils/userFacingError';
 
 interface AthleteWellnessFormProps {
   equipeId?: string | null;
@@ -47,7 +48,7 @@ export const AthleteWellnessForm: React.FC<AthleteWellnessFormProps> = ({
       alert('Bem-estar registrado!');
       onSaved?.();
     } catch (e) {
-      alert(e instanceof Error ? e.message : 'Erro ao salvar');
+      alert(userFacingError(e, 'Não foi possível salvar o bem-estar. Tente novamente.'));
     } finally {
       setSaving(false);
     }
@@ -65,7 +66,7 @@ export const AthleteWellnessForm: React.FC<AthleteWellnessFormProps> = ({
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="mt-6 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#10b981] text-black font-bold uppercase text-xs disabled:opacity-50"
+          className="mt-6 min-h-[44px] w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-[#10b981] text-black font-bold uppercase text-xs disabled:opacity-50"
         >
           <Save size={16} />
           {saving ? 'Salvando...' : 'Salvar bem-estar'}

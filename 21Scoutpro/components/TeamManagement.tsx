@@ -8,6 +8,7 @@ import { playersApi } from '../services/api';
 import { RosterPaste } from './onboarding/RosterPaste';
 import { runRosterSave, toRosterPlayer, type RosterLine } from '../utils/rosterParser';
 import { LockedFeatureBlock } from './EmBreve';
+import { FilePickField } from './FilePickField';
 
 /** Limite inferior da data de nascimento (somente validação local no formulário). */
 const BIRTH_DATE_MIN_ISO = '1950-01-01';
@@ -800,7 +801,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                      </div>
                      
                      <div className="absolute bottom-4 left-4 right-24 min-w-0">
-                         <h3 className="text-xl font-black text-white uppercase italic tracking-tighter drop-shadow-lg truncate" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</h3>
+                         <h3 className="text-base font-black text-white uppercase italic tracking-tight drop-shadow-lg break-words leading-tight sm:text-lg" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</h3>
                          <p className={`font-bold text-xs uppercase tracking-widest ${player.position === 'Goleiro' ? 'text-amber-400' : 'text-[#10b981]'}`}>{player.position || '—'}</p>
                      </div>
                 </div>
@@ -808,15 +809,15 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                 {/* Card Details */}
                 <div className="p-5 space-y-3">
                     <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase">Idade</span>
+                        <span className="text-[10px] text-zinc-400 font-bold uppercase">Idade</span>
                         <span className="text-white font-bold text-sm">{formatPlayerAgeDisplay(player)}</span>
                     </div>
                     <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase">Pé Dominante</span>
+                        <span className="text-[10px] text-zinc-400 font-bold uppercase">Pé Dominante</span>
                         <span className="text-white font-bold text-sm">{player.dominantFoot || '—'}</span>
                     </div>
                      <div className="flex justify-between items-center border-b border-zinc-900 pb-2">
-                        <span className="text-[10px] text-zinc-500 font-bold uppercase">Último Clube</span>
+                        <span className="text-[10px] text-zinc-400 font-bold uppercase">Último Clube</span>
                         <span className="text-zinc-300 font-bold text-xs truncate max-w-[150px]">{player.lastClub}</span>
                     </div>
                     
@@ -906,11 +907,11 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                     <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                         <Shirt className="text-[#10b981]" /> Elenco
                     </h2>
-                    <p className="text-zinc-500 text-xs font-bold mt-1">Cadastro, edição e status dos atletas.</p>
+                    <p className="text-zinc-400 text-xs font-bold mt-1">Cadastro, edição e status dos atletas.</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                    <div className="relative flex-1 md:flex-initial md:min-w-[220px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
+                <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center md:w-auto">
+                    <div className="relative w-full sm:flex-1 md:flex-initial md:min-w-[220px]">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
                         <input
                             type="text"
                             value={searchQuery}
@@ -938,7 +939,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             setIsFormOpen(false);
                             setPasteError('');
                         }}
-                        className="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 font-bold uppercase text-xs rounded-xl transition-colors border border-zinc-700"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-white px-4 py-3 font-bold uppercase text-xs rounded-xl transition-colors border border-zinc-700 sm:w-auto"
                     >
                         <ClipboardPaste size={16} className="text-[#10b981]" />
                         {isPasteOpen ? 'Fechar colagem' : 'Colar lista da planilha'}
@@ -957,7 +958,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             setIsPasteOpen(false);
                             setIsFormOpen(!isFormOpen);
                         }}
-                        className="flex items-center gap-2 bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 font-bold uppercase text-xs rounded-xl transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)]"
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 font-bold uppercase text-xs rounded-xl transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)] sm:w-auto"
                     >
                         {isFormOpen ? 'Cancelar' : <><Plus size={16} /> Novo atleta</>}
                     </button>
@@ -993,7 +994,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
             {/* Registration/Edit Form */}
             {isFormOpen && (
-                <div className="bg-zinc-950 p-8 rounded-3xl border border-zinc-800 animate-slide-down">
+                <div className="bg-zinc-950 p-4 sm:p-8 rounded-3xl border border-zinc-800 animate-slide-down">
                     <div className="flex flex-col md:flex-row justify-between border-b border-zinc-900 pb-4 mb-6 gap-4">
                         <h3 className="text-white font-bold uppercase tracking-wider flex items-center gap-2">
                             {editMode ? <Edit2 size={18} className="text-orange-500" /> : <FileText size={18} className="text-[#10b981]" />} 
@@ -1002,10 +1003,10 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                         
                         {editMode && (
                             <div className="flex gap-2">
-                                <button onClick={() => setActiveTab('profile')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'profile' ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>Perfil</button>
-                                <button onClick={() => setActiveTab('status')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'status' ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>Status</button>
-                                <button onClick={() => setActiveTab('medical')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'medical' ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>Médico</button>
-                                <button onClick={() => setActiveTab('maxLoad')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'maxLoad' ? 'bg-zinc-800 text-white' : 'text-zinc-500'}`}>Carga Máxima</button>
+                                <button onClick={() => setActiveTab('profile')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'profile' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`}>Perfil</button>
+                                <button onClick={() => setActiveTab('status')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'status' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`}>Status</button>
+                                <button onClick={() => setActiveTab('medical')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'medical' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`}>Médico</button>
+                                <button onClick={() => setActiveTab('maxLoad')} className={`px-3 py-1 rounded-lg text-xs font-bold uppercase ${activeTab === 'maxLoad' ? 'bg-zinc-800 text-white' : 'text-zinc-400'}`}>Carga Máxima</button>
                             </div>
                         )}
                     </div>
@@ -1016,7 +1017,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                         {(!editMode || activeTab === 'profile') && (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 animate-fade-in">
                                 <div className="col-span-1 md:col-span-2">
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Nome Completo
                                         {profileFieldErrors.name && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1033,12 +1034,12 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Apelido</label>
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Apelido</label>
                                     <input type="text" value={nickname} onChange={e => setNickname(e.target.value)} className="w-full bg-black border border-zinc-800 rounded-xl p-3 text-white outline-none focus:border-[#10b981]" placeholder="Ex: Joãozinho" />
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Posição
                                         {profileFieldErrors.position && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1049,7 +1050,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             setPosition(v);
                                             setProfileFieldErrors((p) => ({ ...p, position: false }));
                                         }}
-                                        className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.position ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
+                                        className={`w-full min-w-0 bg-black border rounded-xl p-3 text-sm text-white outline-none focus:border-[#10b981] ${profileFieldErrors.position ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
                                     >
                                         <option value="">Selecione a posição</option>
                                         {config.positions.map((pos) => (
@@ -1061,7 +1062,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Nº Camisa
                                         {profileFieldErrors.jerseyNumber && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1082,7 +1083,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Pé Dominante
                                         {profileFieldErrors.dominantFoot && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1093,9 +1094,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             setDominantFoot(v);
                                             setProfileFieldErrors((p) => ({ ...p, dominantFoot: false }));
                                         }}
-                                        className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.dominantFoot ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
+                                        className={`w-full min-w-0 bg-black border rounded-xl p-3 text-sm text-white outline-none focus:border-[#10b981] ${profileFieldErrors.dominantFoot ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
                                     >
-                                        <option value="">Selecione o pé dominante</option>
+                                        <option value="">Selecione</option>
                                         <option value="Destro">Destro</option>
                                         <option value="Canhoto">Canhoto</option>
                                         <option value="Ambidestro">Ambidestro</option>
@@ -1103,7 +1104,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Data de Nascimento
                                         {profileFieldErrors.birthDate && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1117,9 +1118,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         }}
                                         min={BIRTH_DATE_MIN_ISO}
                                         max={birthDateMaxIso}
-                                        className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.birthDate ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
+                                        className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] [color-scheme:dark] ${profileFieldErrors.birthDate ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
                                     />
-                                    <p className="text-[10px] text-zinc-600 mt-1">
+                                    <p className="text-[10px] text-zinc-400 mt-1">
                                         {birthDate
                                             ? `Exibição: ${new Date(`${birthDate}T12:00:00`).toLocaleDateString('pt-BR')}`
                                             : 'Formato dd/mm/aaaa (pt-BR). Entre 1950 e o ano atual.'}
@@ -1127,19 +1128,19 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Idade</label>
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Idade</label>
                                     <div className="w-full bg-zinc-900/80 border border-zinc-800 rounded-xl p-3 text-zinc-300 outline-none">
                                         {displayAgeFromBirth !== null ? (
                                             <span className="text-white font-bold">{displayAgeFromBirth} anos</span>
                                         ) : (
-                                            <span className="text-zinc-500">Preencha a data de nascimento</span>
+                                            <span className="text-zinc-400 text-sm leading-snug">Preencha a data de nascimento</span>
                                         )}
                                     </div>
-                                    <p className="text-[10px] text-zinc-600 mt-1">Calculada automaticamente pela data de nascimento.</p>
+                                    <p className="text-[10px] text-zinc-400 mt-1">Calculada automaticamente pela data de nascimento.</p>
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Altura (cm)
                                         {profileFieldErrors.height && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1156,7 +1157,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div>
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1 flex items-center gap-0.5 flex-wrap">
                                         Peso (kg)
                                         {profileFieldErrors.weight && <span className="text-red-500 font-black" title="Campo obrigatório" aria-hidden>*</span>}
                                     </label>
@@ -1173,18 +1174,16 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 </div>
 
                                 <div className="col-span-1 md:col-span-2">
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Último Clube <span className="text-zinc-600 font-normal normal-case">(opcional)</span></label>
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Último Clube <span className="text-zinc-400 font-normal normal-case">(opcional)</span></label>
                                     <input type="text" value={lastClub} onChange={e => setLastClub(e.target.value)} className="w-full bg-black border border-zinc-800 rounded-xl p-3 text-white outline-none focus:border-[#10b981]" placeholder="Clube Anterior" />
                                 </div>
 
                                 <div className="col-span-1 md:col-span-2">
-                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Foto (Upload) <span className="text-zinc-600 font-normal normal-case">(opcional)</span></label>
+                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Foto (Upload) <span className="text-zinc-400 font-normal normal-case">(opcional)</span></label>
                                     <div className="relative">
-                                        <input 
-                                            type="file" 
+                                        <FilePickField
                                             accept="image/jpeg,image/jpg,image/png,image/gif,image/webp,image/bmp,image/tiff,image/svg+xml,image/x-icon"
                                             onChange={handlePhotoUpload}
-                                            className="w-full bg-black border border-zinc-800 rounded-xl p-3 text-white outline-none focus:border-[#10b981] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700"
                                         />
                                         {photoUrl && photoUrl.trim() !== '' && (
                                             <div className="mt-2 w-16 h-16 rounded-lg overflow-hidden border border-zinc-700">
@@ -1225,7 +1224,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                     {(createAccess || (editMode && hasAccess)) && (
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">
                                                     Email de acesso
                                                 </label>
                                                 <input
@@ -1240,7 +1239,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             </div>
                                             {(createAccess || !editMode) && (
                                                 <div>
-                                                    <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">
+                                                    <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">
                                                         {editMode && hasAccess
                                                             ? 'Nova senha (use Redefinir senha)'
                                                             : editMode
@@ -1259,7 +1258,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                                         <button
                                                             type="button"
                                                             onClick={() => setShowAccessPassword((v) => !v)}
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
                                                             aria-label={showAccessPassword ? 'Ocultar senha' : 'Mostrar senha'}
                                                         >
                                                             {showAccessPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1318,7 +1317,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                     {isTransferred && (
                                         <div className="space-y-4">
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Data da Transferência</label>
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Data da Transferência</label>
                                                 <input type="date" value={transferDate} onChange={e => setTransferDate(e.target.value)} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white" />
                                             </div>
                                         </div>
@@ -1335,7 +1334,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             <div className="space-y-6 animate-fade-in">
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-zinc-900 p-4 rounded-2xl border border-zinc-800">
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Tipo</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Tipo</label>
                                         <select 
                                             value={newInjuryType} 
                                             onChange={e => {
@@ -1354,7 +1353,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Local</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Local</label>
                                         <select 
                                             value={newInjuryLocation} 
                                             onChange={e => setNewInjuryLocation(e.target.value)} 
@@ -1366,7 +1365,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Lado do Corpo</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Lado do Corpo</label>
                                         <select value={newInjurySide} onChange={e => setNewInjurySide(e.target.value as 'Direito' | 'Esquerdo' | 'Bilateral' | 'N/A')} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs">
                                             <option value="Direito">Direito</option>
                                             <option value="Esquerdo">Esquerdo</option>
@@ -1375,7 +1374,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Origem</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Origem</label>
                                         <select value={newInjuryOrigin} onChange={e => setNewInjuryOrigin(e.target.value as 'Treino' | 'Jogo' | 'Outros')} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs">
                                             <option value="Treino">Treino</option>
                                             <option value="Jogo">Jogo</option>
@@ -1383,18 +1382,18 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         </select>
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1" title="Data em que a lesão ocorreu">Data da lesão</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1" title="Data em que a lesão ocorreu">Data da lesão</label>
                                         <input type="date" value={newInjuryStart} onChange={e => setNewInjuryStart(e.target.value)} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs" />
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1" title="Data limite para retornar as atividades dentro do prazo">Retorno previsto</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1" title="Data limite para retornar as atividades dentro do prazo">Retorno previsto</label>
                                         <input type="date" value={newInjuryReturnDate} onChange={e => setNewInjuryReturnDate(e.target.value)} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs" aria-describedby="help-retorno-previsto" />
-                                        <span id="help-retorno-previsto" className="text-[9px] text-zinc-500 block mt-0.5">Data limite para retorno dentro do prazo</span>
+                                        <span id="help-retorno-previsto" className="text-[9px] text-zinc-400 block mt-0.5">Data limite para retorno dentro do prazo</span>
                                     </div>
                                     <div>
-                                        <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1" title="Data da liberação para volta das atividades">Retorno real</label>
+                                        <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1" title="Data da liberação para volta das atividades">Retorno real</label>
                                         <input type="date" value={newInjuryReturnDateActual} onChange={e => setNewInjuryReturnDateActual(e.target.value)} className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs" aria-describedby="help-retorno-real" />
-                                        <span id="help-retorno-real" className="text-[9px] text-zinc-500 block mt-0.5">Data da liberação para volta</span>
+                                        <span id="help-retorno-real" className="text-[9px] text-zinc-400 block mt-0.5">Data da liberação para volta</span>
                                     </div>
                                     <div className="md:col-span-2 lg:col-span-4">
                                         <button 
@@ -1409,9 +1408,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
                                 {/* History List */}
                                 {injuryHistory.length > 0 && (
-                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-hidden">
-                                        <table className="w-full text-left">
-                                            <thead className="bg-zinc-900 text-[10px] text-zinc-500 uppercase">
+                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-x-auto">
+                                        <table className="w-full min-w-[520px] text-left">
+                                            <thead className="bg-zinc-900 text-[10px] text-zinc-400 uppercase">
                                                 <tr>
                                                     <th className="p-3" title="Data em que a lesão ocorreu">Data da lesão</th>
                                                     <th className="p-3" title="Data limite para retornar as atividades dentro do prazo">Retorno previsto</th>
@@ -1433,7 +1432,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                                                 </td>
                                                                 <td className="p-2 text-center">
                                                                     <button type="button" onClick={saveEditInjury} className="text-[#10b981] hover:text-[#34d399] mr-1" title="Salvar">Salvar</button>
-                                                                    <button type="button" onClick={cancelEditInjury} className="text-zinc-500 hover:text-white" title="Cancelar">Cancelar</button>
+                                                                    <button type="button" onClick={cancelEditInjury} className="text-zinc-400 hover:text-white" title="Cancelar">Cancelar</button>
                                                                 </td>
                                                             </>
                                                         ) : (
@@ -1492,7 +1491,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                                     setNewMaxLoadType('Kg');
                                                     setNewMaxLoadValue('');
                                                 }}
-                                                className="text-zinc-500 hover:text-white transition-colors"
+                                                className="text-zinc-400 hover:text-white transition-colors"
                                             >
                                                 <X size={18} />
                                             </button>
@@ -1500,7 +1499,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                         
                                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Categoria</label>
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Categoria</label>
                                                 <select
                                                     value={newMaxLoadCategory}
                                                     onChange={(e) => {
@@ -1517,7 +1516,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             </div>
                                             
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Exercício</label>
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Exercício</label>
                                                 <select
                                                     value={newMaxLoadExercise}
                                                     onChange={(e) => {
@@ -1542,7 +1541,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             </div>
                                             
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Tipo de Carga</label>
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Tipo de Carga</label>
                                                 <select
                                                     value={newMaxLoadType}
                                                     onChange={(e) => setNewMaxLoadType(e.target.value as LoadType)}
@@ -1554,7 +1553,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             </div>
                                             
                                             <div>
-                                                <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Valor</label>
+                                                <label className="text-[10px] text-zinc-400 font-bold uppercase block mb-1">Valor</label>
                                                 <input
                                                     type="number"
                                                     value={newMaxLoadValue}
@@ -1644,9 +1643,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
 
                                 {/* Lista de Cargas Máximas */}
                                 {maxLoads.length > 0 && (
-                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-hidden">
-                                        <table className="w-full text-left">
-                                            <thead className="bg-zinc-900 text-[10px] text-zinc-500 uppercase">
+                                    <div className="bg-black border border-zinc-900 rounded-2xl overflow-x-auto">
+                                        <table className="w-full min-w-[560px] text-left">
+                                            <thead className="bg-zinc-900 text-[10px] text-zinc-400 uppercase">
                                                 <tr>
                                                     <th className="p-3">Categoria</th>
                                                     <th className="p-3">Exercício</th>
@@ -1667,7 +1666,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                                             <td className="p-3 font-bold text-[#10b981]">
                                                                 {load.value} {load.loadType === 'Kg' ? 'kg' : 'rep'}
                                                             </td>
-                                                            <td className="p-3 text-zinc-500">
+                                                            <td className="p-3 text-zinc-400">
                                                                 {load.date ? new Date(load.date).toLocaleDateString('pt-BR') : '-'}
                                                             </td>
                                                             <td className="p-3 text-right">
@@ -1710,8 +1709,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 {maxLoads.length === 0 && !isAddingMaxLoad && !editingMaxLoadId && (
                                     <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-12 text-center">
                                         <Dumbbell size={48} className="text-zinc-700 mx-auto mb-4" />
-                                        <p className="text-zinc-500 font-bold uppercase text-sm mb-2">Nenhuma carga máxima registrada</p>
-                                        <p className="text-zinc-600 text-xs mb-6">Adicione exercícios para registrar as cargas máximas do atleta</p>
+                                        <p className="text-zinc-400 font-bold uppercase text-sm mb-2">Nenhuma carga máxima registrada</p>
+                                        <p className="text-zinc-400 text-xs mb-6">Adicione exercícios para registrar as cargas máximas do atleta</p>
                                     </div>
                                 )}
                             </div>
@@ -1775,8 +1774,8 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                             ) : (
                                 <div className="text-center py-12">
                                     <Shirt size={64} className="text-zinc-700 mx-auto mb-4" />
-                                    <p className="text-zinc-500 text-lg font-bold uppercase mb-2">Nenhum atleta cadastrado em {pos}</p>
-                                    <p className="text-zinc-600 text-sm">Use o botão &quot;Novo atleta&quot; no topo da página para cadastrar.</p>
+                                    <p className="text-zinc-400 text-lg font-bold uppercase mb-2">{searchQuery.trim() ? `Nenhum atleta encontrado em ${pos}` : `Nenhum atleta cadastrado em ${pos}`}</p>
+                                    <p className="text-zinc-400 text-sm">{searchQuery.trim() ? 'Tente outro nome ou limpe a busca.' : 'Use o botão "Novo atleta" no topo da página para cadastrar.'}</p>
                                 </div>
                             )}
                         </div>
