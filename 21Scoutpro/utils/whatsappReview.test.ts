@@ -137,6 +137,8 @@ describe('portão de revisão do WhatsApp', () => {
 
   it('rótulos de bloqueio, status e rastreio saem em português, sem código cru', () => {
     expect(motivoLabel('cor_do_time_nao_confirmada')).toMatch(/qual cor é a do seu time/i);
+    expect(motivoLabel('posse_incompleta')).toMatch(/não vira zero/);
+    expect(motivoLabel('posse_incompleta')).not.toMatch(/Posse incompleta não vira zero/);
     expect(motivoLabel('codigo_desconhecido_xyz')).not.toMatch(/codigo_desconhecido_xyz/);
     expect(motivoLabel('codigo_desconhecido_xyz')).toMatch(/impedimento/i);
     expect(rotuloStatusLance('pendente')).toBe('Pendente');

@@ -213,7 +213,7 @@ export function motivoLabel(motivo: string): string {
     case 'coleta_existente_nao_sobrescreve':
       return 'Este jogo já tem coleta. A análise fica ao lado e não sobrescreve.';
     case 'posse_incompleta':
-      return 'Posse incompleta não vira zero e não entra no scout.';
+      return 'Faltou medir a posse com bola ou sem bola. Sem os dois números, a posse não entra no scout e não vira zero.';
     case 'gol_pendente':
       return 'Gol e placar só mudam com a sua confirmação.';
     case 'placar_nao_confirmado':

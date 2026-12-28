@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { MatchScoutingWindow } from './MatchScoutingWindow';
 import { MatchRecord, Player, Team } from '../types';
 import { MatchType } from './MatchTypeModal';
-import { championshipMatchesApi, matchesApi } from '../services/api';
+import { championshipMatchesApi, matchesApi, teamsApi } from '../services/api';
+import { readStoredTeamDisplayName, teamsNeedNameLookup } from '../utils/liveTeamName';
 import { upsertMatchRecord } from '../utils/matchUpsert';
 import {
   SAVE_UNCONFIRMED_MESSAGE,
@@ -85,6 +86,27 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
         }
 
         const data: RealtimeScoutData = JSON.parse(storedData);
+        if (teamsNeedNameLookup(data.teams)) {
+          try {
+            const fetchedTeams = await teamsApi.getAll();
+            if (Array.isArray(fetchedTeams) && fetchedTeams.length > 0) {
+              data.teams = fetchedTeams as Team[];
+            }
+          } catch {
+            /* o nome gravado nas configurações ainda pode completar o placar */
+          }
+          if (teamsNeedNameLookup(data.teams)) {
+            const storedName = readStoredTeamDisplayName();
+            if (storedName) {
+              data.teams = [{ id: 'local-team', nome: storedName, tecnicoId: '', createdAt: '' }];
+            }
+          }
+          try {
+            localStorage.setItem('realtimeScoutData', JSON.stringify({ ...data, teams: data.teams }));
+          } catch {
+            /* a coleta segue com o nome já resolvido na memória */
+          }
+        }
         setScoutData(data);
 
         const locationFromPrep =

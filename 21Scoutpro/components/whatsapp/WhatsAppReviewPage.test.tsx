@@ -92,11 +92,15 @@ describe('tela de revisão do WhatsApp', () => {
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
-      /não entra nesta revisão/,
+      /Passe fica de fora desta revisão/,
     );
+    expect(container.textContent?.match(/Passe fica de fora desta revisão/g)?.length).toBe(1);
+    expect(container.textContent).not.toMatch(/Passe não entra nesta revisão/);
     expect(container.querySelector('[data-testid="aviso-rastreio"]')?.textContent).toMatch(
-      /não é jogador/,
+      /não é o atleta/,
     );
+    expect(container.textContent).not.toMatch(/até a identidade ser reunida/);
+    expect(container.textContent).not.toMatch(/Posse incompleta não vira zero/);
     expect(container.querySelector('[data-testid="tabela-tracks"]')?.textContent).toMatch(/Rastreio 1/);
     expect(container.querySelector('[data-testid="lista-lances"]')?.children.length).toBe(3);
     expect(container.querySelector('[data-testid="status-lance-troca-1"]')?.textContent).toBe('Pendente');

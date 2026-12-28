@@ -124,7 +124,7 @@ export function QuadraScoutPreview() {
     const located = eventTypeUsesCourtZone(action);
     const place = located && zone ? shotOriginZoneLabel(zone) : 'sem região';
     const athlete = [...PREVIEW_COURT, ...PREVIEW_BENCH].find((item) => item.id === athleteId);
-    if ((action === 'shot' || action === 'save') && zone) {
+    if ((action === 'shot' || action === 'save' || action === 'goal') && zone) {
       setEvents((prev) => [...prev, { type: action, shotOriginZone: zone }]);
     }
     setLast(`${actionLabel}${resultLabel ? ` · ${resultLabel}` : ''} · ${place}${athlete ? ` · #${athlete.number} ${athlete.name}` : ''}`);
@@ -253,6 +253,37 @@ export function QuadraScoutPreview() {
                 if (pending) return;
                 setZone((current) => (current === next ? null : next));
               }}
+              zoneActions={
+                <>
+                  <button
+                    type="button"
+                    data-testid="zone-quick-shot"
+                    disabled={locked}
+                    onClick={() => chooseAction('shot', 'Chute', SHOT_RESULTS)}
+                    className="rounded-full border border-red-500/60 bg-red-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-red-200"
+                  >
+                    Chute
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="zone-quick-goal"
+                    disabled={locked}
+                    onClick={() => chooseAction('goal', 'Gol', [])}
+                    className="rounded-full border border-green-500/60 bg-green-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-green-200"
+                  >
+                    Gol
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="zone-quick-foul"
+                    disabled={locked}
+                    onClick={() => chooseAction('foul', 'Falta', FOUL_RESULTS)}
+                    className="rounded-full border border-orange-500/60 bg-orange-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-orange-200"
+                  >
+                    Falta
+                  </button>
+                </>
+              }
             >
               <div className="flex items-center justify-center gap-2">
                 <div className="min-w-0 text-center">

@@ -5,6 +5,7 @@ import {
   COURT_ZONE_ANCHORS,
   COURT_ZONE_PATHS,
   SHOT_ORIGIN_ZONES,
+  mirrorShotOriginZone,
   shotZoneHeatMax,
   type ShotOriginZone,
   type ShotZoneHeat,
@@ -15,9 +16,13 @@ type LiveScoutCourtProps = {
   selectedZone?: ShotOriginZone | null;
   onSelectZone?: (zone: ShotOriginZone) => void;
   onClearZone?: () => void;
-  /** Relógio fora da quadra clicável, para não cobrir o círculo nem as laterais. */
+  /** Cronômetro no círculo central. Os botões do relógio ficam dentro deste bloco. */
   children?: React.ReactNode;
   className?: string;
+  /** Intervalo e 2º tempo: nosso gol em cima, gol adversário embaixo. */
+  sidesInverted?: boolean;
+  /** Atalhos depois de tocar a região, sem sair do fluxo. */
+  zoneActions?: React.ReactNode;
 };
 
 function zoneFill(ours: number, conceded: number, max: number, selected: boolean, hovered: boolean): string {
@@ -45,6 +50,8 @@ export function LiveScoutCourt({
   onClearZone,
   children,
   className = '',
+  sidesInverted = false,
+  zoneActions,
 }: LiveScoutCourtProps) {
   const [hover, setHover] = useState<ShotOriginZone | null>(null);
   const sheenId = useId().replace(/:/g, '');
@@ -52,14 +59,20 @@ export function LiveScoutCourt({
   const max = counts ? shotZoneHeatMax(counts) : 0;
   const selected = selectedZone ? SHOT_ORIGIN_ZONES.find((zone) => zone.id === selectedZone) : undefined;
   const prompt = selected ? selected.label : 'Toque a região';
+  const logicalZone = (drawn: ShotOriginZone): ShotOriginZone =>
+    sidesInverted ? mirrorShotOriginZone(drawn) : drawn;
+  const topGoal = sidesInverted ? 'NOSSO GOL' : 'GOL ADVERSÁRIO';
+  const bottomGoal = sidesInverted ? 'GOL ADVERSÁRIO' : 'NOSSO GOL';
 
   return (
     <div
       data-testid="live-scout-court"
-      className={`flex min-h-0 flex-col ${className}`}
+      data-sides-inverted={sidesInverted ? 'true' : 'false'}
+      className={`flex min-h-0 flex-col overflow-hidden ${className}`}
     >
       {interactive ? (
-      <div className="flex h-6 shrink-0 items-center justify-center gap-2 px-1">
+      <div className="flex min-h-6 shrink-0 flex-col items-center justify-center gap-1 px-1">
+        <div className="flex h-6 items-center justify-center gap-2">
         <p
           data-testid="shot-zone-prompt"
           className={`truncate text-center text-[10px] font-bold uppercase tracking-[0.14em] ${
@@ -78,9 +91,15 @@ export function LiveScoutCourt({
           Limpar
         </button>
         ) : null}
+        </div>
+        {selected && zoneActions ? (
+          <div data-testid="zone-quick-actions" className="flex w-full items-center justify-center gap-1">
+            {zoneActions}
+          </div>
+        ) : null}
       </div>
       ) : null}
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="live-scout-court-face">
         <svg
           viewBox={COURT_VIEWBOX}
           preserveAspectRatio="xMidYMid meet"
@@ -93,13 +112,14 @@ export function LiveScoutCourt({
           <rect x={0} y={0} width={200} height={400} fill={`url(#${sheenId})`} />
 
           {SHOT_ORIGIN_ZONES.map((zone) => {
-            const ours = counts?.[zone.id].ours ?? 0;
-            const conceded = counts?.[zone.id].conceded ?? 0;
-            const isSelected = selectedZone === zone.id;
+            const logical = logicalZone(zone.id);
+            const ours = counts?.[logical].ours ?? 0;
+            const conceded = counts?.[logical].conceded ?? 0;
+            const isSelected = selectedZone === logical;
             const label = `${zone.label}. Nossos chutes: ${ours}. Chutes sofridos: ${conceded}.`;
             const common = {
-              'data-testid': `shot-zone-${zone.id}`,
-              fill: zoneFill(ours, conceded, max, isSelected, hover === zone.id),
+              'data-testid': `shot-zone-${logical}`,
+              fill: zoneFill(ours, conceded, max, isSelected, hover === logical),
               stroke: isSelected ? '#ffffff' : 'transparent',
               strokeWidth: isSelected ? 2.4 : 0,
               vectorEffect: 'non-scaling-stroke' as const,
@@ -117,13 +137,13 @@ export function LiveScoutCourt({
                   tabIndex={0}
                   aria-pressed={isSelected}
                   className="cursor-pointer outline-none"
-                  onMouseEnter={() => setHover(zone.id)}
-                  onMouseLeave={() => setHover((current) => (current === zone.id ? null : current))}
-                  onClick={() => onSelectZone?.(zone.id)}
+                  onMouseEnter={() => setHover(logical)}
+                  onMouseLeave={() => setHover((current) => (current === logical ? null : current))}
+                  onClick={() => onSelectZone?.(logical)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      onSelectZone?.(zone.id);
+                      onSelectZone?.(logical);
                     }
                   }}
                 />
@@ -140,13 +160,13 @@ export function LiveScoutCourt({
                 tabIndex={0}
                 aria-pressed={isSelected}
                 className="cursor-pointer outline-none"
-                onMouseEnter={() => setHover(zone.id)}
-                onMouseLeave={() => setHover((current) => (current === zone.id ? null : current))}
-                onClick={() => onSelectZone?.(zone.id)}
+                onMouseEnter={() => setHover(logical)}
+                onMouseLeave={() => setHover((current) => (current === logical ? null : current))}
+                onClick={() => onSelectZone?.(logical)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    onSelectZone?.(zone.id);
+                    onSelectZone?.(logical);
                   }
                 }}
               />
@@ -178,16 +198,19 @@ export function LiveScoutCourt({
             fontWeight={700}
             letterSpacing={1.2}
             textAnchor="middle"
+            data-testid="court-goal-labels"
           >
-            <text x={100} y={-15}>
-              GOL ADVERSÁRIO
+            <text x={100} y={-15} data-testid="court-goal-top">
+              {topGoal}
             </text>
-            <text x={100} y={426}>
-              NOSSO GOL
+            <text x={100} y={426} data-testid="court-goal-bottom">
+              {bottomGoal}
             </text>
           </g>
           {selected ? (
-            selected.id === 'CENTRO' ? (
+            (() => {
+              const drawn = sidesInverted ? mirrorShotOriginZone(selected.id) : selected.id;
+              return drawn === 'CENTRO' ? (
               <circle
                 cx={100}
                 cy={200}
@@ -200,19 +223,21 @@ export function LiveScoutCourt({
               />
             ) : (
               <path
-                d={COURT_ZONE_PATHS[selected.id]}
+                d={COURT_ZONE_PATHS[drawn]}
                 fill="none"
                 stroke="#ffffff"
                 strokeWidth={2.6}
                 vectorEffect="non-scaling-stroke"
                 pointerEvents="none"
               />
-            )
+            );
+            })()
           ) : null}
           <g pointerEvents="none" fontSize={11} fontWeight={800} textAnchor="middle">
             {SHOT_ORIGIN_ZONES.map((zone) => {
-              const ours = counts?.[zone.id].ours ?? 0;
-              const conceded = counts?.[zone.id].conceded ?? 0;
+              const logical = logicalZone(zone.id);
+              const ours = counts?.[logical].ours ?? 0;
+              const conceded = counts?.[logical].conceded ?? 0;
               if (ours === 0 && conceded === 0) return null;
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               return (
@@ -232,14 +257,17 @@ export function LiveScoutCourt({
             </linearGradient>
           </defs>
         </svg>
-      </div>
-      {children ? (
-        <div data-testid="court-clock" className="relative z-20 mt-1 flex shrink-0 justify-center">
-          <div className="rounded-full border border-white/25 bg-black/80 px-2 py-1 shadow-lg">
-            {children}
+        {children ? (
+          <div
+            data-testid="court-clock"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-20 flex max-w-[4.8rem] -translate-x-1/2 -translate-y-1/2 justify-center sm:max-w-[58%]"
+          >
+            <div className="pointer-events-auto rounded-full border border-white/25 bg-black/80 px-1 py-0.5 shadow-lg sm:px-1.5 sm:py-1">
+              {children}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

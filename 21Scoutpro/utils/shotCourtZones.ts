@@ -1,7 +1,8 @@
 /**
  * Regiões reais de uma quadra de futsal (40 m × 20 m).
  *
- * A tela olha do nosso gol (embaixo) para o gol adversário (cima).
+ * No 1º tempo a tela olha do nosso gol (embaixo) para o gol adversário (cima).
+ * No intervalo e no 2º tempo os lados invertem: nosso gol fica em cima.
  * Esquerda e direita são de quem está atrás do nosso gol.
  * 10 unidades no desenho = 1 metro.
  *
@@ -73,6 +74,9 @@ export type ShotHeatSource = {
   shotOriginZone?: unknown;
   /** 1T ataca para cima. 2T inverte sozinho. Ausente: trata como 1º tempo. */
   period?: '1T' | '2T' | string;
+  isOpponentGoal?: boolean;
+  result?: string;
+  subtipo?: string;
 };
 
 const COURT_ZONE_EVENT_TYPES = new Set([
@@ -84,11 +88,73 @@ const COURT_ZONE_EVENT_TYPES = new Set([
   'block',
   'corner',
   'lateral',
+  'goal',
 ]);
 
-/** Onde o lance acontece na quadra. Gol, cartão, pênalti e tiro livre seguem o fluxo próprio. */
+/** Onde o lance acontece na quadra. Cartão, pênalti e tiro livre seguem o fluxo próprio. */
 export function eventTypeUsesCourtZone(type: string | null | undefined): boolean {
   return typeof type === 'string' && COURT_ZONE_EVENT_TYPES.has(type);
+}
+
+/** Espelho de ataque/defesa. Esquerda e direita permanecem as de quem olha a quadra. */
+export const SHOT_ZONE_MIRROR: Record<ShotOriginZone, ShotOriginZone> = {
+  AREA_ADV: 'AREA_DEF',
+  AREA_DEF: 'AREA_ADV',
+  ENTRE_ADV: 'ENTRE_DEF',
+  ENTRE_DEF: 'ENTRE_ADV',
+  LAT_AT_ESQ: 'LAT_DF_ESQ',
+  LAT_DF_ESQ: 'LAT_AT_ESQ',
+  LAT_AT_DIR: 'LAT_DF_DIR',
+  LAT_DF_DIR: 'LAT_AT_DIR',
+  FAIXA_AT: 'FAIXA_DF',
+  FAIXA_DF: 'FAIXA_AT',
+  CENTRO: 'CENTRO',
+};
+
+export function mirrorShotOriginZone(zone: ShotOriginZone): ShotOriginZone {
+  return SHOT_ZONE_MIRROR[zone];
+}
+
+function isOpponentGoalEvent(event: ShotHeatSource): boolean {
+  if (event.isOpponentGoal === true) return true;
+  if (event.result === 'contra') return true;
+  return event.subtipo === 'Contra';
+}
+
+/**
+ * Finalização nossa: gol, no gol, fora e trave.
+ * Lance da coleta usa `type`. Lance da fita usa `action`.
+ */
+export function isOurFinalization(event: ShotHeatSource): boolean {
+  if (event.type === 'goal') return !isOpponentGoalEvent(event);
+  if (event.type === 'shot') return true;
+  if (event.type) return false;
+  if (event.action === 'goal') return !isOpponentGoalEvent(event);
+  return (
+    event.action === 'shotOn' ||
+    event.action === 'shotOff' ||
+    event.action === 'shotZonaChute' ||
+    event.action === 'shotPost'
+  );
+}
+
+/** Finalização sofrida: defesa nossa, ou gol do adversário com região. */
+export function isConcededFinalization(event: ShotHeatSource): boolean {
+  if (event.type === 'save') return true;
+  if (event.type === 'goal') return isOpponentGoalEvent(event);
+  if (event.type) return false;
+  if (event.action === 'save') return true;
+  if (event.action === 'goal') return isOpponentGoalEvent(event);
+  return false;
+}
+
+export function countOurFinalizations(events: readonly ShotHeatSource[] | null | undefined): number {
+  if (!events) return 0;
+  let total = 0;
+  for (const event of events) {
+    if (isOurFinalization(event)) total += 1;
+  }
+  return total;
 }
 
 export function isShotOriginZone(value: unknown): value is ShotOriginZone {
@@ -121,20 +187,8 @@ export function emptyShotZoneHeat(): ShotZoneHeat {
   return heat;
 }
 
-function isOurShot(event: ShotHeatSource): boolean {
-  if (event.type === 'shot') return true;
-  if (event.type) return false;
-  return event.action === 'shotOn' || event.action === 'shotOff' || event.action === 'shotZonaChute';
-}
-
-function isConcededShot(event: ShotHeatSource): boolean {
-  if (event.type === 'save') return true;
-  if (event.type) return false;
-  return event.action === 'save';
-}
-
 /**
- * Conta chutes nossos (finalização) e sofridos (chute do adversário, gravado como defesa)
+ * Conta finalizações nossas (gol, no gol, fora e trave) e sofridas
  * que têm região na quadra. Lance antigo sem `shotOriginZone` fica de fora do mapa.
  * Passe, falta e os outros lances com região não pintam o mapa.
  */
@@ -144,8 +198,8 @@ export function aggregateShotZoneHeat(events: readonly ShotHeatSource[] | null |
   for (const event of events) {
     const zone = readShotOriginZone(event.shotOriginZone);
     if (!zone) continue;
-    if (isOurShot(event)) heat[zone].ours += 1;
-    else if (isConcededShot(event)) heat[zone].conceded += 1;
+    if (isOurFinalization(event)) heat[zone].ours += 1;
+    else if (isConcededFinalization(event)) heat[zone].conceded += 1;
   }
   return heat;
 }

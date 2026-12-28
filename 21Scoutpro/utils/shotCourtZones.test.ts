@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SHOT_ORIGIN_ZONES,
   aggregateShotZoneHeat,
+  countOurFinalizations,
   courtZoneAt,
   eventTypeUsesCourtZone,
   isShotOriginZone,
@@ -91,10 +92,29 @@ describe('shotCourtZones', () => {
     expect(heat.AREA_DEF).toEqual({ ours: 0, conceded: 2 });
     expect(heat.ENTRE_DEF).toEqual({ ours: 0, conceded: 1 });
     expect(heat.LAT_AT_ESQ).toEqual({ ours: 1, conceded: 0 });
-    expect(heat.FAIXA_AT).toEqual({ ours: 0, conceded: 0 });
+    expect(heat.FAIXA_AT).toEqual({ ours: 1, conceded: 0 });
     expect(heat.CENTRO).toEqual({ ours: 0, conceded: 0 });
-    expect(shotZoneHeatTotals(heat)).toEqual({ ours: 4, conceded: 3 });
+    expect(shotZoneHeatTotals(heat)).toEqual({ ours: 5, conceded: 3 });
     expect(shotZoneHeatMax(heat)).toBe(2);
+  });
+
+  it('soma gol, no gol, fora e trave na mesma contagem e guarda a região do gol', () => {
+    const oito = [
+      { type: 'goal', shotOriginZone: 'AREA_ADV' },
+      { action: 'goal', shotOriginZone: 'ENTRE_ADV' },
+      { type: 'shot', result: 'inside', shotOriginZone: 'FAIXA_AT' },
+      { action: 'shotOn', shotOriginZone: 'LAT_AT_DIR' },
+      { action: 'shotOn', shotOriginZone: 'LAT_AT_ESQ' },
+      { action: 'shotOff', shotOriginZone: 'CENTRO' },
+      { type: 'shot', result: 'outside', shotOriginZone: 'FAIXA_DF' },
+      { action: 'shotPost', shotOriginZone: 'ENTRE_DEF' },
+    ];
+    const heat = aggregateShotZoneHeat(oito);
+    expect(countOurFinalizations(oito)).toBe(8);
+    expect(shotZoneHeatTotals(heat)).toEqual({ ours: 8, conceded: 0 });
+    expect(heat.AREA_ADV.ours).toBe(1);
+    expect(heat.ENTRE_ADV.ours).toBe(1);
+    expect(heat.ENTRE_DEF.ours).toBe(1);
   });
 
   it('não conta duas vezes quando o lance da coleta já tem type', () => {
@@ -105,11 +125,11 @@ describe('shotCourtZones', () => {
     expect(heat.FAIXA_AT).toEqual({ ours: 1, conceded: 1 });
   });
 
-  it('marca região no lance de quadra e não no gol, cartão ou bola parada', () => {
-    for (const type of ['pass', 'shot', 'foul', 'tackle', 'save', 'block', 'corner', 'lateral']) {
+  it('marca região no lance de quadra, inclusive no gol, e não no cartão ou bola parada', () => {
+    for (const type of ['pass', 'shot', 'foul', 'tackle', 'save', 'block', 'corner', 'lateral', 'goal']) {
       expect(eventTypeUsesCourtZone(type)).toBe(true);
     }
-    for (const type of ['goal', 'card', 'penalty', 'freeKick', 'cardAgainst']) {
+    for (const type of ['card', 'penalty', 'freeKick', 'cardAgainst']) {
       expect(eventTypeUsesCourtZone(type)).toBe(false);
     }
   });

@@ -384,8 +384,8 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         <section className={SECAO}>
           <h2 className={TITULO}>Posse estimada</h2>
           <p className={AJUDA}>
-            Estimativa do vídeo. Campo vazio significa que não foi medido, não que é zero. Passe não
-            entra nesta revisão.
+            Estimativa do vídeo. Campo vazio significa que a posse não foi medida. Sem os dois
+            tempos, a posse fica de fora do scout e não entra como zero.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className={ROTULO}>
@@ -472,7 +472,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         <section className={SECAO}>
           <h2 className={TITULO}>Rastreios (não são atletas)</h2>
           <p className={AJUDA} data-testid="aviso-rastreio">
-            ID de rastreio não é jogador. A tabela por atleta fica vazia até a identidade ser reunida.
+            O número do rastreio não é o atleta. A tabela por jogador fica vazia até você dizer quem é quem.
           </p>
           {jogo.tracks.length === 0 ? (
             <div
@@ -520,8 +520,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             </>
           )}
           <p className="text-xs leading-relaxed text-zinc-400" data-testid="passes-ocultos">
-            Passe não entra nesta revisão: a folha não mostra passe, mesmo se o detector mandou
-            contagem.
+            Passe fica de fora desta revisão. A folha não mostra passe, mesmo se o vídeo trouxe a contagem.
           </p>
         </section>
 

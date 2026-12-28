@@ -70,4 +70,21 @@ describe('finalizationHeatMap', () => {
     expect(conceded.reduce((sum, point) => sum + point.n, 0)).toBe(3);
     expect(ours.every((point) => point.y < 220)).toBe(true);
   });
+
+  it('conta as 8 finalizações com zona, inclusive os 2 gols e a trave', () => {
+    const oito: ShotHeatSource[] = [
+      { type: 'goal', period: '1T', shotOriginZone: 'AREA_ADV' },
+      { action: 'goal', period: '1T', shotOriginZone: 'ENTRE_ADV' },
+      { action: 'shotOn', period: '1T', shotOriginZone: 'FAIXA_AT' },
+      { action: 'shotOn', period: '1T', shotOriginZone: 'LAT_AT_DIR' },
+      { action: 'shotOn', period: '1T', shotOriginZone: 'LAT_AT_ESQ' },
+      { action: 'shotOff', period: '1T', shotOriginZone: 'CENTRO' },
+      { action: 'shotOff', period: '1T', shotOriginZone: 'FAIXA_DF' },
+      { action: 'shotPost', period: '1T', shotOriginZone: 'ENTRE_DEF' },
+    ];
+    const ours = aggregateFinalizationHeat(oito, 'ours');
+    expect(heatCellTotal(ours)).toBe(8);
+    expect(ours[heatCellForOrigin('AREA_ADV')]).toBeGreaterThan(0);
+    expect(finalizationDensity(oito, 'ours').reduce((sum, point) => sum + point.n, 0)).toBe(8);
+  });
 });

@@ -41,7 +41,7 @@ describe('QA da quadra em /dev/quadra', () => {
     expect(container.querySelector('h1')?.textContent).toMatch(/Quadra/i);
   });
 
-  it('deixa o relógio fora da quadra e sem botão em cima das zonas', () => {
+  it('põe o relógio no círculo central, dentro da quadra', () => {
     render(
       createElement(LiveScoutCourt, {
         onSelectZone: () => {},
@@ -50,12 +50,33 @@ describe('QA da quadra em /dev/quadra', () => {
     );
     const svg = container.querySelector('svg');
     const clock = container.querySelector('[data-testid="court-clock"]');
-    const courtFace = container.querySelector('[data-testid="live-scout-court"] .relative');
+    const courtFace = container.querySelector('[data-testid="live-scout-court-face"]');
     expect(svg).toBeTruthy();
     expect(clock).toBeTruthy();
     expect(svg!.querySelector('button')).toBeNull();
-    expect(courtFace!.contains(clock)).toBe(false);
-    expect(svg!.compareDocumentPosition(clock!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(courtFace!.contains(clock)).toBe(true);
+    expect(clock!.className).toMatch(/top-1\/2/);
+    expect(clock!.className).toMatch(/left-1\/2/);
+  });
+
+  it('no 2º tempo inverte gol adversário e nosso gol, e o toque no alto vira nossa área', () => {
+    const picked: string[] = [];
+    render(
+      createElement(LiveScoutCourt, {
+        sidesInverted: true,
+        onSelectZone: (zone: string) => {
+          picked.push(zone);
+        },
+      }),
+    );
+    expect(container.querySelector('[data-testid="court-goal-top"]')?.textContent).toBe('NOSSO GOL');
+    expect(container.querySelector('[data-testid="court-goal-bottom"]')?.textContent).toBe('GOL ADVERSÁRIO');
+    const topArea = container.querySelector('[data-testid="shot-zone-AREA_DEF"]');
+    expect(topArea).toBeTruthy();
+    act(() => {
+      topArea!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(picked).toEqual(['AREA_DEF']);
   });
 
   it('em 390 a lateral direita continua selecionável com o Pausa na tela', () => {

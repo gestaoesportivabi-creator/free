@@ -29,6 +29,9 @@ import { TrialExpiredNotice } from './TrialExpiredNotice';
 import { EMPTY_UNION_EVENT_LOG_MESSAGE, isEmptyUnionEventLogError } from '../utils/eventLogConflict';
 import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 import { ShotHeatMap } from './liveScout/ShotHeatMap';
+import { selectAllAvailablePrepAthletes } from '../utils/prepSelectAll';
+import { isOurFinalization } from '../utils/shotCourtZones';
+import { resolveLiveTeamName } from '../utils/liveTeamName';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
 const EMPTY_TECHNICAL_ANALYSIS: TechnicalAnalysis = {
@@ -1745,7 +1748,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     };
     
     const scoreMessage = getScoreMessage();
-    const teamName = teams.length > 0 ? teams[0].nome : 'Nossa Equipe';
+    const teamName = resolveLiveTeamName(teams);
 
     const normalizeMatchText = (value: string | undefined) =>
         (value || '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -2524,12 +2527,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            const list = preparationAthleteFilter === 'goleiros' ? (players || []).filter(p => p.position === 'Goleiro') : (players || []).filter(p => p.position !== 'Goleiro');
-                                            const newSet = new Set(selectedPlayersForMatch);
-                                            list.forEach(p => {
-                                                if (!isPlayerInjured(p) && !preparationDataSavedMatch.suspendedIds.has(p.id)) newSet.add(String(p.id).trim());
-                                            });
-                                            setSelectedPlayersForMatch(newSet);
+                                            setSelectedPlayersForMatch(
+                                                selectAllAvailablePrepAthletes(players || [], selectedPlayersForMatch, {
+                                                    suspendedIds: preparationDataSavedMatch.suspendedIds,
+                                                    isInjured: isPlayerInjured,
+                                                })
+                                            );
                                         }}
                                         data-testid="prep-select-all"
                                         className="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold uppercase bg-zinc-700 text-[#00f0ff] hover:bg-zinc-600 transition-colors"
@@ -2704,12 +2707,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            const list = preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro');
-                                            const newSet = new Set(selectedPlayersForMatch);
-                                            list.forEach(p => {
-                                                if (!isPlayerInjured(p) && !preparationData.suspendedIds.has(p.id)) newSet.add(String(p.id).trim());
-                                            });
-                                            setSelectedPlayersForMatch(newSet);
+                                            setSelectedPlayersForMatch(
+                                                selectAllAvailablePrepAthletes(players, selectedPlayersForMatch, {
+                                                    suspendedIds: preparationData.suspendedIds,
+                                                    isInjured: isPlayerInjured,
+                                                })
+                                            );
                                         }}
                                         className="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold uppercase bg-zinc-700 text-[#00f0ff] hover:bg-zinc-600 transition-colors"
                                     >
@@ -2882,12 +2885,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            const list = preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro');
-                                            const newSet = new Set(selectedPlayersForMatch);
-                                            list.forEach(p => {
-                                                if (!isPlayerInjured(p) && !preparationData.suspendedIds.has(p.id)) newSet.add(String(p.id).trim());
-                                            });
-                                            setSelectedPlayersForMatch(newSet);
+                                            setSelectedPlayersForMatch(
+                                                selectAllAvailablePrepAthletes(players, selectedPlayersForMatch, {
+                                                    suspendedIds: preparationData.suspendedIds,
+                                                    isInjured: isPlayerInjured,
+                                                })
+                                            );
                                         }}
                                         className="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold uppercase bg-zinc-700 text-[#00f0ff] hover:bg-zinc-600 transition-colors"
                                     >
@@ -3335,13 +3338,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     { label: 'Tiros livres (fita)', value: count((e) => e.action === 'freeKick') },
                                     {
                                       label: 'Finalizações (fita)',
-                                      value: count(
-                                        (e) =>
-                                          e.action === 'shotOn' ||
-                                          e.action === 'shotOff' ||
-                                          e.action === 'shotZonaChute' ||
-                                          e.action === 'shotPost'
-                                      ),
+                                      value: count((e) => isOurFinalization(e)),
                                     },
                                   ];
                                   return tapeStats.map((s) => (

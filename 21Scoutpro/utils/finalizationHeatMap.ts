@@ -12,6 +12,9 @@
 import {
   COURT,
   courtZoneAt,
+  isConcededFinalization,
+  isOurFinalization,
+  mirrorShotOriginZone,
   readShotOriginZone,
   type ShotHeatSource,
   type ShotOriginZone,
@@ -36,20 +39,6 @@ export const HEAT_CELLS = [
 export type HeatCellId = (typeof HEAT_CELLS)[number]['id'];
 
 export type HeatCellCount = Record<HeatCellId, number>;
-
-const MIRROR: Record<ShotOriginZone, ShotOriginZone> = {
-  AREA_ADV: 'AREA_DEF',
-  AREA_DEF: 'AREA_ADV',
-  ENTRE_ADV: 'ENTRE_DEF',
-  ENTRE_DEF: 'ENTRE_ADV',
-  LAT_AT_ESQ: 'LAT_DF_ESQ',
-  LAT_DF_ESQ: 'LAT_AT_ESQ',
-  LAT_AT_DIR: 'LAT_DF_DIR',
-  LAT_DF_DIR: 'LAT_AT_DIR',
-  FAIXA_AT: 'FAIXA_DF',
-  FAIXA_DF: 'FAIXA_AT',
-  CENTRO: 'CENTRO',
-};
 
 export const HEAT_RAMP = [
   { step: 1, label: 'Poucas', fill: '#22c55e' },
@@ -115,19 +104,7 @@ export function heatCellForOrigin(zone: ShotOriginZone): HeatCellId {
 
 export function orientZoneToAttack(zone: ShotOriginZone, period: ShotHeatSource['period']): ShotOriginZone {
   const half: MatchPeriod = period === '2T' ? '2T' : '1T';
-  return attackEndForPeriod(half) === 'baixo' ? MIRROR[zone] : zone;
-}
-
-function isOurShot(event: ShotHeatSource): boolean {
-  if (event.type === 'shot') return true;
-  if (event.type) return false;
-  return event.action === 'shotOn' || event.action === 'shotOff' || event.action === 'shotZonaChute';
-}
-
-function isConcededShot(event: ShotHeatSource): boolean {
-  if (event.type === 'save') return true;
-  if (event.type) return false;
-  return event.action === 'save';
+  return attackEndForPeriod(half) === 'baixo' ? mirrorShotOriginZone(zone) : zone;
 }
 
 export function emptyHeatCellCount(): HeatCellCount {
@@ -145,7 +122,7 @@ export function aggregateFinalizationHeat(
   for (const event of events) {
     const raw = readShotOriginZone(event.shotOriginZone);
     if (!raw) continue;
-    const matches = side === 'ours' ? isOurShot(event) : isConcededShot(event);
+    const matches = side === 'ours' ? isOurFinalization(event) : isConcededFinalization(event);
     if (!matches) continue;
     const oriented = orientZoneToAttack(raw, event.period);
     heat[heatCellForOrigin(oriented)] += 1;
@@ -207,7 +184,7 @@ export function finalizationDensity(
   for (const event of events) {
     const raw = readShotOriginZone(event.shotOriginZone);
     if (!raw) continue;
-    const matches = side === 'ours' ? isOurShot(event) : isConcededShot(event);
+    const matches = side === 'ours' ? isOurFinalization(event) : isConcededFinalization(event);
     if (!matches) continue;
     const oriented = orientZoneToAttack(raw, event.period);
     const anchor = ANCHORS[oriented];
