@@ -74,6 +74,8 @@ import {
 } from '../utils/shotCourtZones';
 import { liveCourtSidesInverted } from '../utils/liveCourtSides';
 import { resolveLiveTeamName } from '../utils/liveTeamName';
+import { countFirstHalfShots } from '../utils/intervalShots';
+import { shotOriginZoneForGoal, zoneFrozenForGoal } from '../utils/pendingGoalZone';
 
 const CLOCK_TOUR_COMPLETED_STORAGE_KEY = 'scout21.clockTour.v1.completed';
 
@@ -517,6 +519,8 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const [pendingGoalPlayerId, setPendingGoalPlayerId] = useState<string | null>(null); // ID do jogador autor do gol (se gol nosso)
   const [pendingGoalTime, setPendingGoalTime] = useState<number | null>(null); // Tempo capturado quando GOL foi clicado
   const [goalStep, setGoalStep] = useState<'team' | 'author' | 'assist' | 'method' | 'time' | null>(null); // Fluxo inline do gol (tempo após método/assistência)
+  const [pendingGoalZone, setPendingGoalZone] = useState<ShotOriginZone | null>(null);
+  const pendingGoalZoneRef = useRef<ShotOriginZone | null>(null);
   const [pendingGoalMethod, setPendingGoalMethod] = useState<string | null>(null); // Método do gol (para nosso ou tomado)
   const [pendingAssistPlayerId, setPendingAssistPlayerId] = useState<string | null>(null); // ID do assistente (null = sem assistência)
   /** Tempo relativo à metade escolhida (0 … 20:59). */
@@ -3391,7 +3395,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       ...(method && { goalMethod: method }),
       ...(assistPlayerId && { assistPlayerId, assistPlayerName: assistPlayerName ?? assistPlayer?.name }),
       ...(freeKickWall ? { freeKickWall } : {}),
-      ...(courtZone ? { shotOriginZone: courtZone } : {}),
+      ...(() => {
+        const zoneForGoal = shotOriginZoneForGoal(pendingGoalZoneRef.current, courtZone, goalStep);
+        return zoneForGoal ? { shotOriginZone: zoneForGoal } : {};
+      })(),
     };
     
     // Marcar passe como assistência apenas quando não há assistente explícito (fluxo antigo / inferência)
@@ -3428,6 +3435,8 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     setPendingGoalTime(null);
     setPendingGoalMethod(null);
     setGoalStep(null);
+    pendingGoalZoneRef.current = null;
+    setPendingGoalZone(null);
     // Em postmatch: resetar relógio para novo lance (mantém eixo do 2º tempo se o 1º já foi encerrado)
     if (isPostmatch) {
       if (firstHalfLocked) {
@@ -3923,12 +3932,14 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   // Estatísticas pré-intervalo (apenas eventos com period === '1T')
   const firstHalfStats = useMemo(() => {
     const e1t = matchEvents.filter(e => e.period === '1T');
-    const shotsAll = e1t.filter(e => e.type === 'shot');
+    const shotCount = countFirstHalfShots(matchEvents);
     const savesAll = e1t.filter(e => e.type === 'save');
     return {
-      shots: shotsAll.length,
-      shotsInside: shotsAll.filter(e => e.result === 'inside').length,
-      shotsOutside: shotsAll.filter(e => e.result === 'outside').length,
+      shots: shotCount.shots,
+      shotsInside: shotCount.shotsInside,
+      shotsOutside: shotCount.shotsOutside,
+      shotsPost: shotCount.shotsPost,
+      goals: e1t.filter(e => e.type === 'goal' && !e.isOpponentGoal && e.result !== 'contra').length,
       corners: e1t.filter(e => e.type === 'corner').length,
       saves: savesAll.length,
       savesSimple: savesAll.filter(e => e.result === 'simple' || e.details?.saveDifficulty === 'simple').length,
@@ -5052,7 +5063,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 animate-fade-in">
                   <div
                     className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-                    onClick={() => { setGoalStep(null); setPendingGoalTime(null); }}
+                    onClick={() => { setGoalStep(null); setPendingGoalTime(null); pendingGoalZoneRef.current = null; setPendingGoalZone(null); }}
                     aria-hidden="true"
                   />
                   <div className="relative w-full max-w-md bg-zinc-950 border-2 border-green-500/40 rounded-2xl shadow-2xl shadow-green-500/10 overflow-hidden">
@@ -5094,7 +5105,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         Gol Adversário
                       </button>
                       <button
-                        onClick={() => { setGoalStep(null); setPendingGoalTime(null); setPendingGoalMethod(null); setPendingGoalType(null); setPendingGoalIsOpponent(false); setPendingGoalPlayerId(null); setPendingAssistPlayerId(null); }}
+                        onClick={() => { setGoalStep(null); setPendingGoalTime(null); setPendingGoalMethod(null); setPendingGoalType(null); setPendingGoalIsOpponent(false); setPendingGoalPlayerId(null); setPendingAssistPlayerId(null); pendingGoalZoneRef.current = null; setPendingGoalZone(null); }}
                         className="w-full px-4 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-400 font-bold uppercase text-xs rounded-xl transition-colors"
                       >
                         Cancelar
@@ -5785,6 +5796,8 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           return;
                         }
                         applyPreActionClockBehavior('goal');
+                        pendingGoalZoneRef.current = courtZone;
+                        setPendingGoalZone(courtZone);
                         setPendingGoalTime(null);
                         setGoalStep('team');
                         setPendingGoalIsOpponent(false);
@@ -5870,13 +5883,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           className="h-full min-h-0 w-full flex-1"
                           counts={liveShotZoneHeat}
                           sidesInverted={liveCourtSidesInverted(currentPeriod, clockSnapshot.state)}
-                          selectedZone={actionFlow?.shotOriginZone ?? courtZone}
+                          selectedZone={zoneFrozenForGoal(goalStep) ? pendingGoalZone : (actionFlow?.shotOriginZone ?? courtZone)}
                           onClearZone={() => {
-                            if (actionFlow) return;
+                            if (actionFlow || zoneFrozenForGoal(goalStep)) return;
                             setCourtZone(null);
                           }}
                           onSelectZone={(zone) => {
-                            if (actionFlow || shouldDisableRealtimeEventButtons) return;
+                            if (actionFlow || zoneFrozenForGoal(goalStep) || shouldDisableRealtimeEventButtons) return;
                             setCourtZone((current) => (current === zone ? null : zone));
                           }}
                           zoneActions={
@@ -5905,6 +5918,8 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                     return;
                                   }
                                   applyPreActionClockBehavior('goal');
+                                  pendingGoalZoneRef.current = courtZone;
+                                  setPendingGoalZone(courtZone);
                                   setPendingGoalTime(null);
                                   setGoalStep('team');
                                   setPendingGoalIsOpponent(false);
@@ -6549,8 +6564,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   {/* Estatísticas (pré-intervalo, period === 1T) */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                      <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Gols</p>
+                      <p className="text-green-400 text-2xl font-black" data-testid="interval-goals">{firstHalfStats.goals}</p>
+                    </div>
+                    <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Chutes</p>
-                      <p className="text-[#00f0ff] text-2xl font-black">{firstHalfStats.shots}</p>
+                      <p className="text-[#00f0ff] text-2xl font-black" data-testid="interval-shots">{firstHalfStats.shots}</p>
                     </div>
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Escanteios</p>
@@ -6603,6 +6622,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         {firstHalfStats.shots > 0 && (
                           <p className="text-zinc-500 text-xs">{(100 * firstHalfStats.shotsOutside / firstHalfStats.shots).toFixed(0)}%</p>
                         )}
+                      </div>
+                      <div>
+                        <p className="text-zinc-500 text-[10px] font-bold uppercase mb-1">Trave</p>
+                        <p className="text-amber-300 text-xl font-black" data-testid="interval-woodwork">{firstHalfStats.shotsPost}</p>
                       </div>
                       <div>
                         <p className="text-zinc-500 text-[10px] font-bold uppercase mb-1">Com posse</p>

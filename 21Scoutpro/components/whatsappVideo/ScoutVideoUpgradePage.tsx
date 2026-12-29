@@ -7,6 +7,7 @@ import {
   PLANOS_UPGRADE,
   UPGRADE_CTA_HREF,
   avaliarGatingUi,
+  motivoParaTecnico,
 } from '../../utils/whatsappVideoCobranca';
 
 type DemoEstado = 'experiencia' | 'dia8' | 'mes';
@@ -67,10 +68,10 @@ export const ScoutVideoUpgradePage: React.FC = () => {
       <main className="mx-auto max-w-5xl px-4 py-10 space-y-8">
         <div
           role="status"
-          data-testid="scout-video-rascunho"
+          data-testid="scout-video-cobranca-desligada"
           className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-50"
         >
-          Rascunho. A cobrança está desligada. Esta página não pede cartão, não manda Pix e não
+          A cobrança está desligada. Esta página não pede cartão, não manda Pix e não
           abre checkout. O robô do WhatsApp também não cobra.
         </div>
 
@@ -129,7 +130,7 @@ export const ScoutVideoUpgradePage: React.FC = () => {
         <section className="rounded-2xl border border-zinc-800 p-5 space-y-4">
           <h2 className="text-lg font-bold">Simulação local do gating</h2>
           <p className="text-sm text-zinc-400">
-            Só para conferir o rascunho. Nada é gravado e nenhum pagamento é chamado.
+            Só para conferir o plano. Nada é gravado e nenhum pagamento é chamado.
           </p>
           <div className="flex flex-wrap gap-2">
             {(
@@ -162,7 +163,7 @@ export const ScoutVideoUpgradePage: React.FC = () => {
             </div>
             <div>
               <dt className="text-zinc-500">Motivo</dt>
-              <dd data-testid="scout-video-gating-motivo">{gating.motivo}</dd>
+              <dd data-testid="scout-video-gating-motivo">{motivoParaTecnico(gating.motivo)}</dd>
             </div>
             <div>
               <dt className="text-zinc-500">Cobra</dt>

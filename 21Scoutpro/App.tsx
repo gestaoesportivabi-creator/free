@@ -714,7 +714,7 @@ export default function App() {
 
   // Últimas 5 partidas salvas para o card Últimas partidas (bolinhas V/D/E)
   const lastMatchResults = useMemo((): ('V' | 'D' | 'E')[] => {
-    const withResult = (matches || []).filter(m => m && m.teamStats && (m.result === 'V' || m.result === 'D' || m.result === 'E'));
+    const withResult = (matches || []).filter(m => m && isMatchFinalizedForScout(m) && m.teamStats && (m.result === 'V' || m.result === 'D' || m.result === 'E'));
     const sorted = [...withResult].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     return sorted.slice(0, 5).map(m => m.result);
   }, [matches]);

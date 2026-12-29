@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import type { PostMatchEvent } from '../types';
+import { listPostMatchEvents } from './postMatchEventList';
+
+const goal: PostMatchEvent = {
+  id: 'g1',
+  time: '04:10',
+  period: '1T',
+  playerId: 'p1',
+  playerName: 'Ana',
+  action: 'goal',
+  tipo: 'Gol',
+  subtipo: 'A favor',
+  shotOriginZone: 'AREA_ADV',
+};
+
+describe('lista de lances do pós-jogo', () => {
+  it('mostra cada lance, com tempo, atleta, ação e zona', () => {
+    const rows = listPostMatchEvents([goal]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      time: '04:10',
+      period: '1T',
+      player: 'Ana',
+      action: 'Gol · A favor',
+      zone: 'Área adv.',
+    });
+  });
+});

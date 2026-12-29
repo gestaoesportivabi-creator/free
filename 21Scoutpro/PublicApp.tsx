@@ -160,9 +160,9 @@ export function PublicApp() {
     }
     if (route === 'scoutVideo') {
       applyRouteMeta({
-        title: 'Scout 21 Vídeo — planos em rascunho | SCOUT21',
+        title: 'Scout 21 Vídeo — planos | SCOUT21',
         description:
-          'Rascunho: 7 dias no WhatsApp, depois R$ 49 o jogo ou R$ 149 o mês. Sem cobrança nesta página. A conta do app continua 30 dias.',
+          '7 dias no WhatsApp, depois R$ 49 o jogo ou R$ 149 o mês. Sem cobrança nesta página. A conta do app continua 30 dias.',
         path: SCOUT_VIDEO_PATH,
       });
       trackPageView(SCOUT_VIDEO_PATH);

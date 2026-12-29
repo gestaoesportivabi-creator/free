@@ -3,6 +3,7 @@ import type { MatchRecord, MatchStats } from '../types';
 import {
   applyDerivedShotsOnTarget,
   countShotsOnTarget,
+  countWoodworkShots,
   shotResultToAction,
 } from './shotsOnTarget';
 
@@ -67,6 +68,10 @@ describe('chutes no gol', () => {
     const count = countShotsOnTarget(scenarioLog);
     expect(count.team).toBe(1);
     expect(count.byPlayer.p1).toBe(1);
+  });
+
+  it('a trave tem contagem própria e não entra no chute no gol', () => {
+    expect(countWoodworkShots(scenarioLog)).toBe(1);
   });
 
   it('a trave não vira chute no gol na coleta', () => {

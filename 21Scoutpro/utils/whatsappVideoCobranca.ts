@@ -57,6 +57,22 @@ export const PLANOS_UPGRADE: PlanoUpgrade[] = [
   },
 ];
 
+const MOTIVO_PARA_TECNICO: Record<string, string> = {
+  experiencia: 'Ainda nos 7 dias grátis',
+  plano_mes: 'Plano do mês',
+  plano_jogo: 'Jogo avulso',
+  dia_8: 'Os 7 dias grátis acabaram',
+  cota_clipes: 'Os 3 clipes grátis acabaram',
+  jogo_pago: 'Este clipe passa de 60 segundos',
+  sem_opt_in: 'A análise no WhatsApp ainda não foi ligada',
+  oferta: 'É preciso escolher um plano',
+};
+
+/** Texto da tela. O código interno continua só na regra de liberação. */
+export function motivoParaTecnico(motivo: string): string {
+  return MOTIVO_PARA_TECNICO[motivo] ?? 'Situação do plano';
+}
+
 export function isScoutVideoPath(path: string): boolean {
   const p = path.replace(/\/$/, '') || '/';
   return p === SCOUT_VIDEO_PATH;

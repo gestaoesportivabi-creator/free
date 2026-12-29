@@ -13,6 +13,7 @@ import {
   avaliarGatingUi,
   catalogoUpgrade,
   isScoutVideoPath,
+  motivoParaTecnico,
 } from './whatsappVideoCobranca';
 
 const OPT_IN = new Date('2026-12-01T12:00:00.000Z');
@@ -77,5 +78,12 @@ describe('upgrade Scout 21 Vídeo', () => {
     expect(quinto.permitido).toBe(false);
     expect(quinto.oferta).toBe(true);
     expect(quinto.checkout).toBe(false);
+  });
+
+  it('a tela fala com o técnico, sem código interno', () => {
+    expect(motivoParaTecnico('dia_8')).toBe('Os 7 dias grátis acabaram');
+    expect(motivoParaTecnico('plano_mes')).toBe('Plano do mês');
+    expect(motivoParaTecnico('dia_8')).not.toContain('dia_8');
+    expect(motivoParaTecnico('plano_mes')).not.toContain('plano_mes');
   });
 });

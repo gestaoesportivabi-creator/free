@@ -32,6 +32,9 @@ import { ShotHeatMap } from './liveScout/ShotHeatMap';
 import { selectAllAvailablePrepAthletes } from '../utils/prepSelectAll';
 import { isOurFinalization } from '../utils/shotCourtZones';
 import { resolveLiveTeamName } from '../utils/liveTeamName';
+import { matchResultLabel, matchResultTone } from '../utils/matchResultLabel';
+import { countWoodworkShots } from '../utils/shotsOnTarget';
+import { listPostMatchEvents } from '../utils/postMatchEventList';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
 const EMPTY_TECHNICAL_ANALYSIS: TechnicalAnalysis = {
@@ -2415,8 +2418,13 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     )}
                                     {item.type === 'saved' && (
                                         <div className="mt-2 flex items-center gap-2">
-                                            <span className={`text-xs font-bold ${(item as MatchRecord).result === 'V' ? 'text-green-400' : (item as MatchRecord).result === 'D' ? 'text-red-400' : 'text-yellow-400'}`}>
-                                                {(item as MatchRecord).result === 'V' ? 'Vitória' : (item as MatchRecord).result === 'D' ? 'Derrota' : 'Empate'}
+                                            <span className={`text-xs font-bold ${
+                                                matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'live' ? 'text-[#00f0ff]'
+                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'win' ? 'text-green-400'
+                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'loss' ? 'text-red-400'
+                                                : 'text-yellow-400'
+                                            }`}>
+                                                {matchResultLabel((item as MatchRecord).status, (item as MatchRecord).result)}
                                             </span>
                                             <span className="text-zinc-500 text-xs">
                                                 {(item as MatchRecord).goalsFor} x {(item as MatchRecord).goalsAgainst}
@@ -3168,8 +3176,13 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             </div>
                             <div>
                                 <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Resultado</span>
-                                <p className={`font-bold text-sm ${selectedMatch.result === 'V' ? 'text-green-400' : selectedMatch.result === 'D' ? 'text-red-400' : 'text-yellow-400'}`}>
-                                    {selectedMatch.result === 'V' ? 'Vitória' : selectedMatch.result === 'D' ? 'Derrota' : 'Empate'}
+                                <p className={`font-bold text-sm ${
+                                    matchResultTone(selectedMatch.status, selectedMatch.result) === 'live' ? 'text-[#00f0ff]'
+                                    : matchResultTone(selectedMatch.status, selectedMatch.result) === 'win' ? 'text-green-400'
+                                    : matchResultTone(selectedMatch.status, selectedMatch.result) === 'loss' ? 'text-red-400'
+                                    : 'text-yellow-400'
+                                }`} data-testid="match-result-label">
+                                    {matchResultLabel(selectedMatch.status, selectedMatch.result)}
                                 </p>
                             </div>
                         </div>
@@ -3299,6 +3312,14 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Chutes Fora</span>
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.shotsOffTarget}</p>
                                 </div>
+                                <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800" data-testid="stat-woodwork">
+                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Trave</span>
+                                    <p className="text-white text-2xl font-black">
+                                      {matchNeedsEventLogFetch(selectedMatch) || eventLogLoading
+                                        ? '—'
+                                        : countWoodworkShots(selectedMatch.postMatchEventLog || [])}
+                                    </p>
+                                </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
                                     <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes (c/ Bola)</span>
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.tacklesWithBall}</p>
@@ -3355,6 +3376,35 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                   ));
                                 })()}
                             </div>
+                        )}
+                        {selectedMatch.teamStats && (
+                          <div className="mt-6" data-testid="post-match-event-list">
+                            <h4 className="text-white font-bold uppercase text-xs mb-3">Lances da partida</h4>
+                            {matchNeedsEventLogFetch(selectedMatch) || eventLogLoading ? (
+                              <p className="text-zinc-400 text-sm font-bold">Carregando lances.</p>
+                            ) : (() => {
+                              const names: Record<string, string> = {};
+                              players.forEach((player) => {
+                                names[String(player.id).trim()] = player.nickname?.trim() || player.name;
+                              });
+                              const rows = listPostMatchEvents(selectedMatch.postMatchEventLog, names);
+                              if (rows.length === 0) {
+                                return <p className="text-zinc-500 text-sm">Nenhum lance gravado nesta partida.</p>;
+                              }
+                              return (
+                                <ol className="space-y-2 max-h-80 overflow-y-auto">
+                                  {rows.map((row) => (
+                                    <li key={row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs">
+                                      <span className="text-zinc-400 font-mono">{row.period} {row.time}</span>
+                                      <span className="text-white font-bold">{row.player}</span>
+                                      <span className="text-[#00f0ff]">{row.action}</span>
+                                      <span className="text-zinc-500">{row.zone}</span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              );
+                            })()}
+                          </div>
                         )}
                     </div>
                 </div>
