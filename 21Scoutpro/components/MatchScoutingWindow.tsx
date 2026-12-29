@@ -21,7 +21,7 @@ import { isPersistedServerMatchId } from '../utils/matchUpsert';
 import { matchNeedsEventLogFetch, omitUnhydratedEventLog } from '../utils/matchListState';
 import { preservePossessionSeconds, readPossessionSeconds } from '../utils/possessionStats';
 import { readKickoffTime } from '../utils/reopenRealtimeCollection';
-import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { athleteRosterLabel, eventAthleteDisplayName } from '../utils/athleteRosterLabel';
 import { saveLaterUi, statusForScoutSave } from '../utils/matchStatus';
 import { isWoodworkShot, shotResultToAction } from '../utils/shotsOnTarget';
 import { buildStartingLineupSave, LineupDraftRecord, shouldPersistStartingLineup } from '../utils/startingLineupDraft';
@@ -65,6 +65,7 @@ import {
 } from '../content/clockProductTour';
 import { ClockHelpPanel } from './guide/ClockHelpPanel';
 import { LiveScoutCourt } from './liveScout/LiveScoutCourt';
+import { ShotHeatMap } from './liveScout/ShotHeatMap';
 import {
   aggregateShotZoneHeat,
   eventTypeUsesCourtZone,
@@ -3031,7 +3032,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       playerName:
         pid === TEAM_EVENT_FAKE_PLAYER_ID
           ? TEAM_EVENT_FAKE_PLAYER_NAME
-          : (player?.nickname || player?.name || ''),
+          : eventAthleteDisplayName(player, player?.name),
       time: evtTime,
       period: evtPeriod,
       result,
@@ -3090,7 +3091,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       playerName:
         pid === TEAM_EVENT_FAKE_PLAYER_ID
           ? TEAM_EVENT_FAKE_PLAYER_NAME
-          : (player?.nickname?.trim() || player?.name || ''),
+          : eventAthleteDisplayName(player, player?.name),
       time: evtTime,
       period: evtPeriod,
       result: difficulty,
@@ -3277,7 +3278,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       id: `shot-${Date.now()}`,
       type: 'shot',
       playerId: pid,
-      playerName: player?.nickname?.trim() || player?.name || '',
+      playerName: eventAthleteDisplayName(player, player?.name),
       time: evtTime,
       period: evtPeriod,
       result,
@@ -3648,7 +3649,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       return {
         ...event,
         assistPlayerId: assistId ?? undefined,
-        assistPlayerName: assist ? (assist.nickname?.trim() || assist.name) : undefined,
+        assistPlayerName: assist ? eventAthleteDisplayName(assist, assist.name) : undefined,
       };
     }));
     setAssistClosedGoalIds((prev) => (prev.includes(goalId) ? prev : [...prev, goalId]));
@@ -4014,7 +4015,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     const relationships = processPlayerRelationships(e1t);
     const getPlayerName = (id: string) => {
       const p = players.find(pl => String(pl.id).trim() === id);
-      return (p?.nickname?.trim() || p?.name) ?? id;
+      return p ? eventAthleteDisplayName(p, p.name) : id;
     };
 
     const duplasList: { id1: string; id2: string; passes: number; name1: string; name2: string }[] = [];
@@ -4515,13 +4516,14 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   Mostrando últimos {EVENT_LOG_TABLE_CAP} de {eventLogRowsForTable.total}
                 </p>
               )}
-              <table className="w-full min-w-[560px] text-left border-collapse">
+              <table className="w-full min-w-[640px] text-left border-collapse">
                 <thead className="sticky top-0 bg-zinc-900 border-b-2 border-zinc-700 z-10">
                   <tr>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Tempo</th>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Atleta</th>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Ação</th>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Subtipo / Resultado</th>
+                    <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Zona</th>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Extra</th>
                     <th className="p-2 text-zinc-400 text-xs font-bold uppercase">Ações</th>
                   </tr>
@@ -4587,7 +4589,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 </select>
                               )
                             ) : (
-                              <span className="text-white text-sm">{event.playerName ?? '—'}</span>
+                              <span className="text-white text-sm">{eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.playerId || '').trim()), event.playerName)}</span>
                             )}
                           </td>
                           <td className="p-2">
@@ -4657,6 +4659,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                             ) : (
                               <span className="text-zinc-400 text-sm">{event.subtipo || '—'}</span>
                             )}
+                          </td>
+                          <td className="p-2" data-testid="event-log-zone">
+                            <span className="text-zinc-400 text-sm">
+                              {event.shotOriginZone
+                                ? shotOriginZoneLabel(event.shotOriginZone)
+                                : (event.result && lateralToZoneLabel[event.result] ? lateralToZoneLabel[event.result] : '—')}
+                            </span>
                           </td>
                           <td className="p-2">
                             {isEditing && draft && draft.type === 'goal' ? (
@@ -4894,7 +4903,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         {expelledPlayerIds
                           .map((eid) => {
                             const p = players.find((x) => String(x.id).trim() === eid);
-                            return p ? (p.nickname?.trim() || p.name) : eid;
+                            return p ? eventAthleteDisplayName(p, p.name) : eid;
                           })
                           .join(', ')}
                         . Ajuste os atletas em quadra quando quiser (máx. 5).
@@ -6645,7 +6654,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               <div className="flex items-center justify-between p-6 border-b border-zinc-800">
                 <h3 className="text-xl font-black text-white uppercase tracking-wide flex items-center gap-3">
                   <Clock className="text-yellow-500" size={24} />
-                  Resumo (pré-intervalo)
+                  Intervalo do 1º tempo
                 </h3>
                 <button
                   onClick={() => setShowIntervalAnalysis(false)}
@@ -6681,39 +6690,77 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Chutes</p>
                       <p className="text-[#00f0ff] text-2xl font-black" data-testid="interval-shots">{firstHalfStats.shots}</p>
+                      <p className="text-zinc-500 text-[11px] mt-1">Sem contar o gol</p>
                     </div>
+                    <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                      <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Trave</p>
+                      <p className="text-amber-300 text-2xl font-black" data-testid="interval-woodwork">{firstHalfStats.shotsPost}</p>
+                    </div>
+                    {firstHalfStats.corners > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Escanteios</p>
                       <p className="text-amber-400 text-2xl font-black">{firstHalfStats.corners}</p>
                     </div>
+                    )}
+                    {firstHalfStats.saves > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Defesas (total)</p>
                       <p className="text-purple-400 text-2xl font-black">{firstHalfStats.saves}</p>
                     </div>
+                    )}
+                    {firstHalfStats.savesSimple > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Defesas simples</p>
                       <p className="text-purple-300 text-2xl font-black">{firstHalfStats.savesSimple}</p>
                     </div>
+                    )}
+                    {firstHalfStats.savesHard > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Defesas difíceis</p>
                       <p className="text-purple-500 text-2xl font-black">{firstHalfStats.savesHard}</p>
                     </div>
+                    )}
+                    {firstHalfStats.savesOutside > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Defesa pra fora</p>
                       <p className="text-slate-400 text-2xl font-black">{firstHalfStats.savesOutside}</p>
                     </div>
+                    )}
+                    {firstHalfStats.fouls > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Faltas</p>
                       <p className="text-orange-400 text-2xl font-black">{firstHalfStats.fouls}</p>
                     </div>
+                    )}
+                    {firstHalfStats.cards > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Cartões</p>
                       <p className="text-yellow-400 text-2xl font-black">{firstHalfStats.cards}</p>
                     </div>
+                    )}
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Tempo</p>
                       <p className="text-red-400 text-2xl font-black font-mono">{formatTime(matchTime)}</p>
                     </div>
+                  </div>
+
+                  <ShotHeatMap events={matchEvents.filter((event) => event.period === '1T')} />
+
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2" data-testid="interval-highlights">
+                    <p className="text-zinc-400 text-xs font-bold uppercase">Destaques do 1º tempo</p>
+                    {(() => {
+                      const goals = matchEvents.filter((event) => event.period === '1T' && event.type === 'goal' && !event.isOpponentGoal && event.result !== 'contra');
+                      const authors = goals.map((event) => eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.playerId || '').trim()), event.playerName));
+                      const notes: string[] = [];
+                      if (authors.length > 0) notes.push(`Gol de ${authors.join(', ')}.`);
+                      if (firstHalfStats.shotsOutside > firstHalfStats.shotsInside) notes.push('Mais chutes para fora do que no gol.');
+                      if (firstHalfStats.fouls >= 4) notes.push('Muitas faltas neste tempo.');
+                      if (goalsAgainst > goalsFor) notes.push('O placar está atrás. Vale ajustar a marcação.');
+                      if (notes.length === 0) notes.push('Sem destaque forte neste tempo.');
+                      return notes.slice(0, 3).map((note) => (
+                        <p key={note} className="text-sm text-zinc-200">{note}</p>
+                      ));
+                    })()}
                   </div>
 
                   {/* Chutes dentro/fora e posse de bola (antes do intervalo) */}
@@ -6733,10 +6780,6 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         {firstHalfStats.shots > 0 && (
                           <p className="text-zinc-500 text-xs">{(100 * firstHalfStats.shotsOutside / firstHalfStats.shots).toFixed(0)}%</p>
                         )}
-                      </div>
-                      <div>
-                        <p className="text-zinc-500 text-[10px] font-bold uppercase mb-1">Trave</p>
-                        <p className="text-amber-300 text-xl font-black" data-testid="interval-woodwork">{firstHalfStats.shotsPost}</p>
                       </div>
                       <div>
                         <p className="text-zinc-500 text-[10px] font-bold uppercase mb-1">Com posse</p>
@@ -6818,7 +6861,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                               >
                                 <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>
-                                <span className="text-white font-bold">{event.playerName || 'N/A'}</span>
+                                <span className="text-white font-bold">{eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.playerId || '').trim()), event.playerName)}</span>
                                 <span className="text-[#00f0ff]">{event.tipo}</span>
                                 {event.subtipo && (
                                   <>
@@ -6833,7 +6876,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                               >
                                 <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>
-                                <span className="text-white font-bold">{event.passToPlayerName || 'N/A'}</span>
+                                <span className="text-white font-bold">{eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.passToPlayerId || '').trim()), event.passToPlayerName)}</span>
                                 <span className="text-[#00f0ff]">Recebeu passe</span>
                                 {zone && <span className="text-zinc-500 ml-1">{zone}</span>}
                               </div>,
@@ -6845,7 +6888,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                             >
                               <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>
-                              <span className="text-white font-bold">{event.playerName || 'N/A'}</span>
+                              <span className="text-white font-bold">{eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.playerId || '').trim()), event.playerName)}</span>
                               <span className="text-[#00f0ff]">{event.tipo}</span>
                               {event.subtipo && (
                                 <>

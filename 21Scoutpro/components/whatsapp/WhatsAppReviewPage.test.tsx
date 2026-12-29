@@ -88,7 +88,7 @@ describe('tela de revisão do WhatsApp', () => {
   it('mostra fixture sintética, esconde passe e não trata rastreio como atleta', () => {
     render();
     expect(container.querySelector('[data-testid="aviso-sintetico"]')?.textContent).toMatch(
-      /sintéticos/i,
+      /Não é partida real/i,
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(

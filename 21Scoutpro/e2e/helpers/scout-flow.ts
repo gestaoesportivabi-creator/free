@@ -276,7 +276,7 @@ export async function abrirColetaQaPosJogo(page: Page, preferredKind: QaMatchKin
 
   const selectorVisible = await page
     .getByTestId('scouting-open')
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 2_000 })
     .then(() => true)
     .catch(() => false);
 
@@ -284,6 +284,11 @@ export async function abrirColetaQaPosJogo(page: Page, preferredKind: QaMatchKin
     await expect(page.getByTestId('scouting-open')).toBeVisible();
     await page.getByTestId('scouting-open').click();
     await prepararElencoPosJogo(page);
+  } else if (await isVisible(page, 'prep-fill-after-scheduled')) {
+    await page.getByTestId('prep-fill-after-scheduled').click();
+    await prepararElencoPosJogo(page);
+  } else if (await isVisible(page, 'prep-fill-after')) {
+    await page.getByTestId('prep-fill-after').click();
   } else {
     throw new Error('Nao foi possivel abrir a coleta QA de pos-jogo pelo seletor dedicado. Normalize a partida QA antes do teste quando o card estiver reaproveitando estado salvo.');
   }

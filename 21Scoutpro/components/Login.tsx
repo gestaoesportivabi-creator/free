@@ -237,7 +237,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5 pt-1">
+            <div className="flex flex-col gap-3 pt-3">
               <button
                 type="button"
                 onClick={() => {
@@ -245,7 +245,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
                   setError('');
                   setSuccessMsg('');
                 }}
-                className="w-full text-[10px] text-zinc-400 hover:text-[#00f0ff] font-light underline transition-colors text-center"
+                className="w-full min-h-[44px] text-sm text-zinc-300 hover:text-[#00f0ff] font-medium underline transition-colors text-center"
               >
                 Esqueci minha senha
               </button>
@@ -256,7 +256,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
                   setError('');
                   setSuccessMsg('');
                 }}
-                className="w-full text-[10px] text-zinc-400 hover:text-[#00f0ff] font-light underline transition-colors text-center"
+                className="w-full min-h-[44px] text-sm text-zinc-300 hover:text-[#00f0ff] font-medium underline transition-colors text-center"
               >
                 Entrar com link mágico
               </button>

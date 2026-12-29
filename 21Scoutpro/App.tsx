@@ -48,6 +48,7 @@ import { DashboardSquadAvailability } from './components/DashboardSquadAvailabil
 import { DashboardNextGameCard } from './components/DashboardNextGameCard';
 import { DashboardConditionCard } from './components/DashboardConditionCard';
 import { FirstMatchOnboarding } from './components/FirstMatchOnboarding';
+import { DashboardNewGame } from './components/DashboardNewGame';
 import { SPORT_CONFIGS } from './constants';
 import { BarChart3, Clock, Trophy, Ambulance, UserX, UserCheck, Menu, AlertTriangle, MessageCircle } from 'lucide-react';
 import { User, MatchRecord, Player, PhysicalAssessment, WeeklySchedule, StatTargets, PlayerTimeControl, Team, Championship, SubscriptionPlanName } from './types';
@@ -2659,6 +2660,26 @@ export default function App() {
                 onCreateFirstMatch={() => handleTabChange('table')}
               />
 
+              <DashboardNewGame
+                onSave={async (game) => {
+                  try {
+                    const saved = await championshipMatchesApi.create({
+                      date: game.date,
+                      time: game.time,
+                      opponent: game.opponent,
+                      competition: 'Amistoso',
+                      location: 'Mandante',
+                    });
+                    if (!saved) return false;
+                    setChampionshipMatches((prev) => [...prev, saved]);
+                    return true;
+                  } catch (error) {
+                    console.error('Erro ao salvar jogo pelo painel:', error);
+                    return false;
+                  }
+                }}
+              />
+
               <section className="shrink-0">
                 <DashboardNextGameCard
                   nextMatch={overviewStats.nextMatch}
@@ -2747,6 +2768,11 @@ export default function App() {
           assistantActive={assistantOpen}
           onOpenWhatsAppReview={isAthleteUser ? undefined : openWhatsAppReview}
           whatsappReviewActive={whatsappReviewOpen}
+          onOpenScoutVideo={isAthleteUser ? undefined : () => {
+            setAssistantOpen(false);
+            setWhatsappReviewOpen(false);
+            setCurrentRoute('scoutVideo');
+          }}
           onLogout={() => {
               clearAllUserData(true);
             setCurrentUser(null);

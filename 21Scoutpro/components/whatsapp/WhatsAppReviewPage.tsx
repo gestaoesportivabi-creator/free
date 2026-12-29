@@ -192,7 +192,7 @@ function CartoesRastreio({ tracks }: { tracks: TrackWhatsApp[] }) {
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wider text-zinc-400">Confiança</dt>
-              <dd className="text-zinc-200">{formatarMedida(track.confianca) || 'não medido'}</dd>
+              <dd className="text-zinc-200">{track.confianca == null ? 'não medido' : `${Math.round(track.confianca * 100)}%`}</dd>
             </div>
           </dl>
         </article>
@@ -293,7 +293,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           className="rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"
           data-testid="aviso-sintetico"
         >
-          Dados sintéticos de demonstração. Não é partida real e nada é gravado no banco.
+          Exemplo para treinar a revisão. Não é partida real e nada é gravado.
         </div>
 
         <label className={ROTULO}>
@@ -470,9 +470,9 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         </section>
 
         <section className={SECAO}>
-          <h2 className={TITULO}>Rastreios (não são atletas)</h2>
+          <h2 className={TITULO}>Quem aparece no vídeo</h2>
           <p className={AJUDA} data-testid="aviso-rastreio">
-            O número do rastreio não é o atleta. A tabela por jogador fica vazia até você dizer quem é quem.
+            O número que o vídeo achou ainda não é o atleta. A tabela por jogador fica vazia até você dizer quem é quem.
           </p>
           {jogo.tracks.length === 0 ? (
             <div
@@ -511,7 +511,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
                         <td className="py-2 pr-3">{formatarMedida(track.trocas) || 'não medido'}</td>
                         <td className="py-2 pr-3">{formatarMedida(track.desarmes) || 'não medido'}</td>
                         <td className="py-2 pr-3">{formatarMedida(track.disputas) || 'não medido'}</td>
-                        <td className="py-2">{formatarMedida(track.confianca) || 'não medido'}</td>
+                        <td className="py-2">{track.confianca == null ? 'não medido' : `${Math.round(track.confianca * 100)}%`}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -520,7 +520,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             </>
           )}
           <p className="text-xs leading-relaxed text-zinc-400" data-testid="passes-ocultos">
-            Passe fica de fora desta revisão. A folha não mostra passe, mesmo se o vídeo trouxe a contagem.
+            Passe fica de fora desta revisão, mesmo se o vídeo tiver contado passes.
           </p>
         </section>
 
@@ -551,7 +551,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
                         {rotuloRastreio(lance.track_id)}
                         {lance.numero_camisa != null ? ` · camisa ${lance.numero_camisa}` : ' · sem número'}
                         {lance.atleta ? ` · ${lance.atleta}` : ' · atleta ainda não identificado'}
-                        {lance.confianca != null ? ` · confiança ${lance.confianca}` : ''}
+                        {lance.confianca != null ? ` · certeza ${Math.round(lance.confianca * 100)}%` : ''}
                       </p>
                     </div>
                     <span

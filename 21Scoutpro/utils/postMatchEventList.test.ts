@@ -26,4 +26,17 @@ describe('lista de lances do pós-jogo', () => {
       zone: 'Área adv.',
     });
   });
+
+  it('chute com apelido automático mostra o nome completo do elenco', () => {
+    const shot: PostMatchEvent = {
+      ...goal,
+      id: 's1',
+      action: 'shotOn',
+      tipo: 'Finalização',
+      subtipo: 'No gol',
+      playerName: 'QA',
+    };
+    const rows = listPostMatchEvents([shot], { p1: 'QA Atleta 2' });
+    expect(rows[0].player).toBe('QA Atleta 2');
+  });
 });

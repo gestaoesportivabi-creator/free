@@ -33,7 +33,7 @@ export function listPostMatchEvents(
       id: event.id,
       time: event.time || '—',
       period: event.period || '—',
-      player: named || lookedUp || '—',
+      player: lookedUp || named || '—',
       action: actionLabel(event),
       zone: zoneId ? shotOriginZoneLabel(zoneId) : '—',
     };

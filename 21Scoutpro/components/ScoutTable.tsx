@@ -268,13 +268,18 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             onPostMatchOpenChange?.(showPostMatchSheet);
         }
     }, [showPostMatchSheet, onPostMatchOpenChange]);
-    const [preparationAthleteFilter, setPreparationAthleteFilter] = useState<'goleiros' | 'linha'>('goleiros'); // Goleiros | Atletas de linha na preparação
+    const [preparationAthleteFilter, setPreparationAthleteFilter] = useState<'todos' | 'goleiros' | 'linha'>('todos');
     const [preparationFutsalHint, setPreparationFutsalHint] = useState<string | null>(null);
 
-    const selectPrepAthleteFilter = useCallback((t: 'goleiros' | 'linha') => {
+    const selectPrepAthleteFilter = useCallback((t: 'todos' | 'goleiros' | 'linha') => {
         setPreparationFutsalHint(null);
         setPreparationAthleteFilter(t);
     }, []);
+    const prepAthletesVisible = (list: Player[]) => {
+        if (preparationAthleteFilter === 'goleiros') return list.filter((p) => p.position === 'Goleiro');
+        if (preparationAthleteFilter === 'linha') return list.filter((p) => p.position !== 'Goleiro');
+        return list;
+    };
 
     /** Futsal: mínimo 1 goleiro e 4 jogadores de linha. Ajusta aba e mensagem se faltar algo. */
     const validateFutsalLineupSelection = useCallback((): boolean => {
@@ -1917,7 +1922,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedScheduledMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(m.lineup)));
             beginPrepSession(m.lineup);
-            setShowRealtimePrepForSavedMatch(prepReopenTarget(m) === 'preparation');
+            setShowRealtimePrepForSavedMatch(isMatchNotExecuted(m) || prepReopenTarget(m) === 'preparation');
             setCollectionType(null);
             setViewMode('analysis');
         } else {
@@ -1928,7 +1933,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(linked?.lineup)));
             beginPrepSession(linked?.lineup);
             setShowRealtimePrepForSavedMatch(false);
-            setCollectionType(prepReopenTarget(linked) === 'preparation' ? 'realtime' : null);
+            setCollectionType('realtime');
             setPreparationMatchType('normal');
             setPreparationExtraTimeMinutes(5);
             setViewMode('analysis');
@@ -2530,6 +2535,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <h3 className="text-white font-bold uppercase text-sm flex items-center gap-2">
                                         <Users className="text-[#00f0ff]" size={16} /> Selecionar Atletas
                                     </h3>
+                                    <button type="button" onClick={() => selectPrepAthleteFilter('todos')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'todos' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Todos</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('goleiros')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'goleiros' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Goleiros</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('linha')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'linha' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Atletas de linha</button>
                                     <button
@@ -2550,7 +2556,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 </div>
                                 <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                                    {((preparationAthleteFilter === 'goleiros' ? (players || []).filter(p => p.position === 'Goleiro') : (players || []).filter(p => p.position !== 'Goleiro'))).map((player) => {
+                                    {prepAthletesVisible(players || []).map((player) => {
                                         const id = String(player.id).trim();
                                         const isSelected = selectedPlayersForMatch.has(id);
                                         const injured = isPlayerInjured(player);
@@ -2596,7 +2602,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         );
                                     })}
                                 </div>
-                                {((preparationAthleteFilter === 'goleiros' ? (players || []).filter(p => p.position === 'Goleiro') : (players || []).filter(p => p.position !== 'Goleiro'))).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
+                                {prepAthletesVisible(players || []).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-3">
@@ -2650,6 +2656,14 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     className="flex-1 px-6 py-4 bg-[#00f0ff] hover:bg-[#00d9e6] text-black font-black uppercase text-sm rounded-xl transition-colors shadow-[0_0_15px_rgba(0,240,255,0.3)] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
                                 >
                                     <Target size={20} /> Iniciar Scout da Partida (abre em nova aba)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPostMatchSheet(true)}
+                                    data-testid="prep-fill-after"
+                                    className="px-4 py-3 text-xs font-bold uppercase text-zinc-300 underline"
+                                >
+                                    Preencher depois do jogo
                                 </button>
                             </div>
                             {preparationFutsalHint && (
@@ -2710,6 +2724,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <h3 className="text-white font-bold uppercase text-sm flex items-center gap-2">
                                         <Users className="text-[#00f0ff]" size={16} /> Selecionar Atletas
                                     </h3>
+                                    <button type="button" onClick={() => selectPrepAthleteFilter('todos')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'todos' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Todos</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('goleiros')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'goleiros' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Goleiros</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('linha')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'linha' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Atletas de linha</button>
                                     <button
@@ -2729,7 +2744,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 </div>
                                 <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                                    {(preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro')).map((player) => {
+                                    {prepAthletesVisible(players).map((player) => {
                                         const id = String(player.id).trim();
                                         const isSelected = selectedPlayersForMatch.has(id);
                                         const injured = isPlayerInjured(player);
@@ -2775,7 +2790,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         );
                                     })}
                                 </div>
-                                {(preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro')).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
+                                {prepAthletesVisible(players).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
                             </div>
 
                             <div className="bg-zinc-950/80 rounded-3xl border border-zinc-800 p-6 shadow-lg">
@@ -2838,6 +2853,14 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 >
                                     <Play size={18} /> Iniciar Scout da Partida
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCollectionType('postmatch')}
+                                    data-testid="prep-fill-after-scheduled"
+                                    className="px-4 py-3 text-xs font-bold uppercase text-zinc-300 underline"
+                                >
+                                    Preencher depois do jogo
+                                </button>
                                 {preparationFutsalHint && (
                                     <div className="w-full max-w-lg rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-amber-200 text-sm text-center">
                                         {preparationFutsalHint}
@@ -2888,6 +2911,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <h3 className="text-white font-bold uppercase text-sm flex items-center gap-2">
                                         <Users className="text-[#00f0ff]" size={16} /> Selecionar Atletas
                                     </h3>
+                                    <button type="button" onClick={() => selectPrepAthleteFilter('todos')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'todos' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Todos</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('goleiros')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'goleiros' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Goleiros</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('linha')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'linha' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Atletas de linha</button>
                                     <button
@@ -2907,7 +2931,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 </div>
                                 <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                                    {(preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro')).map((player) => {
+                                    {prepAthletesVisible(players).map((player) => {
                                         const id = String(player.id).trim();
                                         const isSelected = selectedPlayersForMatch.has(id);
                                         const injured = isPlayerInjured(player);
@@ -2959,7 +2983,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         );
                                     })}
                                 </div>
-                                {(preparationAthleteFilter === 'goleiros' ? players.filter(p => p.position === 'Goleiro') : players.filter(p => p.position !== 'Goleiro')).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
+                                {prepAthletesVisible(players).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
                             </div>
 
                             <div className="flex flex-col items-center gap-3">
@@ -3203,6 +3227,65 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                         </div>
                     </div>
 
+                    <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg" data-testid="post-match-decided">
+                        <h3 className="text-white font-bold uppercase text-sm mb-3">Quem decidiu</h3>
+                        {(() => {
+                            const names: Record<string, string> = {};
+                            players.forEach((player) => {
+                                names[String(player.id).trim()] = athleteRosterLabel(player).label;
+                            });
+                            const goals = (selectedMatch.postMatchEventLog || []).filter((event) => event.action === 'goal' && event.subtipo !== 'Contra' && event.subtipo !== 'Sofrido');
+                            if (goals.length === 0) {
+                                return <p className="text-zinc-400 text-sm">Nenhum gol nosso nesta partida.</p>;
+                            }
+                            return (
+                                <ul className="space-y-1">
+                                    {goals.map((event) => (
+                                        <li key={event.id} className="text-sm text-white font-bold">
+                                            {names[String(event.playerId || '').trim()] || event.playerName || '—'} · {event.period} {event.time}
+                                        </li>
+                                    ))}
+                                </ul>
+                            );
+                        })()}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                data-testid="post-match-share"
+                                onClick={() => {
+                                    const text = `${selectedMatch.opponent}: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`;
+                                    if (navigator.share) {
+                                        void navigator.share({ title: 'Scout 21', text });
+                                    } else {
+                                        void navigator.clipboard?.writeText(text);
+                                    }
+                                }}
+                                className="px-4 py-2 rounded-xl bg-zinc-800 text-white text-xs font-bold uppercase"
+                            >
+                                Compartilhar
+                            </button>
+                            <button
+                                type="button"
+                                data-testid="post-match-pdf"
+                                onClick={() => {
+                                    void import('jspdf').then(({ jsPDF }) => {
+                                        const doc = new jsPDF();
+                                        doc.setFontSize(16);
+                                        doc.text('Scout 21 — pós-jogo', 14, 20);
+                                        doc.setFontSize(12);
+                                        doc.text(`${selectedMatch.opponent}`, 14, 32);
+                                        doc.text(`Placar: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`, 14, 40);
+                                        doc.text(`Data: ${formatDate(selectedMatch.date)}`, 14, 48);
+                                        doc.save(`scout21-${selectedMatch.opponent || 'jogo'}.pdf`);
+                                    });
+                                }}
+                                className="px-4 py-2 rounded-xl bg-[#00f0ff] text-black text-xs font-bold uppercase"
+                            >
+                                PDF
+                            </button>
+                        </div>
+                    </div>
+
                     <ShotHeatMap
                         events={selectedMatch.postMatchEventLog}
                         pending={matchNeedsEventLogFetch(selectedMatch) || eventLogLoading}
@@ -3329,7 +3412,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.tacklesWithoutBall}</p>
                                 </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
-                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes (C/A)</span>
+                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes no contra-ataque</span>
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.tacklesCounterAttack}</p>
                                 </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
@@ -3349,16 +3432,16 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                   const count = (pred: (e: (typeof log)[number]) => boolean) =>
                                     log.filter(pred).length;
                                   const tapeStats: { label: string; value: number }[] = [
-                                    { label: 'Faltas (fita)', value: count((e) => e.action === 'falta') },
-                                    { label: 'Cartões (fita)', value: count((e) => e.action === 'card') },
-                                    { label: 'Escanteios (fita)', value: count((e) => e.action === 'corner') },
-                                    { label: 'Laterais (fita)', value: count((e) => e.action === 'lateral') },
-                                    { label: 'Bloqueios (fita)', value: count((e) => e.action === 'block') },
-                                    { label: 'Defesas (fita)', value: count((e) => e.action === 'save') },
-                                    { label: 'Pênaltis (fita)', value: count((e) => e.action === 'penalty') },
-                                    { label: 'Tiros livres (fita)', value: count((e) => e.action === 'freeKick') },
+                                    { label: 'Faltas', value: count((e) => e.action === 'falta') },
+                                    { label: 'Cartões', value: count((e) => e.action === 'card') },
+                                    { label: 'Escanteios', value: count((e) => e.action === 'corner') },
+                                    { label: 'Laterais', value: count((e) => e.action === 'lateral') },
+                                    { label: 'Bloqueios', value: count((e) => e.action === 'block') },
+                                    { label: 'Defesas', value: count((e) => e.action === 'save') },
+                                    { label: 'Pênaltis', value: count((e) => e.action === 'penalty') },
+                                    { label: 'Tiros livres', value: count((e) => e.action === 'freeKick') },
                                     {
-                                      label: 'Finalizações (fita)',
+                                      label: 'Finalizações',
                                       value: count((e) => isOurFinalization(e)),
                                     },
                                   ];
@@ -3385,7 +3468,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             ) : (() => {
                               const names: Record<string, string> = {};
                               players.forEach((player) => {
-                                names[String(player.id).trim()] = player.nickname?.trim() || player.name;
+                                names[String(player.id).trim()] = athleteRosterLabel(player).label;
                               });
                               const rows = listPostMatchEvents(selectedMatch.postMatchEventLog, names);
                               if (rows.length === 0) {
@@ -3878,7 +3961,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 
                                 {/* Desarme Contra-Ataque */}
                                 <StatButton 
-                                    label="DESARME (C/A)" 
+                                    label="DESARME NO CONTRA-ATAQUE" 
                                     color="bg-green-600 text-white border-green-600" 
                                     icon={Zap} 
                                     onClick={() => handleStatButtonClick('tacklesCounter')}

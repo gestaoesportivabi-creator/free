@@ -34,6 +34,7 @@ const STAT_CATEGORIES: { key: keyof MatchStats; label: string; color: string }[]
 export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, competitionOptions = [] }) => {
     const [selectedStat, setSelectedStat] = useState<keyof MatchStats>('goals');
     const [competitionFilter, setCompetitionFilter] = useState('Todas');
+    const [matchFilter, setMatchFilter] = useState('Todas');
 
     const competitionSelectOptions = useMemo(() => {
         const fromTable = (competitionOptions || []).map((name) => String(name || '').trim()).filter(Boolean);
@@ -49,6 +50,7 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
 
         matches.forEach(match => {
             if (competitionFilter !== 'Todas' && match.competition !== competitionFilter) return;
+            if (matchFilter !== 'Todas' && match.id !== matchFilter) return;
 
             Object.entries(match.playerStats).forEach(([playerId, stats]) => {
                 if (!statsMap[playerId]) {
@@ -62,7 +64,7 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
         });
 
         return statsMap;
-    }, [matches, selectedStat, competitionFilter]);
+    }, [matches, selectedStat, competitionFilter, matchFilter]);
 
     const sortedPlayers = useMemo(() => {
         return players
@@ -112,6 +114,21 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
                             <option value="Todas">Todas</option>
                             {competitionSelectOptions.map(comp => (
                                 <option key={comp} value={comp}>{comp}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="flex flex-col">
+                        <label className="text-[10px] text-zinc-500 font-bold uppercase mb-1">Partida</label>
+                        <select
+                            value={matchFilter}
+                            onChange={(e) => setMatchFilter(e.target.value)}
+                            data-testid="ranking-match-filter"
+                            className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#10b981]"
+                        >
+                            <option value="Todas">Todas</option>
+                            {matches.map((match) => (
+                                <option key={match.id} value={match.id}>{match.opponent} · {match.date}</option>
                             ))}
                         </select>
                     </div>

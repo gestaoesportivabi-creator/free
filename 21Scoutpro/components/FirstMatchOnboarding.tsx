@@ -55,9 +55,9 @@ export const FirstMatchOnboarding: React.FC<FirstMatchOnboardingProps> = ({
         </div>
       </div>
       <ol className="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Etapas para a primeira partida">
-        <OnboardingStep icon={Shield} label="Equipe" complete={hasTeam} detail="Defina o nome do time nas configurações." />
-        <OnboardingStep icon={Users} label="Elenco" complete={playerCount > 0} detail={playerCount > 0 ? `${playerCount} atleta${playerCount === 1 ? '' : 's'} cadastrado${playerCount === 1 ? '' : 's'}.` : 'Cadastre ao menos um atleta para começar.'} />
-        <OnboardingStep icon={Flag} label="Primeiro jogo" complete={false} detail="Abra Dados do Jogo e escolha o tipo de coleta." />
+        <OnboardingStep icon={Users} label="Elenco" complete={playerCount > 0} detail={playerCount > 0 ? `${playerCount} atleta${playerCount === 1 ? '' : 's'} cadastrado${playerCount === 1 ? '' : 's'}.` : 'Cadastre o elenco.'} />
+        <OnboardingStep icon={Flag} label="Jogo" complete={false} detail="Crie o jogo com adversário, data e hora." />
+        <OnboardingStep icon={Shield} label="Coleta" complete={false} detail="Abra a partida e marque os lances." />
       </ol>
     </section>
   );

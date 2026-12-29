@@ -169,6 +169,8 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
         setIsCreating(false);
         setEditingId(null);
         setIsAmistoso(false);
+        const dataBr = formatDateSafe(matchToSave.date);
+        alert(`Jogo salvo: ${matchToSave.opponent} em ${dataBr} às ${matchToSave.time}.`);
     };
 
     const handleEdit = (match: ChampionshipMatch) => {
@@ -579,21 +581,25 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                                 <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Data</label>
                                 <input
                                     type="date"
+                                    lang="pt-BR"
                                     value={formData.date}
                                     onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                                     className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs outline-none focus:border-[#10b981] [color-scheme:dark]"
                                     style={{ colorScheme: 'dark' }}
                                 />
+                                <p className="text-zinc-400 text-[11px] mt-1">{formData.date ? formatDateSafe(formData.date) : 'dd/mm/aaaa'}</p>
                             </div>
                             <div>
                                 <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Hora</label>
                                 <input
                                     type="time"
+                                    lang="pt-BR"
                                     value={formData.time}
                                     onChange={(e) => setFormData({ ...formData, time: e.target.value })}
                                     className="w-full bg-black border border-zinc-700 rounded-lg p-2 text-white text-xs outline-none focus:border-[#10b981] [color-scheme:dark]"
                                     style={{ colorScheme: 'dark' }}
                                 />
+                                <p className="text-zinc-400 text-[11px] mt-1">{formData.time || 'HH:MM'} · 24 horas</p>
                             </div>
                             <div>
                                 <label className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Adversário</label>

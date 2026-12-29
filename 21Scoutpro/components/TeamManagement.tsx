@@ -143,7 +143,7 @@ function formatPlayerAgeDisplay(player: Player): string {
     const a = calculateAgeFromBirthDateIso(player.birthDate);
     if (a !== null) return `${a} anos`;
   }
-  if (typeof player.age === 'number' && player.age >= 0) return `${player.age} anos`;
+  if (typeof player.age === 'number' && player.age > 0) return `${player.age} anos`;
   return '—';
 }
 

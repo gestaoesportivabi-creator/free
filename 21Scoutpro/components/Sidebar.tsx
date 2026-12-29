@@ -47,9 +47,10 @@ interface SidebarProps {
   /** Abre a revisão do scout vindo do WhatsApp */
   onOpenWhatsAppReview?: () => void;
   whatsappReviewActive?: boolean;
+  onOpenScoutVideo?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLogout, currentUser, open = false, onClose, onNavigate, retracted = false, onToggleRetract, isFreePlan = false, fisiologiaUnlocked = false, onOpenAssistant, assistantActive = false, onOpenWhatsAppReview, whatsappReviewActive = false }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLogout, currentUser, open = false, onClose, onNavigate, retracted = false, onToggleRetract, isFreePlan = false, fisiologiaUnlocked = false, onOpenAssistant, assistantActive = false, onOpenWhatsAppReview, whatsappReviewActive = false, onOpenScoutVideo }) => {
   const canAccessAdminPanel = Boolean(
     currentUser?.isPlatformAdmin || currentUser?.planName === 'ADMINISTRADOR'
   );
@@ -265,6 +266,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLog
             {!retracted && (
               <span className={`text-xs uppercase tracking-wide leading-snug ${whatsappReviewActive ? 'font-black' : 'font-bold'}`}>
                 Revisão WhatsApp
+              </span>
+            )}
+          </button>
+          )}
+          {onOpenScoutVideo && (
+          <button
+            type="button"
+            title="Scout 21 Vídeo"
+            data-testid="nav-scout-video"
+            onClick={() => {
+              onOpenScoutVideo();
+              onNavigate?.();
+            }}
+            className={`w-full flex items-center rounded-xl transition-all duration-200 ${
+              retracted ? 'justify-center p-2.5' : 'space-x-3 px-4 py-3'
+            } text-zinc-400 hover:bg-zinc-900 hover:text-[#00f0ff] border border-transparent`}
+          >
+            <MonitorPlay size={20} className="shrink-0 text-zinc-400" />
+            {!retracted && (
+              <span className="text-xs uppercase tracking-wide leading-snug font-bold">
+                Scout 21 Vídeo
               </span>
             )}
           </button>
