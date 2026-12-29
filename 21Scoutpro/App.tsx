@@ -181,7 +181,7 @@ const TAB_REQUIRED_RESOURCES: Record<string, string[]> = {
   guide: [],
   general: ['matches', 'players', 'championshipMatches'],
   individual: ['matches', 'players', 'timeControls'],
-  ranking: [],
+  ranking: ['players', 'matches'],
   physical: ['players', 'matches', 'schedules', 'championshipMatches'],
   'athletes-physio': ['players', 'assessments'],
   assessment: ['players', 'assessments'],
@@ -2835,7 +2835,9 @@ export default function App() {
             onResendVerification={authApi.resendVerification}
           />
         )}
-        {isLoading ? <LoadingMessage activeTab={activeTab} /> : renderContent()}
+        {isLoading || (TAB_REQUIRED_RESOURCES[activeTab] ?? []).some((resource) => !loadedResources[resource])
+          ? <LoadingMessage activeTab={activeTab} />
+          : renderContent()}
         </div>
       </main>
     </div>

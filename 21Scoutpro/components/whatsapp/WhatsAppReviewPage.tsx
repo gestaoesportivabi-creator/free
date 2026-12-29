@@ -27,7 +27,7 @@ interface WhatsAppReviewPageProps {
 const PAGINA =
   'platform-font flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden bg-black text-zinc-100';
 const CONTEUDO =
-  'min-h-0 flex-1 overflow-y-auto max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5';
+  'min-h-0 flex-1 overflow-y-auto max-w-5xl w-full mx-auto px-4 sm:px-6';
 const SECAO = 'rounded-xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5 space-y-3';
 const TITULO = 'text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#00f0ff]';
 const AJUDA = 'text-sm leading-relaxed text-zinc-400';
@@ -139,7 +139,7 @@ function EstadoCarregando({ onBack }: { onBack: () => void }) {
   return (
     <div className={PAGINA} data-testid="whatsapp-review-page">
       <CabecalhoRevisao onBack={onBack} />
-      <main className={CONTEUDO} data-testid="revisao-conteudo">
+      <main className={`${CONTEUDO} space-y-5 py-5`} data-testid="revisao-conteudo">
         <div
           className="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-6 space-y-4"
           data-testid="estado-carregando"
@@ -250,7 +250,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
     return (
       <div className={PAGINA} data-testid="whatsapp-review-page">
         <CabecalhoRevisao onBack={onBack} />
-        <main className={CONTEUDO} data-testid="revisao-conteudo">
+        <main className={`${CONTEUDO} space-y-5 py-5`} data-testid="revisao-conteudo">
           <div
             className="rounded-xl border border-zinc-800 bg-zinc-950 px-4 sm:px-5 py-8 space-y-2 text-center"
             data-testid="estado-vazio"
@@ -305,9 +305,9 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
       <CabecalhoRevisao onBack={onBack} />
 
       <main
-        className={`${CONTEUDO} ${passo === 2 ? 'max-sm:space-y-2 max-sm:py-2 max-sm:px-3' : ''}`}
+        className={`${CONTEUDO} ${passo === 2 ? 'space-y-2 py-2 max-sm:px-3' : 'space-y-5 py-5'}`}
         data-testid="revisao-conteudo"
-        style={{ paddingBottom: alturaRodape > 0 ? alturaRodape : undefined }}
+        style={{ paddingBottom: alturaRodape > 0 ? alturaRodape + 16 : undefined }}
       >
         <div
           className="rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"

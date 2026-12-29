@@ -20,7 +20,7 @@ export interface CalendarSavedMatch {
   postMatchEventCount?: number;
   postMatchEventLog?: unknown[] | null;
   lineup?: {
-    clockSnapshot?: { state?: string };
+    clockSnapshot?: { state?: string; isRunning?: boolean };
     kickoffTime?: string;
     players?: string[];
     selectedPlayerIds?: string[];
@@ -62,11 +62,25 @@ export type CalendarBadgeMatch = CalendarSavedMatch & {
 
 export type CalendarBadge = 'disponivel' | 'incompleto' | 'finalizado';
 
-/** Fita, relógio fora do pré-jogo, ou estatística já lançada. */
-export function hasCollectedMatchSignals(match: CalendarBadgeMatch): boolean {
+/** Cronômetro rodando: primeiro tempo, segundo tempo ou sincronizando. Pausado sem lance não conta. */
+export function clockIsRunning(match: CalendarBadgeMatch): boolean {
+  const clock = match.lineup?.clockSnapshot;
+  if (!clock) return false;
+  if (clock.state === 'PRIMEIRO_TEMPO' || clock.state === 'SEGUNDO_TEMPO' || clock.state === 'SINCRONIZANDO') return true;
+  return clock.isRunning === true && clock.state !== 'PRE_JOGO' && clock.state !== 'PAUSADO' && clock.state !== 'INTERVALO' && clock.state !== 'ENCERRADO';
+}
+
+/** Coleta realmente iniciada: lance registrado ou cronômetro rodando. */
+export function collectionReallyStarted(match: CalendarBadgeMatch): boolean {
   if (eventCount(match) > 0) return true;
+  return clockIsRunning(match);
+}
+
+/** Fita, cronômetro rodando, ou estatística já lançada. Pausado sem lance não entra. */
+export function hasCollectedMatchSignals(match: CalendarBadgeMatch): boolean {
+  if (collectionReallyStarted(match)) return true;
   const clockState = match.lineup?.clockSnapshot?.state;
-  if (clockState && clockState !== 'PRE_JOGO') return true;
+  if (clockState === 'ENCERRADO') return true;
   const stats = match.teamStats;
   if (
     stats &&

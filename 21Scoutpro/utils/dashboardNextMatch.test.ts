@@ -154,6 +154,41 @@ describe('próximo jogo do painel', () => {
     expect(next?.id).toBe('agenda-j');
   });
 
+  it('partida vencida marcada em andamento, sem lances, não passa na frente da futura', () => {
+    const stale = agenda({
+      id: 'agenda-pre',
+      opponent: 'Rival QA Pre 14-12',
+      date: '2026-12-15',
+      time: '20:00',
+      jogoId: 'jogo-pre',
+      createdAt: '2026-12-14T12:00:00.000Z',
+    });
+    const future = agenda({
+      id: 'agenda-k',
+      opponent: 'Rival QA K 29-12',
+      date: '2026-12-29',
+      time: '22:00',
+      createdAt: '2026-12-29T18:00:00.000Z',
+    });
+    const now = new Date(2026, 11, 29, 18, 26);
+    const next = selectDashboardNextMatch(
+      [stale, future],
+      [saved({
+        id: 'jogo-pre',
+        opponent: 'Rival QA Pre 14-12',
+        date: '2026-12-15',
+        status: 'em_andamento',
+        kickoffTime: '20:00',
+        postMatchEventCount: 0,
+        postMatchEventLog: [],
+        lineup: { players: [], bench: [], ballPossessionStart: 'us', clockSnapshot: { state: 'PAUSADO', isRunning: false } },
+      })],
+      now
+    );
+    expect(next?.opponent).toBe('Rival QA K 29-12');
+    expect(next?.id).toBe('agenda-k');
+  });
+
   it('sem partida futura nem em andamento, não escolhe jogo', () => {
     const stale = agenda({
       id: 'agenda-pre',

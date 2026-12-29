@@ -1,8 +1,8 @@
 import type { ChampionshipMatch, MatchRecord } from '../types';
 import {
   collectionCountsAsFinalized,
+  collectionReallyStarted,
   findSavedMatchForAgenda,
-  hasCollectedMatchSignals,
 } from './calendarListStatus';
 import { splitChampionshipFixtures } from './championshipMatchBuckets';
 import { parseLocalDateOnly } from './dateUtils';
@@ -30,12 +30,34 @@ function savedKickoff(match: MatchRecord): string {
   return String(match.kickoffTime || match.lineup?.kickoffTime || '').slice(0, 5);
 }
 
-/** Coleta já começou e ainda não encerrou. Pré-jogo parado não entra. */
-export function isMatchInProgress(match: MatchRecord): boolean {
+/** Janela em que uma coleta iniciada ainda segura o cartão de próximo jogo. */
+export const LIVE_MATCH_WINDOW_MS = 6 * 60 * 60 * 1000;
+
+function startedAt(match: MatchRecord, date: string | undefined, time: string | undefined): Date | null {
+  const clock = String(time || savedKickoff(match) || '').slice(0, 5);
+  if (clock) {
+    const kickoff = kickoffAt(date || match.date, clock);
+    if (kickoff) return kickoff;
+  }
+  if (match.createdAt) {
+    const created = new Date(match.createdAt);
+    if (!Number.isNaN(created.getTime())) return created;
+  }
+  return null;
+}
+
+/**
+ * Em andamento só com coleta realmente iniciada (lance ou cronômetro rodando)
+ * e início há menos de cerca de 6 horas. Partida vencida sem lance fica de fora.
+ */
+export function isMatchInProgress(match: MatchRecord, now: Date = new Date(), kickoff?: { date?: string; time?: string }): boolean {
   if (collectionCountsAsFinalized(match)) return false;
-  const state = match.lineup?.clockSnapshot?.state;
-  if (state && state !== 'PRE_JOGO' && state !== 'ENCERRADO') return true;
-  return match.status === 'em_andamento' && hasCollectedMatchSignals(match);
+  if (match.status === 'encerrado') return false;
+  if (!collectionReallyStarted(match)) return false;
+  const start = startedAt(match, kickoff?.date, kickoff?.time);
+  if (!start) return false;
+  const age = now.getTime() - start.getTime();
+  return age <= LIVE_MATCH_WINDOW_MS;
 }
 
 function agendaForSaved(saved: MatchRecord, agenda: ChampionshipMatch[], matches: MatchRecord[]): ChampionshipMatch | null {
@@ -55,10 +77,10 @@ export function selectDashboardNextMatch(
   const candidates: Array<DashboardNextMatch & { inProgress: boolean; createdMs: number }> = [];
 
   for (const saved of matches) {
-    if (!isMatchInProgress(saved)) continue;
     const linked = agendaForSaved(saved, agenda, matches);
     const date = linked?.date || saved.date;
     const time = linked?.time || savedKickoff(saved);
+    if (!isMatchInProgress(saved, now, { date, time })) continue;
     const dateTime = kickoffAt(date, time) ?? now;
     candidates.push({
       id: linked?.id || '',

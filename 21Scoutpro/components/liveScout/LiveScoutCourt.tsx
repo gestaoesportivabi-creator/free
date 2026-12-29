@@ -272,8 +272,11 @@ export function LiveScoutCourt({
               const conceded = counts?.[logical].conceded ?? 0;
               if (ours === 0 && conceded === 0) return null;
               const anchor = COURT_ZONE_ANCHORS[zone.id];
+              const countY = anchor.y;
+              // No celular o nome fica no centro da zona. O contador vai para o lado e não cobre o rótulo.
+              const countX = fillFace && !landscape ? anchor.x + 52 : anchor.x;
               return (
-                <text key={zone.id} x={anchor.x} y={anchor.y} dominantBaseline="middle" transform={landscape ? `rotate(-90 ${anchor.x} ${anchor.y})` : undefined}>
+                <text key={zone.id} data-testid={`court-zone-count-${logical}`} x={countX} y={countY} dominantBaseline="middle" transform={landscape ? `rotate(-90 ${anchor.x} ${countY})` : undefined}>
                   {ours > 0 ? <tspan fill="#d9fbff">{ours}</tspan> : null}
                   {ours > 0 && conceded > 0 ? <tspan fill="rgba(255,255,255,0.55)"> · </tspan> : null}
                   {conceded > 0 ? <tspan fill="#ffd0d8">{conceded}</tspan> : null}
@@ -318,6 +321,8 @@ export function LiveScoutCourt({
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               const logical = logicalZone(zone.id);
+              // Com zona escolhida, o nome e o Limpar ocupam a área de baixo. O rótulo dela sai para não ficar coberto.
+              if (selectedZone && zone.id === 'AREA_DEF') return null;
               const left = ((anchor.x + 18) / 236) * 100;
               const top = ((anchor.y + 26 + (zone.id === 'CENTRO' ? 18 : 10)) / 452) * 100;
               const wing = zone.id.startsWith('LAT_');

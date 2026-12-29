@@ -2389,12 +2389,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     {item.type === 'saved' && (
                                         <div className="mt-2 flex items-center gap-2">
                                             <span className={`text-xs font-bold ${
-                                                matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'live' ? 'text-[#00f0ff]'
-                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'win' ? 'text-green-400'
-                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result) === 'loss' ? 'text-red-400'
+                                                matchResultTone((item as MatchRecord).status, (item as MatchRecord).result, item as MatchRecord) === 'live' ? 'text-[#00f0ff]'
+                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result, item as MatchRecord) === 'win' ? 'text-green-400'
+                                                : matchResultTone((item as MatchRecord).status, (item as MatchRecord).result, item as MatchRecord) === 'loss' ? 'text-red-400'
                                                 : 'text-yellow-400'
                                             }`}>
-                                                {matchResultLabel((item as MatchRecord).status, (item as MatchRecord).result)}
+                                                {matchResultLabel((item as MatchRecord).status, (item as MatchRecord).result, item as MatchRecord)}
                                             </span>
                                             <span className="text-zinc-500 text-xs">
                                                 {(item as MatchRecord).goalsFor} x {(item as MatchRecord).goalsAgainst}
@@ -3250,12 +3250,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             <div>
                                 <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-1">Resultado</span>
                                 <p className={`font-bold text-sm ${
-                                    matchResultTone(selectedMatch.status, selectedMatch.result) === 'live' ? 'text-[#00f0ff]'
-                                    : matchResultTone(selectedMatch.status, selectedMatch.result) === 'win' ? 'text-green-400'
-                                    : matchResultTone(selectedMatch.status, selectedMatch.result) === 'loss' ? 'text-red-400'
+                                    matchResultTone(selectedMatch.status, selectedMatch.result, selectedMatch) === 'live' ? 'text-[#00f0ff]'
+                                    : matchResultTone(selectedMatch.status, selectedMatch.result, selectedMatch) === 'win' ? 'text-green-400'
+                                    : matchResultTone(selectedMatch.status, selectedMatch.result, selectedMatch) === 'loss' ? 'text-red-400'
                                     : 'text-yellow-400'
                                 }`} data-testid="match-result-label">
-                                    {matchResultLabel(selectedMatch.status, selectedMatch.result)}
+                                    {matchResultLabel(selectedMatch.status, selectedMatch.result, selectedMatch)}
                                 </p>
                             </div>
                         </div>
