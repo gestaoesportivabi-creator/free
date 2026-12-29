@@ -8,38 +8,86 @@ test.describe('coleta mobile 390x844', () => {
 
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('quadra ocupa a largura e nenhum botão de lance fica por cima', async ({ page }) => {
+  test('quadra inteira, relógio e botões cabem juntos sem rolagem', async ({ page }) => {
     await page.goto('/dev/coleta');
     const refuse = page.getByRole('button', { name: 'Recusar' });
     if (await refuse.isVisible().catch(() => false)) await refuse.click();
 
     const face = page.getByTestId('live-scout-court-face');
     await expect(face).toBeVisible();
+    await expect(page.getByTestId('court-goal-top')).toBeVisible();
+    await expect(page.getByTestId('court-goal-bottom')).toBeVisible();
+    await expect(page.getByTestId('court-clock')).toBeVisible();
+    await expect(page.getByTestId('clock-time')).toBeVisible();
 
     const metrics = await page.evaluate(() => {
-      const faceEl = document.querySelector('[data-testid="live-scout-court-face"]');
-      const clock = document.querySelector('[data-testid="court-clock"]');
-      if (!faceEl) throw new Error('quadra ausente');
-      const faceRect = faceEl.getBoundingClientRect();
+      const viewport = { width: window.innerWidth, height: window.innerHeight };
+      const rectOf = (selector: string) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          left: r.left,
+          right: r.right,
+          width: r.width,
+          height: r.height,
+        };
+      };
+      const inside = (box: { top: number; bottom: number; left: number; right: number; width: number; height: number } | null) =>
+        Boolean(
+          box
+          && box.width > 0
+          && box.height > 0
+          && box.top >= -0.5
+          && box.left >= -0.5
+          && box.bottom <= viewport.height + 0.5
+          && box.right <= viewport.width + 0.5,
+        );
+      const overlaps = (
+        a: { top: number; bottom: number; left: number; right: number } | null,
+        b: { top: number; bottom: number; left: number; right: number } | null,
+      ) => {
+        if (!a || !b) return false;
+        const ix = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+        const iy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        return ix > 1 && iy > 1;
+      };
+
+      const faceBox = rectOf('[data-testid="live-scout-court-face"]');
+      const clockBox = rectOf('[data-testid="court-clock"]');
+      const goalTop = rectOf('[data-testid="court-goal-top"]');
+      const goalBottom = rectOf('[data-testid="court-goal-bottom"]');
+      const required = [
+        'court-clock',
+        'clock-time',
+        'live-scout-court-face',
+        'court-goal-top',
+        'court-goal-bottom',
+        'event-selector-foul',
+        'event-selector-corner',
+        'event-selector-pass',
+        'event-selector-shot',
+        'undo-last-event',
+      ].map((id) => {
+        const box = rectOf(`[data-testid="${id}"]`);
+        return { id, box, inside: inside(box) };
+      });
       const actionIds = [
         'event-selector-foul',
         'event-selector-corner',
         'event-selector-pass',
         'event-selector-shot',
-        'event-selector-goal',
+        'undo-last-event',
       ];
       const actions = actionIds.map((id) => {
-        const el = document.querySelector(`[data-testid="${id}"]`);
-        if (!el) return { id, missing: true as const };
-        const r = el.getBoundingClientRect();
-        const ix = Math.max(0, Math.min(r.right, faceRect.right) - Math.max(r.left, faceRect.left));
-        const iy = Math.max(0, Math.min(r.bottom, faceRect.bottom) - Math.max(r.top, faceRect.top));
+        const box = rectOf(`[data-testid="${id}"]`);
         return {
           id,
-          missing: false as const,
-          top: r.top,
-          height: r.height,
-          overlapsCourt: ix > 1 && iy > 1,
+          box,
+          overlapsCourt: overlaps(box, faceBox),
+          overlapsClock: overlaps(box, clockBox),
         };
       });
       const zones = [...document.querySelectorAll('[data-testid^="shot-zone-"]')]
@@ -48,43 +96,47 @@ test.describe('coleta mobile 390x844', () => {
           const r = el.getBoundingClientRect();
           return { id: el.getAttribute('data-testid'), min: Math.min(r.width, r.height) };
         });
-      const clockRect = clock?.getBoundingClientRect();
-      const clockCovered = clockRect
-        ? actions.some((action) => {
-            if (action.missing) return false;
-            const el = document.querySelector(`[data-testid="${action.id}"]`);
-            if (!el) return false;
-            const r = el.getBoundingClientRect();
-            const ix = Math.max(0, Math.min(r.right, clockRect.right) - Math.max(r.left, clockRect.left));
-            const iy = Math.max(0, Math.min(r.bottom, clockRect.bottom) - Math.max(r.top, clockRect.top));
-            return ix > 1 && iy > 1;
-          })
-        : true;
+      const goalsInsideFace = Boolean(
+        faceBox
+        && goalTop
+        && goalBottom
+        && goalTop.top >= faceBox.top - 0.5
+        && goalBottom.bottom <= faceBox.bottom + 0.5
+        && goalTop.bottom <= goalBottom.top,
+      );
       return {
-        viewportWidth: window.innerWidth,
-        faceWidth: faceRect.width,
-        faceHeight: faceRect.height,
-        faceRatio: faceRect.width / window.innerWidth,
+        scrollY: window.scrollY,
+        scrollHeight: document.documentElement.scrollHeight,
+        viewport,
+        faceBox,
+        faceRatio: faceBox ? faceBox.width / viewport.width : 0,
+        required,
         actions,
         zones,
-        clockCovered,
+        goalsInsideFace,
+        clockInside: inside(clockBox),
       };
     });
 
-    expect(metrics.faceHeight).toBeGreaterThan(200);
+    expect(metrics.scrollY).toBe(0);
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.viewport.height + 1);
+    expect(metrics.faceBox).toBeTruthy();
     expect(metrics.faceRatio).toBeGreaterThanOrEqual(0.9);
-    expect(metrics.clockCovered).toBe(false);
-    for (const action of metrics.actions) {
-      expect(action.missing, action.id).toBe(false);
-      if (!action.missing) {
-        expect(action.overlapsCourt, action.id).toBe(false);
-        expect(action.top).toBeGreaterThanOrEqual(metrics.faceHeight > 0 ? 0 : 0);
-      }
+    expect(metrics.goalsInsideFace).toBe(true);
+    expect(metrics.clockInside).toBe(true);
+    expect(metrics.faceBox!.top).toBeGreaterThanOrEqual(0);
+    expect(metrics.faceBox!.bottom).toBeLessThanOrEqual(metrics.viewport.height);
+    expect(metrics.faceBox!.height).toBeGreaterThan(200);
+
+    for (const item of metrics.required) {
+      expect(item.box, item.id).toBeTruthy();
+      expect(item.inside, `${item.id} fora da viewport 390x844`).toBe(true);
     }
-    const faceBottom = await face.evaluate((el) => el.getBoundingClientRect().bottom);
-    for (const id of ['event-selector-foul', 'event-selector-pass', 'event-selector-shot']) {
-      const top = await page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().top);
-      expect(top, id).toBeGreaterThanOrEqual(faceBottom - 1);
+    for (const action of metrics.actions) {
+      expect(action.box, action.id).toBeTruthy();
+      expect(action.overlapsCourt, action.id).toBe(false);
+      expect(action.overlapsClock, action.id).toBe(false);
+      expect(action.box!.top, action.id).toBeGreaterThanOrEqual(metrics.faceBox!.bottom - 1);
     }
     expect(metrics.zones.length).toBeGreaterThanOrEqual(11);
     for (const zone of metrics.zones) {
@@ -94,9 +146,5 @@ test.describe('coleta mobile 390x844', () => {
     await page.getByTestId('clock-continue').click();
     await page.getByTestId('shot-zone-AREA_ADV').click();
     await expect(page.getByTestId('shot-zone-prompt')).toContainText(/área adversária/i);
-
-    const recent = page.getByTestId('recent-event-item');
-    await expect(recent.first()).toContainText('Gol');
-    await expect(recent.first()).toContainText('QA Atleta 4');
   });
 });

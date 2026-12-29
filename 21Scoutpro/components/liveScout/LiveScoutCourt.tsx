@@ -25,6 +25,8 @@ type LiveScoutCourtProps = {
   sidesInverted?: boolean;
   /** Atalhos depois de tocar a região, sem sair do fluxo. */
   zoneActions?: React.ReactNode;
+  /** Celular: a quadra inteira preenche a face, para os dois gols caberem na tela. */
+  fillFace?: boolean;
 };
 
 function zoneFill(ours: number, conceded: number, max: number, selected: boolean, hovered: boolean): string {
@@ -54,6 +56,7 @@ export function LiveScoutCourt({
   className = '',
   sidesInverted = false,
   zoneActions,
+  fillFace = false,
 }: LiveScoutCourtProps) {
   const [hover, setHover] = useState<ShotOriginZone | null>(null);
   const sheenId = useId().replace(/:/g, '');
@@ -69,9 +72,9 @@ export function LiveScoutCourt({
     <div
       data-testid="live-scout-court"
       data-sides-inverted={sidesInverted ? 'true' : 'false'}
-      className={`flex flex-col overflow-hidden max-lg:min-h-min lg:min-h-0 ${className}`}
+      className={`flex flex-col overflow-hidden ${fillFace ? 'h-full min-h-0 flex-1' : 'max-lg:min-h-min lg:min-h-0'} ${className}`}
     >
-      {interactive ? (
+      {interactive && !fillFace ? (
       <div className="flex min-h-6 shrink-0 flex-col items-center justify-center gap-1 px-1">
         <div className="flex h-6 items-center justify-center gap-2">
         <p
@@ -100,10 +103,10 @@ export function LiveScoutCourt({
         ) : null}
       </div>
       ) : null}
-      <div className="relative w-full overflow-hidden max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1" data-testid="live-scout-court-face">
+      <div className={`relative w-full overflow-hidden ${fillFace ? 'min-h-0 flex-1' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
         <svg
           viewBox={COURT_VIEWBOX}
-          preserveAspectRatio="xMidYMid meet"
+          preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
           className="absolute inset-0 h-full w-full"
           role="img"
           aria-label="Quadra de futsal"
@@ -201,10 +204,10 @@ export function LiveScoutCourt({
             textAnchor="middle"
             data-testid="court-goal-labels"
           >
-            <text x={100} y={-16} data-testid="court-goal-top">
+            <text x={100} y={fillFace ? -10 : -16} data-testid="court-goal-top">
               {topGoal}
             </text>
-            <text x={100} y={423} data-testid="court-goal-bottom">
+            <text x={100} y={fillFace ? 418 : 423} data-testid="court-goal-bottom">
               {bottomGoal}
             </text>
           </g>
@@ -258,6 +261,28 @@ export function LiveScoutCourt({
             </linearGradient>
           </defs>
         </svg>
+        {fillFace && interactive ? (
+          <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">
+            <p
+              data-testid="shot-zone-prompt"
+              className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
+                selected ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
+              }`}
+            >
+              {prompt}
+            </p>
+            {selected && onClearZone ? (
+              <button
+                type="button"
+                data-testid="shot-zone-clear"
+                onClick={onClearZone}
+                className="pointer-events-auto shrink-0 rounded-full border border-white/30 bg-black/70 px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-100"
+              >
+                Limpar
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {children ? (
           <div
             data-testid="court-clock"

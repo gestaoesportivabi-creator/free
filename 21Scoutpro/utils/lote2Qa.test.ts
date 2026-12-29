@@ -27,9 +27,10 @@ describe('lote 2 — nomes, zona, trave e vídeo', () => {
   it('no celular a quadra não fica espremida pelos botões', () => {
     const windowSource = read('../components/MatchScoutingWindow.tsx');
     const courtSource = read('../components/liveScout/LiveScoutCourt.tsx');
-    expect(windowSource).toMatch(/overflow-y-auto overflow-x-hidden/);
-    expect(windowSource).toMatch(/max-lg:aspect|lg:h-full lg:min-h-0 lg:flex-1/);
-    expect(courtSource).toMatch(/max-lg:aspect-\[236\/452\]/);
+    expect(windowSource).toMatch(/fillFace=\{isNarrowViewport\}/);
+    expect(courtSource).toMatch(/preserveAspectRatio=\{fillFace \? 'none' : 'xMidYMid meet'\}/);
+    expect(courtSource).toMatch(/fillFace \? 'min-h-0 flex-1'/);
+    expect(courtSource).toMatch(/fillFace \? -10 : -16/);
     expect(windowSource).toMatch(/slice\(\)\.reverse\(\)/);
     expect(windowSource).toMatch(/beginOurGoal/);
     expect(windowSource).toMatch(/Gol adversário/);
