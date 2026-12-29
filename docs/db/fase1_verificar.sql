@@ -50,16 +50,79 @@ WHERE btrim(player_id) <> ''
     WHERE q.jogo_id = j.id AND q.jogador_id = btrim(player_id)
   );
 
--- 6. View ainda enxerga falta gravada só no JSON.
-SELECT COUNT(*) AS faltas_json
-FROM jogos j
-CROSS JOIN LATERAL jsonb_array_elements(
-  CASE
-    WHEN jsonb_typeof(j.post_match_event_log) = 'array' THEN j.post_match_event_log
-    ELSE '[]'::jsonb
-  END
-) AS elem
-WHERE elem->>'action' IN ('falta', 'foul');
+-- 6. Falta a falta: view versus fita JSON.
+-- Enquanto o app só grava o JSON, a view não pode passar da fita.
+WITH fita AS (
+  SELECT
+    j.id AS jogo_id,
+    COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T') AS periodo,
+    COUNT(*) FILTER (
+      WHERE elem->>'action' IN ('falta', 'foul')
+        AND COALESCE(elem->>'foulTeam', 'for') = 'for'
+    )::int AS faltas_pro,
+    COUNT(*) FILTER (
+      WHERE elem->>'action' IN ('falta', 'foul')
+        AND elem->>'foulTeam' = 'against'
+    )::int AS faltas_contra
+  FROM jogos j
+  CROSS JOIN LATERAL jsonb_array_elements(
+    CASE
+      WHEN jsonb_typeof(j.post_match_event_log) = 'array' THEN j.post_match_event_log
+      ELSE '[]'::jsonb
+    END
+  ) AS elem
+  WHERE elem->>'action' IN ('falta', 'foul')
+  GROUP BY j.id, COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T')
+)
+SELECT
+  COALESCE(f.jogo_id, v.jogo_id) AS jogo_id,
+  COALESCE(f.periodo, v.periodo) AS periodo,
+  COALESCE(f.faltas_pro, 0) AS fita_pro,
+  COALESCE(v.faltas_pro, 0) AS view_pro,
+  COALESCE(f.faltas_contra, 0) AS fita_contra,
+  COALESCE(v.faltas_contra, 0) AS view_contra
+FROM fita f
+FULL OUTER JOIN jogos_faltas_periodo v
+  ON v.jogo_id = f.jogo_id AND v.periodo = f.periodo
+WHERE COALESCE(v.faltas_pro, 0) <> COALESCE(f.faltas_pro, 0)
+   OR COALESCE(v.faltas_contra, 0) <> COALESCE(f.faltas_contra, 0);
 
-SELECT COALESCE(SUM(faltas_pro + faltas_contra), 0) AS faltas_view
-FROM jogos_faltas_periodo;
+DO $$
+DECLARE
+  passou integer;
+BEGIN
+  WITH fita AS (
+    SELECT
+      j.id AS jogo_id,
+      COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T') AS periodo,
+      COUNT(*) FILTER (
+        WHERE elem->>'action' IN ('falta', 'foul')
+          AND COALESCE(elem->>'foulTeam', 'for') = 'for'
+      )::int AS faltas_pro,
+      COUNT(*) FILTER (
+        WHERE elem->>'action' IN ('falta', 'foul')
+          AND elem->>'foulTeam' = 'against'
+      )::int AS faltas_contra
+    FROM jogos j
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE
+        WHEN jsonb_typeof(j.post_match_event_log) = 'array' THEN j.post_match_event_log
+        ELSE '[]'::jsonb
+      END
+    ) AS elem
+    WHERE elem->>'action' IN ('falta', 'foul')
+    GROUP BY j.id, COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T')
+  )
+  SELECT COUNT(*) INTO passou
+  FROM fita f
+  FULL OUTER JOIN jogos_faltas_periodo v
+    ON v.jogo_id = f.jogo_id AND v.periodo = f.periodo
+  WHERE COALESCE(v.faltas_pro, 0) > COALESCE(f.faltas_pro, 0)
+     OR COALESCE(v.faltas_contra, 0) > COALESCE(f.faltas_contra, 0);
+
+  IF passou > 0 THEN
+    RAISE EXCEPTION
+      'fase1 verificar: a view jogos_faltas_periodo passou da fita em % linha(s). Enquanto o app só grava o JSON, isso é falta duplicada.',
+      passou;
+  END IF;
+END $$;

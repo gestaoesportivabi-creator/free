@@ -118,8 +118,9 @@ CREATE INDEX IF NOT EXISTS jogos_lances_edicoes_lance_created_idx
 CREATE INDEX IF NOT EXISTS jogos_lances_edicoes_jogo_id_idx
   ON jogos_lances_edicoes (jogo_id);
 
--- Faltas: lê a fita JSON que o app grava hoje E lances da tabela nova
--- cujo client_event_id ainda não está na fita. Não troca a fonte.
+-- Faltas: lê a fita JSON que o app grava hoje E lances da tabela nova.
+-- Dedup: mesmo client_event_id, ou o mesmo payload quando o JSON não tem id
+-- (o backfill inventa uuid; sem isso a falta sem id conta duas vezes).
 CREATE OR REPLACE VIEW jogos_faltas_periodo AS
 WITH fita AS (
   SELECT
@@ -144,8 +145,11 @@ lances_ainda_fora_da_fita AS (
     SELECT 1
     FROM fita f
     WHERE f.jogo_id = l.jogo_id
-      AND f.cid IS NOT NULL
-      AND f.cid = l.client_event_id
+      AND (
+        (f.cid IS NOT NULL AND f.cid = l.client_event_id)
+        OR f.elem = l.payload
+        OR NULLIF(btrim(l.payload->>'id'), '') = f.cid
+      )
   )
 ),
 fonte AS (

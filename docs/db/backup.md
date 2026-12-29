@@ -23,12 +23,13 @@ pg_dump "$DIRECT_URL" --format=custom --no-owner --file="scout21-antes-status-$(
 3. `docs/db/fase1_expand_backfill.sql`
 4. `docs/db/fase1_verificar.sql`
 5. `docs/db/003_indices_unicos.sql` só se os SELECT de duplicata voltarem vazios.
-6. Fase 2: código, descrito em `fase2_contrato.md`. Não publicar antes da fase 1.
+6. Fase 2: código, descrito em `fase2_contrato.md`. Não publicar antes da fase 1. Rollback de código: `fase2_rollback.md`.
 7. Fase 3 só depois do deploy estável da fase 2: `fase3_contract.sql` e `fase3_verificar.sql`.
 
 ## Rollback
 
 - Fase 1: `fase1_expand_rollback.sql`
+- Fase 2: `fase2_rollback.md` (só código; `status_v2` fica)
 - Índices: `003_indices_unicos_rollback.sql`
 - Fase 3: `fase3_contract_rollback.sql`
 - Se o backfill corromper linhas: restaurar o dump ou o PITR.

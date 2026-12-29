@@ -30,6 +30,8 @@ GROUP BY 1, 2
 ORDER BY 1, 2;
 ```
 
-Lock: nenhum SQL novo nesta fase. Só o código.
+Lock: nenhum. A fase 2 não roda DDL nem DML. O dual-write é só `UPDATE`/`INSERT` de linha, o mesmo lock de hoje.
 
-Tempo: o do deploy. Sem janela de manutenção se a fase 1 já estiver no ar, porque o varchar antigo continua válido.
+Tempo: o do deploy do código. Sem janela de manutenção se a fase 1 já estiver no ar, porque o varchar antigo continua válido.
+
+Rollback: `fase2_rollback.md`. Volta o código a ler e gravar só `jogos.status`. Não apaga `status_v2`.
