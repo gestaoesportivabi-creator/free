@@ -50,20 +50,22 @@ WHERE btrim(player_id) <> ''
     WHERE q.jogo_id = j.id AND q.jogador_id = btrim(player_id)
   );
 
--- 6. Falta a falta: view versus fita JSON.
+-- 6. Falta a falta: cada falta da fita JSON, uma linha.
 -- Enquanto o app só grava o JSON, a view não pode passar da fita.
-WITH fita AS (
+WITH fita_faltas AS (
   SELECT
     j.id AS jogo_id,
     COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T') AS periodo,
-    COUNT(*) FILTER (
-      WHERE elem->>'action' IN ('falta', 'foul')
-        AND COALESCE(elem->>'foulTeam', 'for') = 'for'
-    )::int AS faltas_pro,
-    COUNT(*) FILTER (
-      WHERE elem->>'action' IN ('falta', 'foul')
-        AND elem->>'foulTeam' = 'against'
-    )::int AS faltas_contra
+    CASE
+      WHEN elem->>'foulTeam' = 'against' THEN 'contra'
+      ELSE 'pro'
+    END AS lado,
+    NULLIF(btrim(elem->>'id'), '') AS lance_id,
+    elem AS payload,
+    ROW_NUMBER() OVER (
+      PARTITION BY j.id
+      ORDER BY elem->>'timestamp', elem->>'id', elem::text
+    ) AS n
   FROM jogos j
   CROSS JOIN LATERAL jsonb_array_elements(
     CASE
@@ -72,20 +74,57 @@ WITH fita AS (
     END
   ) AS elem
   WHERE elem->>'action' IN ('falta', 'foul')
-  GROUP BY j.id, COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T')
+),
+fita AS (
+  SELECT
+    jogo_id,
+    periodo,
+    COUNT(*) FILTER (WHERE lado = 'pro')::int AS faltas_pro,
+    COUNT(*) FILTER (WHERE lado = 'contra')::int AS faltas_contra
+  FROM fita_faltas
+  GROUP BY jogo_id, periodo
 )
 SELECT
-  COALESCE(f.jogo_id, v.jogo_id) AS jogo_id,
-  COALESCE(f.periodo, v.periodo) AS periodo,
+  ff.jogo_id,
+  ff.n,
+  ff.periodo,
+  ff.lado,
+  ff.lance_id,
+  ff.payload,
   COALESCE(f.faltas_pro, 0) AS fita_pro,
   COALESCE(v.faltas_pro, 0) AS view_pro,
   COALESCE(f.faltas_contra, 0) AS fita_contra,
   COALESCE(v.faltas_contra, 0) AS view_contra
-FROM fita f
-FULL OUTER JOIN jogos_faltas_periodo v
-  ON v.jogo_id = f.jogo_id AND v.periodo = f.periodo
+FROM fita_faltas ff
+LEFT JOIN fita f
+  ON f.jogo_id = ff.jogo_id AND f.periodo = ff.periodo
+LEFT JOIN jogos_faltas_periodo v
+  ON v.jogo_id = ff.jogo_id AND v.periodo = ff.periodo
 WHERE COALESCE(v.faltas_pro, 0) <> COALESCE(f.faltas_pro, 0)
-   OR COALESCE(v.faltas_contra, 0) <> COALESCE(f.faltas_contra, 0);
+   OR COALESCE(v.faltas_contra, 0) <> COALESCE(f.faltas_contra, 0)
+ORDER BY ff.jogo_id, ff.n;
+
+-- Partida/período em que a view tem falta e a fita não tem nenhuma linha.
+SELECT
+  v.jogo_id,
+  v.periodo,
+  v.faltas_pro AS view_pro,
+  v.faltas_contra AS view_contra
+FROM jogos_faltas_periodo v
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM jogos j
+  CROSS JOIN LATERAL jsonb_array_elements(
+    CASE
+      WHEN jsonb_typeof(j.post_match_event_log) = 'array' THEN j.post_match_event_log
+      ELSE '[]'::jsonb
+    END
+  ) AS elem
+  WHERE j.id = v.jogo_id
+    AND elem->>'action' IN ('falta', 'foul')
+    AND COALESCE(NULLIF(btrim(elem->>'period'), ''), '1T') = v.periodo
+)
+  AND (v.faltas_pro > 0 OR v.faltas_contra > 0);
 
 DO $$
 DECLARE
