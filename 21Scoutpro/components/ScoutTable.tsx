@@ -3481,6 +3481,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                       <span className="text-zinc-400 font-mono">{row.period} {row.time}</span>
                                       <span className="text-white font-bold">{row.player}</span>
                                       <span className="text-[#00f0ff]">{row.action}</span>
+                                      {row.assist ? <span className="text-amber-200">assist. {row.assist}</span> : null}
                                       <span className="text-zinc-500">{row.zone}</span>
                                     </li>
                                   ))}

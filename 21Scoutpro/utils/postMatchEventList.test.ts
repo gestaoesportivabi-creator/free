@@ -24,7 +24,18 @@ describe('lista de lances do pós-jogo', () => {
       player: 'Ana',
       action: 'Gol · A favor',
       zone: 'Área adv.',
+      assist: '',
     });
+  });
+
+  it('gol com assistência mostra o nome completo do assistente', () => {
+    const withAssist: PostMatchEvent = {
+      ...goal,
+      assistPlayerId: 'p2',
+      assistPlayerName: 'QA',
+    };
+    const rows = listPostMatchEvents([withAssist], { p1: 'Ana', p2: 'QA Atleta 2' });
+    expect(rows[0].assist).toBe('QA Atleta 2');
   });
 
   it('chute com apelido automático mostra o nome completo do elenco', () => {

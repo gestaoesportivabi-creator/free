@@ -360,7 +360,7 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
       const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
       const kept = verified.match;
       if (verified.status === 'unavailable') {
-        console.warn('GET de verificação da fita falhou; a coleta do PUT foi mantida.', kept.id);
+        console.warn('Não foi possível conferir a fita agora. A coleta já gravada foi mantida.', kept.id);
       } else if (verified.status === 'shorter') {
         console.warn(
           `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,

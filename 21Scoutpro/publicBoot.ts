@@ -52,7 +52,7 @@ export function shouldBootPublicApp(): boolean {
   const p = normalizePathname();
   if (isAuthenticatedAppPath(p)) return false;
   // Harness da quadra. Fora de localhost o path continua 404 no shell público.
-  if (p === '/dev/quadra') {
+  if (p === '/dev/quadra' || p === '/dev/coleta') {
     const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') return false;
   }

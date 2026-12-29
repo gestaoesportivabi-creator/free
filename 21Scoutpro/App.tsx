@@ -19,6 +19,7 @@ const ScoutVideoUpgradePage = React.lazy(() =>
 import { TrialBanner } from './components/TrialBanner';
 import { AppInitSkeleton } from './components/AppInitSkeleton';
 import { isLocalQuadraPreview, QuadraScoutPreview } from './components/liveScout/QuadraScoutPreview';
+import { ColetaMobilePreview, isLocalColetaPreview } from './components/liveScout/ColetaMobilePreview';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { authApi } from './services/api';
 import { useSubscription } from './hooks/useSubscription';
@@ -1301,7 +1302,7 @@ export default function App() {
           const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
           const kept = verified.match;
           if (verified.status === 'unavailable') {
-            console.warn('GET de verificação da fita falhou; a coleta do PUT foi mantida.', kept.id);
+            console.warn('Não foi possível conferir a fita agora. A coleta já gravada foi mantida.', kept.id);
           } else if (verified.status === 'shorter') {
             console.warn(
               `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,
@@ -1625,7 +1626,7 @@ export default function App() {
     let restored = false;
     const controller = new AbortController();
     const p = window.location.pathname.replace(/\/$/, '') || '/';
-    if (isLocalQuadraPreview()) {
+    if (isLocalQuadraPreview() || isLocalColetaPreview()) {
       setIsInitializing(false);
       return;
     }
@@ -1849,7 +1850,7 @@ export default function App() {
     if (isInitializing) return;
     // O preview local não é rota da landing. Sem este retorno o efeito grava `/`
     // e o reload abre a home.
-    if (isLocalQuadraPreview()) return;
+    if (isLocalQuadraPreview() || isLocalColetaPreview()) return;
     if (window.location.pathname === '/scout-realtime') return;
     if (currentRoute === 'blog') {
       const blogUrl = blogPathFor(blogLang, blogSlug);
@@ -2031,6 +2032,10 @@ export default function App() {
   // Mostrar loading enquanto inicializa (ANTES das verificações de rota para evitar flash da landing page)
   if (isLocalQuadraPreview()) {
     return <QuadraScoutPreview />;
+  }
+
+  if (isLocalColetaPreview()) {
+    return <ColetaMobilePreview />;
   }
 
   if (isInitializing) {

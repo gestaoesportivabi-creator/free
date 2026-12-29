@@ -8,6 +8,7 @@ export interface PostMatchEventRow {
   player: string;
   action: string;
   zone: string;
+  assist: string;
 }
 
 function actionLabel(event: PostMatchEvent): string {
@@ -29,6 +30,11 @@ export function listPostMatchEvents(
     const zoneId = readShotOriginZone(event.shotOriginZone);
     const named = (event.playerName || '').trim();
     const lookedUp = playerNameById?.[String(event.playerId || '').trim()] || '';
+    const assistLookedUp = playerNameById?.[String(event.assistPlayerId || '').trim()] || '';
+    const assistNamed = (event.assistPlayerName || '').trim();
+    const assist = event.type === 'goal' || event.action === 'goal'
+      ? (assistLookedUp || assistNamed || '')
+      : '';
     return {
       id: event.id,
       time: event.time || '—',
@@ -36,6 +42,7 @@ export function listPostMatchEvents(
       player: lookedUp || named || '—',
       action: actionLabel(event),
       zone: zoneId ? shotOriginZoneLabel(zoneId) : '—',
+      assist,
     };
   });
 }

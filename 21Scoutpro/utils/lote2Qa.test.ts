@@ -24,6 +24,17 @@ describe('lote 2 — nomes, zona, trave e vídeo', () => {
     expect(source).toMatch(/Intervalo do 1º tempo/);
   });
 
+  it('no celular a quadra não fica espremida pelos botões', () => {
+    const windowSource = read('../components/MatchScoutingWindow.tsx');
+    const courtSource = read('../components/liveScout/LiveScoutCourt.tsx');
+    expect(windowSource).toMatch(/overflow-y-auto overflow-x-hidden/);
+    expect(windowSource).toMatch(/max-lg:aspect|lg:h-full lg:min-h-0 lg:flex-1/);
+    expect(courtSource).toMatch(/max-lg:aspect-\[236\/452\]/);
+    expect(windowSource).toMatch(/slice\(\)\.reverse\(\)/);
+    expect(windowSource).toMatch(/beginOurGoal/);
+    expect(windowSource).toMatch(/Gol adversário/);
+  });
+
   it('a página de vídeo não mostra a simulação local do gating', () => {
     const source = read('../components/whatsappVideo/ScoutVideoUpgradePage.tsx');
     expect(source).not.toMatch(/Simulação local do gating/);

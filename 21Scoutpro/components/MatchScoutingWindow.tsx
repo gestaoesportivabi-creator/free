@@ -759,9 +759,18 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       .toLowerCase();
   }, []);
 
+  const rosterNameById = useCallback((playerId: string | null | undefined, storedName?: string | null): string => {
+    const id = String(playerId || '').trim();
+    const player = id ? players.find((item) => String(item.id).trim() === id) : undefined;
+    return eventAthleteDisplayName(player, storedName);
+  }, [players]);
+
   const formatRecentEventAction = useCallback((event: MatchEvent): string => {
     if (event.type === 'goal') {
-      return 'Gol';
+      const assist = event.assistPlayerId || event.assistPlayerName
+        ? rosterNameById(event.assistPlayerId, event.assistPlayerName)
+        : '';
+      return assist && assist !== '—' ? `Gol · assist. ${assist}` : 'Gol';
     }
 
     const tipo = (event.tipo || 'Evento').trim();
@@ -785,7 +794,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     }
 
     return `${tipo} ${subtipo.charAt(0).toLowerCase()}${subtipo.slice(1)}`;
-  }, [normalizeUiLabel]);
+  }, [normalizeUiLabel, rosterNameById]);
 
   const pauseClock = useCallback((options?: { silent?: boolean }) => {
     if (isPostmatch) return { ok: true };
@@ -876,7 +885,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       case 'SINCRONIZANDO':
         return 'Conclua ou cancele a sincronização antes de registrar novos eventos.';
       case 'ENCERRADO':
-        return 'A partida foi encerrada. Use o fluxo de retorno já existente para editar.';
+        return 'A partida foi encerrada. Para corrigir um lance, reabra a coleta pelo calendário.';
       case 'PAUSADO':
         return 'Retome a partida para continuar registrando eventos.';
       default:
@@ -2926,6 +2935,46 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   };
 
   // Selecionar ação — novo fluxo: ação → detalhes (popup) → jogador (lista lateral) → tempo (popup se necessário)
+  const beginOurGoal = () => {
+    if (!isMatchStarted || shouldDisableRealtimeEventButtons) return;
+    if (blockRealtimeEventWhenNeeded()) return;
+    if (!hasSelectedPlayer) {
+      setTopRightNotice('Selecione um atleta em quadra antes de marcar o gol.');
+      return;
+    }
+    applyPreActionClockBehavior('goal');
+    pendingGoalZoneRef.current = courtZone;
+    setPendingGoalZone(courtZone);
+    setPendingGoalTime(null);
+    setPendingGoalIsOpponent(false);
+    setPendingGoalType('normal');
+    setPendingGoalPlayerId(String(selectedPlayerId).trim());
+    setPendingAssistPlayerId(null);
+    if (isPostmatch) {
+      setGoalStep('method');
+      return;
+    }
+    handleRegisterGoal('normal', false, String(selectedPlayerId).trim(), null);
+  };
+
+  const beginOpponentGoal = () => {
+    if (!isMatchStarted || shouldDisableRealtimeEventButtons) return;
+    if (blockRealtimeEventWhenNeeded()) return;
+    applyPreActionClockBehavior('goal');
+    pendingGoalZoneRef.current = courtZone;
+    setPendingGoalZone(courtZone);
+    setPendingGoalTime(null);
+    setPendingGoalIsOpponent(true);
+    setPendingGoalType('normal');
+    setPendingGoalPlayerId(null);
+    setPendingAssistPlayerId(null);
+    if (isPostmatch) {
+      setGoalStep('method');
+      return;
+    }
+    handleRegisterGoal('normal', true, null, undefined);
+  };
+
   const handleSelectAction = (action: string) => {
     if (!isMatchStarted) {
       alert('A partida ainda não foi iniciada. Complete a escalação primeiro.');
@@ -3384,7 +3433,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
     const effectivePlayerName = isOpponent
       ? (goalType === 'contra' ? 'Gol Contra' : OPPONENT_FAKE_PLAYER_NAME)
-      : (player?.name || 'Desconhecido');
+      : eventAthleteDisplayName(player, player?.name);
 
     const newEvent: MatchEvent = {
       id: `goal-${Date.now()}`,
@@ -3398,7 +3447,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       tipo,
       subtipo,
       ...(method && { goalMethod: method }),
-      ...(assistPlayerId && { assistPlayerId, assistPlayerName: assistPlayerName ?? assistPlayer?.name }),
+      ...(assistPlayerId && { assistPlayerId, assistPlayerName: assistPlayerName ?? eventAthleteDisplayName(assistPlayer, assistPlayer?.name) }),
       ...(freeKickWall ? { freeKickWall } : {}),
       ...(() => {
         const zoneForGoal = shotOriginZoneForGoal(pendingGoalZoneRef.current, courtZone, goalStep);
@@ -3870,7 +3919,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           eventId: event.id,
           relativeTime,
           period: event.period,
-          playerName: event.passToPlayerName || 'N/A',
+          playerName: rosterNameById(event.passToPlayerId, event.passToPlayerName),
           actionText: 'Recebeu passe',
           zone,
         });
@@ -3893,7 +3942,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       }
     }
     return lines;
-  }, [formatRecentEventAction, lastRecentEvents, players, assistClosedGoalIds]);
+  }, [formatRecentEventAction, lastRecentEvents, players, assistClosedGoalIds, rosterNameById]);
 
   const eventLogRowsForTable = useMemo(() => {
     const reversed = [...matchEvents].reverse();
@@ -4692,7 +4741,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               </select>
                             ) : (
                               <span className="text-zinc-400 text-sm">
-                                {event.type === 'goal' ? (event.assistPlayerName ?? (event.assistPlayerId ? '—' : 'Sem assistência')) : event.type === 'pass' ? (event.passToPlayerName ?? '—') : '—'}
+                                {event.type === 'goal' ? (event.assistPlayerId || event.assistPlayerName ? rosterNameById(event.assistPlayerId, event.assistPlayerName) : 'Sem assistência') : event.type === 'pass' ? rosterNameById(event.passToPlayerId, event.passToPlayerName) : '—'}
                               </span>
                             )}
                           </td>
@@ -4805,7 +4854,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         ) : (
         <>
         {/* Corpo Principal - Painéis Esquerdo e Direito (responsivo: celular horizontal mantém proporções) */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden p-2 lg:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden p-1 lg:flex-row lg:overflow-hidden lg:p-2">
           {/* Atletas sempre na tela: 5 em quadra e o banco. No celular ficam acima da quadra; no desktop, ao lado. */}
           <div
             data-testid="player-selector-panel"
@@ -5012,7 +5061,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           </div>
 
           {/* Painel Direito - Ações/Eventos (flex-1 + min-w-0 para responsivo) */}
-          <div className="flex-1 min-w-0 bg-black border-2 border-blue-500 rounded-lg p-1.5 sm:p-2 flex flex-col min-h-0 overflow-hidden">
+          <div className="flex-1 min-w-0 bg-black border-2 border-blue-500 rounded-lg p-1 sm:p-2 flex flex-col min-h-0 overflow-y-auto lg:overflow-hidden">
             {goalStep === 'author' && !pendingGoalIsOpponent && (
               <div className="mb-2 p-2 bg-green-500/10 border border-green-500/50 rounded-lg">
                 <p className="text-green-300 text-xs font-bold text-center">Toque no autor do gol na lista à esquerda</p>
@@ -5120,7 +5169,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               </div>
             )}
             {/* Área Principal de Ações */}
-            <div className="flex-1 border-2 border-zinc-800 rounded-lg p-2 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex-1 border-2 border-zinc-800 rounded-lg p-1 sm:p-2 flex flex-col min-h-0 overflow-visible lg:overflow-hidden">
               {/* Parte superior (~20%): zona reservada para opções de Passe/Chute/Falta/Cartão */}
               <div className="shrink-0 max-h-[28%] overflow-auto empty:hidden">
               {/* Popup Gol - Equipe (Gol Nosso / Gol Adversário) */}
@@ -5843,7 +5892,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-1 min-h-0 flex-1 overflow-hidden sm:flex-[8]">
+                <div className="flex flex-col gap-1 min-h-0 overflow-visible lg:flex-1 lg:overflow-hidden sm:flex-[8]">
                   {/* Sem posse | GOL | Com posse - três botões iguais em uma linha */}
                   <div className="relative z-20 flex gap-1 shrink-0 min-h-[40px] sm:min-h-[48px]">
                     <button
@@ -5861,22 +5910,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!isMatchStarted || shouldDisableRealtimeEventButtons) return;
-                        if (blockRealtimeEventWhenNeeded()) return;
-                        if (!hasSelectedPlayer) {
-                          setTopRightNotice('Selecione um atleta em quadra na lista à esquerda antes de marcar o gol.');
-                          return;
-                        }
-                        applyPreActionClockBehavior('goal');
-                        pendingGoalZoneRef.current = courtZone;
-                        setPendingGoalZone(courtZone);
-                        setPendingGoalTime(null);
-                        setGoalStep('team');
-                        setPendingGoalIsOpponent(false);
-                        setPendingGoalType(null);
-                        setPendingGoalPlayerId(null);
-                      }}
+                      onClick={beginOurGoal}
                       disabled={!isMatchStarted || shouldDisableRealtimeEventButtons}
                       data-testid="event-selector-goal"
                       className={`flex-1 min-h-[36px] px-2 py-1 sm:min-h-[44px] sm:px-4 sm:py-4 rounded-lg border-2 font-black uppercase text-sm sm:text-base transition-all flex items-center justify-center gap-1 active:scale-95 ${
@@ -5906,9 +5940,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   </div>
 
                   {/* Layout - FALTA/ESCANTEIO | QUADRA | PASSE/CHUTE */}
-                  <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
+                  <div className="flex min-h-0 flex-col gap-1 overflow-visible lg:flex-1 lg:overflow-hidden">
                     {/* Linha central: FALTA/ESCANTEIO | TEMPO (maior) | PASSE/CHUTE */}
-                    <div className="flex flex-col sm:flex-row items-stretch justify-center gap-1 flex-1 min-h-0 overflow-hidden">
+                    <div className="flex flex-col items-stretch justify-center gap-1 overflow-visible sm:flex-row lg:min-h-0 lg:flex-1 lg:overflow-hidden">
                       {/* Esquerda - FALTA e ESCANTEIO */}
                       <div className="order-2 grid grid-cols-2 gap-1 shrink-0 sm:order-1 sm:flex sm:w-auto sm:flex-1 sm:flex-col sm:min-h-0 sm:overflow-hidden">
                         <button
@@ -5950,7 +5984,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       <div
                         data-testid="match-clock-panel"
                         data-tour-highlighted={isClockTourTargetHighlighted('match-clock-panel') ? 'true' : undefined}
-                        className={`relative z-10 order-1 flex min-h-0 min-w-0 flex-1 flex-col items-stretch justify-start gap-1 overflow-hidden sm:order-2 ${getClockTourTargetClass('match-clock-panel')}`}
+                        className={`relative z-10 order-1 flex w-full min-w-0 flex-col items-stretch justify-start gap-1 overflow-visible sm:order-2 lg:min-h-0 lg:flex-1 lg:overflow-hidden ${getClockTourTargetClass('match-clock-panel')}`}
                       >
                         <div data-testid="court-clock" className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-black px-2 py-1">
                           {isPostmatch ? (
@@ -6005,7 +6039,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           )}
                         </div>
                         <LiveScoutCourt
-                          className="h-full min-h-0 w-full flex-1"
+                          className="w-full lg:h-full lg:min-h-0 lg:flex-1"
                           counts={liveShotZoneHeat}
                           sidesInverted={liveCourtSidesInverted(currentPeriod, clockSnapshot.state)}
                           selectedZone={zoneFrozenForGoal(goalStep) ? pendingGoalZone : (actionFlow?.shotOriginZone ?? courtZone)}
@@ -6035,22 +6069,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 type="button"
                                 data-testid="zone-quick-goal"
                                 disabled={shouldDisableRealtimeEventButtons}
-                                onClick={() => {
-                                  if (!isMatchStarted || shouldDisableRealtimeEventButtons) return;
-                                  if (blockRealtimeEventWhenNeeded()) return;
-                                  if (!hasSelectedPlayer) {
-                                    setTopRightNotice('Selecione um atleta em quadra na lista à esquerda antes de marcar o gol.');
-                                    return;
-                                  }
-                                  applyPreActionClockBehavior('goal');
-                                  pendingGoalZoneRef.current = courtZone;
-                                  setPendingGoalZone(courtZone);
-                                  setPendingGoalTime(null);
-                                  setGoalStep('team');
-                                  setPendingGoalIsOpponent(false);
-                                  setPendingGoalType(null);
-                                  setPendingGoalPlayerId(null);
-                                }}
+                                onClick={beginOurGoal}
                                 className="rounded-full border border-green-500/60 bg-green-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-green-200"
                               >
                                 Gol
@@ -6081,7 +6100,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               data-testid="event-selector-pass"
                               data-tour-highlighted={isClockTourTargetHighlighted('event-selector-pass') ? 'true' : undefined}
                               disabled={shouldDisableRealtimeEventButtons}
-                              className={`min-h-[44px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-sm text-white transition-colors ${
+                              className={`min-h-[56px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-base text-white transition-colors sm:min-h-[44px] sm:text-sm ${
                                 shouldDisableRealtimeEventButtons
                                   ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                                   : !hasSelectedPlayer
@@ -6097,7 +6116,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               onClick={() => handleSelectAction('shot')}
                               data-testid="event-selector-shot"
                               disabled={shouldDisableRealtimeEventButtons}
-                              className={`min-h-[44px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-sm transition-colors ${
+                              className={`min-h-[56px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-base transition-colors sm:min-h-[44px] sm:text-sm ${
                                 shouldDisableRealtimeEventButtons
                                   ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                                   : !hasSelectedPlayer
@@ -6115,7 +6134,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                             <button
                               onClick={() => handleSelectAction('tackle')}
                               disabled={shouldDisableRealtimeEventButtons}
-                              className={`flex-1 min-h-0 w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
+                              className={`flex-1 min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
                                 shouldDisableRealtimeEventButtons
                                   ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                                   : selectedAction === 'tackle'
@@ -6128,7 +6147,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                             <button
                               onClick={() => handleSelectAction('save')}
                               disabled={shouldDisableRealtimeEventButtons}
-                              className={`flex-1 min-h-0 w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
+                              className={`flex-1 min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
                                 shouldDisableRealtimeEventButtons
                                   ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                                   : selectedAction === 'save'
@@ -6142,7 +6161,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               onClick={() => handleSelectAction('block')}
                               data-testid="event-selector-block"
                               disabled={shouldDisableRealtimeEventButtons}
-                              className={`flex-1 min-h-0 w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
+                              className={`flex-1 min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
                                 shouldDisableRealtimeEventButtons
                                   ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
                                   : selectedAction === 'block'
@@ -6254,7 +6273,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     >
                       {moreLiveActionsOpen ? 'Esconder outros lances' : 'Mais lances'}
                     </button>
-                    <div data-testid="live-bottom-actions" className={`relative z-30 grid-cols-2 gap-1 shrink-0 bg-black sm:grid sm:grid-cols-5 ${moreLiveActionsOpen ? 'grid' : 'hidden'}`}>
+                    <div data-testid="live-bottom-actions" className={`relative z-30 grid-cols-2 gap-1 shrink-0 bg-black sm:grid sm:grid-cols-6 ${moreLiveActionsOpen ? 'grid' : 'hidden'}`}>
                       <button
                         onClick={() => {
                           if (shouldDisableRealtimeEventButtons) return;
@@ -6364,6 +6383,19 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       >
                         CARTÃO ADVERSÁRIO
                       </button>
+                      <button
+                        type="button"
+                        onClick={beginOpponentGoal}
+                        data-testid="event-selector-goal-opponent"
+                        disabled={!isMatchStarted || shouldDisableRealtimeEventButtons}
+                        className={`col-span-2 sm:col-span-1 min-h-[44px] w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-xs sm:text-sm leading-tight text-center px-1 transition-colors ${
+                          !isMatchStarted || shouldDisableRealtimeEventButtons
+                            ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                            : 'bg-zinc-900 border-red-500/40 text-red-300 hover:bg-red-500/20 hover:border-red-500'
+                        }`}
+                      >
+                        Gol adversário
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -6407,7 +6439,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             <p className="text-zinc-200 font-bold uppercase shrink-0 text-xs">Eventos recentes:</p>
             <div data-testid="recent-events" className="w-full sm:flex-1 flex gap-2 overflow-x-auto overflow-y-hidden min-w-0 pb-0.5">
               {lastCommandDisplayLines.length > 0 ? (
-                lastCommandDisplayLines.slice(-RECENT_EVENTS_UI_CAP).map((line) => (
+                lastCommandDisplayLines.slice(-RECENT_EVENTS_UI_CAP).slice().reverse().map((line) => (
                   <div
                     key={line.key}
                     data-testid="recent-event-item"

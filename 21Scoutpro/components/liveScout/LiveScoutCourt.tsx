@@ -69,7 +69,7 @@ export function LiveScoutCourt({
     <div
       data-testid="live-scout-court"
       data-sides-inverted={sidesInverted ? 'true' : 'false'}
-      className={`flex min-h-0 flex-col overflow-hidden ${className}`}
+      className={`flex flex-col overflow-hidden max-lg:min-h-min lg:min-h-0 ${className}`}
     >
       {interactive ? (
       <div className="flex min-h-6 shrink-0 flex-col items-center justify-center gap-1 px-1">
@@ -100,7 +100,7 @@ export function LiveScoutCourt({
         ) : null}
       </div>
       ) : null}
-      <div className="relative min-h-0 flex-1 overflow-hidden" data-testid="live-scout-court-face">
+      <div className="relative w-full overflow-hidden max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1" data-testid="live-scout-court-face">
         <svg
           viewBox={COURT_VIEWBOX}
           preserveAspectRatio="xMidYMid meet"
@@ -195,16 +195,16 @@ export function LiveScoutCourt({
           <g
             pointerEvents="none"
             fill="#f7f4ea"
-            fontSize={12}
+            fontSize={9}
             fontWeight={700}
-            letterSpacing={1.2}
+            letterSpacing={1.1}
             textAnchor="middle"
             data-testid="court-goal-labels"
           >
-            <text x={100} y={-15} data-testid="court-goal-top">
+            <text x={100} y={-16} data-testid="court-goal-top">
               {topGoal}
             </text>
-            <text x={100} y={426} data-testid="court-goal-bottom">
+            <text x={100} y={423} data-testid="court-goal-bottom">
               {bottomGoal}
             </text>
           </g>
