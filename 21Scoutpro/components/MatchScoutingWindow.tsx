@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { flushSync } from 'react-dom';
-import { X, Play, Pause, Square, Users, Goal, AlertTriangle, Clock, List, ArrowLeft, Target, Zap, Shield, UserRound, CornerDownRight, MoveHorizontal, Flag, CircleDot, Circle, Hand, ShieldOff, Lock, Unlock } from 'lucide-react';
+import { X, Play, Pause, Square, Users, Goal, AlertTriangle, Clock, List, ArrowLeft, Target, Zap, Shield, UserRound, CornerDownRight, MoveHorizontal, Flag, CircleDot, Circle, Hand, ShieldOff, Lock, Unlock, Undo2 } from 'lucide-react';
 import { MatchRecord, MatchStats, Player, Team, PostMatchEvent, PostMatchAction } from '../types';
 import { MatchType } from './MatchTypeModal';
 import {
@@ -380,7 +380,7 @@ function postMatchEventLogToMatchEvents(log: PostMatchEvent[], players: Player[]
 
     const rawPlayerId = pe.playerId != null ? String(pe.playerId).trim() : '';
     const inferredOpponentEvent =
-      (pe.action === 'goal' && (pe.isOpponentGoal === true || pe.subtipo === 'Contra')) ||
+      (pe.action === 'goal' && (pe.isOpponentGoal === true || pe.subtipo === 'Contra' || pe.subtipo === 'Sofrido')) ||
       (pe.action === 'card' && pe.cardTeam === 'against') ||
       ((pe.action === 'freeKick' || pe.action === 'penalty') && pe.isForUs === false);
     const playerId =
@@ -420,9 +420,9 @@ function postMatchEventLogToMatchEvents(log: PostMatchEvent[], players: Player[]
       event.result = 'post';
     }
     if (pe.goalMethod) event.goalMethod = pe.goalMethod;
-    if (pe.isOpponentGoal === true || (pe.action === 'goal' && pe.subtipo === 'Contra')) {
+    if (pe.isOpponentGoal === true || (pe.action === 'goal' && (pe.subtipo === 'Contra' || pe.subtipo === 'Sofrido'))) {
       event.isOpponentGoal = true;
-      event.result = 'contra';
+      if (pe.subtipo === 'Contra' || pe.result === 'contra') event.result = 'contra';
     }
     if (pe.assistPlayerId) {
       event.assistPlayerId = String(pe.assistPlayerId).trim();
@@ -528,6 +528,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const [goalDetailMode, setGoalDetailMode] = useState<'assist' | 'method' | null>(null);
   const [assistClosedGoalIds, setAssistClosedGoalIds] = useState<string[]>([]);
   const [moreLiveActionsOpen, setMoreLiveActionsOpen] = useState(false);
+  const [showEndFirstHalfConfirm, setShowEndFirstHalfConfirm] = useState(false);
   /** Tempo relativo à metade escolhida (0 … 20:59). */
   const [goalTimeRelSeconds, setGoalTimeRelSeconds] = useState(0);
   /** Dígitos crus (até 4) para o campo texto MM:SS no passo tempo do gol; ex.: "1856" → 18:56. */
@@ -735,6 +736,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   } = useMatchClock({ mode: isPostmatch ? 'postmatch' : 'realtime' });
   const matchTime = clockSnapshot.currentTimeSeconds;
   const currentPeriod = clockSnapshot.period;
+  useEffect(() => {
+    setMoreLiveActionsOpen(false);
+  }, [currentPeriod, clockSnapshot.state]);
   const isRunning = clockSnapshot.isRunning;
   const firstHalfLocked = clockSnapshot.firstHalfLocked;
   const isMatchEnded = clockSnapshot.state === 'ENCERRADO';
@@ -770,6 +774,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       const assist = event.assistPlayerId || event.assistPlayerName
         ? rosterNameById(event.assistPlayerId, event.assistPlayerName)
         : '';
+      if (event.isOpponentGoal || event.result === 'contra') {
+        return event.result === 'contra' ? 'Gol contra' : 'Gol sofrido';
+      }
       return assist && assist !== '—' ? `Gol · assist. ${assist}` : 'Gol';
     }
 
@@ -1830,6 +1837,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
   /** Encerra a coleta do 1º tempo: ativa 2º tempo; faltas exibidas passam a ser as do 2T (novos lances entram como 2T). */
   const handleEndFirstHalfCollection = () => {
+    if (currentPeriod !== '1T') return;
+    setShowEndFirstHalfConfirm(true);
+  };
+
+  const confirmEndFirstHalfCollection = () => {
+    setShowEndFirstHalfConfirm(false);
     if (currentPeriod !== '1T') return;
     if (isPostmatch) {
       userEndedFirstHalfCollectionRef.current = true;
@@ -3420,7 +3433,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const handleRegisterGoal = (goalType: 'normal' | 'contra', isOpponent: boolean = false, playerId: string | null = null, goalMethod?: string | null, goalTimeOverride?: number | null, goalPeriodOverride?: '1T' | '2T' | null, assistPlayerId?: string | null, assistPlayerName?: string | null, freeKickWall?: FreeKickWall) => {
     const player = playerId ? activePlayers.find(p => String(p.id).trim() === playerId) : null;
     const assistPlayer = assistPlayerId ? activePlayers.find(p => String(p.id).trim() === assistPlayerId) : null;
-    const { tipo, subtipo } = getTipoSubtipo('goal', goalType);
+    const mappedGoal = getTipoSubtipo('goal', goalType);
+    const tipo = mappedGoal.tipo;
+    const subtipo = isOpponent && goalType !== 'contra' ? 'Sofrido' : mappedGoal.subtipo;
     const rawGoalT = isPostmatch
       ? (goalTimeOverride ?? pendingGoalTime ?? matchTime)
       : (goalTimeOverride ?? matchTime);
@@ -4172,7 +4187,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         }
         className={`relative flex shrink-0 items-center justify-center font-black transition-all ${
           place === 'court'
-            ? 'min-h-[44px] min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-0.5 text-sm lg:h-12 lg:w-full lg:flex-none lg:flex-row lg:justify-start lg:gap-2 lg:rounded-xl lg:px-2 lg:text-sm'
+            ? 'min-h-[44px] min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-0.5 text-sm lg:h-9 lg:w-full lg:flex-none lg:flex-row lg:justify-start lg:gap-1.5 lg:rounded-lg lg:px-1.5 lg:text-xs'
             : 'h-10 w-10 rounded-full text-sm lg:h-11 lg:w-[calc(50%-0.25rem)]'
         } ${
           !isMatchStarted && !lockerOpen
@@ -4196,7 +4211,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       >
         <span className="tabular-nums leading-none">{displayNum}</span>
         {place === 'court' && (
-          <span className="max-w-full truncate whitespace-nowrap text-center text-[11px] font-bold leading-tight normal-case text-white lg:max-w-none lg:whitespace-normal lg:break-words lg:text-left lg:text-[12px]">{labelName}</span>
+          <span className="max-w-full whitespace-normal break-words text-center text-[9px] font-bold leading-[1.05] normal-case text-white lg:text-left lg:text-[11px]">{labelName}</span>
         )}
         {isGk && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-900 text-[9px] ring-1 ring-amber-500/80" aria-hidden>🥅</span>
@@ -4372,8 +4387,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
   const isRealtimePage = window.location.pathname === '/scout-realtime';
   const [isNarrowViewport, setIsNarrowViewport] = useState(() => window.innerWidth < 768);
+  const [isWideLayout, setIsWideLayout] = useState(() => window.innerWidth >= 1024);
   useEffect(() => {
-    const onResize = () => setIsNarrowViewport(window.innerWidth < 768);
+    const onResize = () => {
+      setIsNarrowViewport(window.innerWidth < 768);
+      setIsWideLayout(window.innerWidth >= 1024);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -4392,15 +4411,15 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         {topRightNotice && (
           <div
             role="alert"
-            className="absolute top-3 right-3 z-[250] max-w-[min(92vw,22rem)] rounded-lg border border-amber-500/80 bg-zinc-950/95 px-3 py-2.5 shadow-xl shadow-amber-500/10 pointer-events-none"
+            className="pointer-events-none absolute inset-x-3 bottom-[4.75rem] z-[106] rounded-lg border border-amber-500/40 bg-zinc-950/95 px-2 py-1"
           >
-            <p className="text-amber-100 text-xs font-bold leading-snug text-right">{topRightNotice}</p>
+            <p className="text-center text-[11px] font-bold leading-snug text-amber-100">{topRightNotice}</p>
           </div>
         )}
 
         {/* DADOS DA PARTIDA - placar centralizado e botão sair na mesma box */}
         <div className="bg-zinc-950 border-b border-zinc-800 p-1 sm:p-1.5 shrink-0 max-lg:py-0.5">
-          <div className="mb-0.5 flex items-center justify-between gap-2 max-lg:hidden sm:mb-1">
+          <div className={`mb-0.5 flex items-center justify-between gap-2 max-lg:hidden sm:mb-1 ${isWideLayout ? 'hidden' : ''}`}>
             {isRealtimePage ? (
               <button
                 type="button"
@@ -4432,7 +4451,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       type="button"
                       onClick={() => { void handleBackToCalendar(); }}
                       data-testid={showLineupModal || !isNarrowViewport ? undefined : 'realtime-back-calendar'}
-                      className="shrink-0 rounded-full border border-zinc-700 bg-zinc-800 p-1 text-zinc-200 lg:hidden"
+                      className={`shrink-0 rounded-full border border-zinc-700 bg-zinc-800 p-1 text-zinc-200 ${isWideLayout ? '' : 'lg:hidden'}`}
                       title="Voltar ao Calendário"
                     >
                       <ArrowLeft size={16} />
@@ -4450,7 +4469,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   <button
                     type="button"
                     onClick={handleCloseWithSilentSave}
-                    className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 p-1 text-white lg:hidden"
+                    className={`shrink-0 rounded-full border border-zinc-700 bg-zinc-900 p-1 text-white ${isWideLayout ? '' : 'lg:hidden'}`}
                     title="Fechar"
                   >
                     <X size={16} />
@@ -4458,7 +4477,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 </div>
               </div>
               {/* Linha 2: faltas do período selecionado (1T ou 2T) - controlado pelo botão central de tempo */}
-              <div className="flex flex-col items-center gap-0.5 w-full max-w-md max-lg:hidden">
+              <div className={`flex flex-col items-center gap-0.5 w-full max-w-md max-lg:hidden ${isWideLayout ? 'hidden' : ''}`}>
                 <p className="hidden text-[9px] text-zinc-500 font-bold uppercase tracking-wider sm:block">Faltas do tempo</p>
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 w-full">
                   <div
@@ -4481,6 +4500,62 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 </div>
               </div>
             </div>
+
+            {isWideLayout ? (
+              <div className="flex w-full items-center justify-center gap-3">
+                <button
+                  type="button"
+                  data-testid="possession-toggle"
+                  aria-pressed={ballPossessionNow === 'com'}
+                  onClick={() => setBallPossessionNow(ballPossessionNow === 'com' ? 'sem' : 'com')}
+                  disabled={isBlockedByPenalty || isRealtimeActionLocked}
+                  className={`min-h-[40px] rounded-full border-2 px-4 text-xs font-black uppercase ${
+                    ballPossessionNow === 'com'
+                      ? 'border-[#00f0ff] bg-[#00f0ff]/25 text-white'
+                      : 'border-red-400 bg-red-500/20 text-red-50'
+                  } disabled:cursor-not-allowed disabled:opacity-60`}
+                >
+                  {ballPossessionNow === 'com' ? 'Com posse' : 'Sem posse'}
+                </button>
+                <div data-testid="court-clock" className="flex items-center gap-2 rounded-lg border border-white/20 bg-black px-2 py-0.5">
+                  {isPostmatch ? (
+                    <p className={`text-xs font-black uppercase ${currentPeriod === '1T' ? 'text-[#00f0ff]' : 'text-emerald-400'}`}>
+                      {currentPeriod === '1T' ? '1º tempo' : '2º tempo'}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="text-center">
+                        <span data-testid="clock-state" className={`block text-[10px] font-black uppercase ${currentPeriod === '1T' ? 'text-[#00f0ff]' : 'text-emerald-400'}`}>
+                          {getClockStateLabel(clockSnapshot.state)}
+                        </span>
+                        <div data-testid="clock-time" className="font-mono text-lg font-black tabular-nums leading-none text-white">
+                          {formatTime(matchTime)}
+                        </div>
+                      </div>
+                      {clockPrimaryAction ? (
+                        <button
+                          type="button"
+                          onClick={clockPrimaryAction.onClick}
+                          disabled={clockPrimaryAction.disabled}
+                          data-testid={
+                            clockSnapshot.state === 'PRE_JOGO'
+                              ? 'clock-start'
+                              : clockSnapshot.state === 'PAUSADO'
+                                ? 'clock-continue'
+                                : clockSnapshot.state === 'INTERVALO'
+                                  ? 'clock-start-second-half'
+                                  : 'clock-pause'
+                          }
+                          className={`min-h-[40px] rounded-full border-2 px-3 text-xs font-black uppercase ${clockPrimaryAction.className}`}
+                        >
+                          {clockPrimaryAction.label}
+                        </button>
+                      ) : null}
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : null}
 
             {/* Log no extremo esquerdo, Finalizar Coleta no extremo direito */}
             <div className="flex flex-wrap items-center justify-between w-full gap-1 sm:gap-2 max-lg:hidden">
@@ -4545,7 +4620,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           </div>
           {/* Tempo com posse e porcentagem (apenas tempo real com cronômetro) */}
           {!isPostmatch && (
-            <div className="mt-0.5 hidden border-t border-zinc-800 pt-0.5 sm:flex flex-wrap items-center justify-center gap-2 text-[9px] sm:mt-1 sm:pt-1 sm:text-[10px]">
+            <div className={`mt-0.5 hidden border-t border-zinc-800 pt-0.5 sm:flex flex-wrap items-center justify-center gap-2 text-[9px] sm:mt-1 sm:pt-1 sm:text-[10px] ${isWideLayout ? '!hidden' : ''}`}>
               <div className="flex items-center gap-1.5">
                 <span className="text-zinc-500 font-bold uppercase">Com posse:</span>
                 <span className="text-green-400 font-mono font-bold">{formatTime(possessionSecondsWith)}</span>
@@ -4882,7 +4957,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           <div
             data-testid="player-selector-panel"
             data-tour-highlighted={isClockTourTargetHighlighted('player-selector-panel') ? 'true' : undefined}
-            className={`flex shrink-0 flex-col rounded-lg border-2 bg-black p-1 transition-all duration-300 lg:min-h-0 lg:w-60 lg:p-2 ${
+            className={`flex shrink-0 flex-col rounded-lg border-2 bg-black p-1 transition-all duration-300 lg:min-h-0 lg:w-44 lg:p-1.5 ${
             shouldHighlightPlayerPanel ? 'animate-pulse' : ''
           } ${
             goalStep === 'time'
@@ -5917,6 +5992,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               ) : (
                 <div className="flex flex-col gap-1 min-h-0 flex-1 overflow-hidden sm:flex-[8]">
                   {/* Sem posse | GOL | Com posse - três botões iguais em uma linha */}
+                  {isWideLayout ? null : (
                   <div className="relative z-20 flex gap-1 shrink-0 min-h-[40px] sm:min-h-[48px]">
                     <button
                       onClick={() => setBallPossessionNow('sem')}
@@ -5961,12 +6037,14 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       Com posse
                     </button>
                   </div>
+                  )}
 
                   {/* Layout - FALTA/ESCANTEIO | QUADRA | PASSE/CHUTE */}
                   <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
                     {/* Linha central: FALTA/ESCANTEIO | TEMPO (maior) | PASSE/CHUTE */}
                     <div className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-1 overflow-hidden sm:flex-row">
                       {/* Esquerda - FALTA e ESCANTEIO */}
+                      {isWideLayout ? null : (
                       <div className="order-2 grid grid-cols-2 gap-1 shrink-0 sm:order-1 sm:flex sm:w-auto sm:flex-1 sm:flex-col sm:min-h-0 sm:overflow-hidden">
                         <button
                           onClick={() => {
@@ -6002,6 +6080,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           ESCANTEIO
                         </button>
                       </div>
+                      )}
 
                       {/* Quadra no centro. O cronômetro fica abaixo, fora da área clicável. */}
                       <div
@@ -6009,6 +6088,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         data-tour-highlighted={isClockTourTargetHighlighted('match-clock-panel') ? 'true' : undefined}
                         className={`relative z-10 order-1 flex min-h-0 w-full min-w-0 flex-1 flex-col items-stretch justify-start gap-1 overflow-hidden sm:order-2 ${getClockTourTargetClass('match-clock-panel')}`}
                       >
+                        {isWideLayout ? null : (
                         <div data-testid="court-clock" className="flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/20 bg-black px-2 py-0.5 max-lg:min-h-[36px]">
                           {isPostmatch ? (
                             <p
@@ -6061,9 +6141,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                             </div>
                           )}
                         </div>
+                        )}
                         <LiveScoutCourt
-                          className="h-full min-h-0 w-full flex-1"
+                          className={isWideLayout ? 'h-full min-h-0 w-full' : 'h-full min-h-0 w-full flex-1'}
                           fillFace={isNarrowViewport}
+                          landscape={isWideLayout}
                           counts={liveShotZoneHeat}
                           sidesInverted={liveCourtSidesInverted(currentPeriod, clockSnapshot.state)}
                           selectedZone={zoneFrozenForGoal(goalStep) ? pendingGoalZone : (actionFlow?.shotOriginZone ?? courtZone)}
@@ -6116,6 +6198,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       </div>
 
                       {/* Direita - Vertical: COM posse = PASSE/CHUTE; SEM posse = DESARME/DEFESA - tamanhos similares */}
+                      {isWideLayout ? null : (
                       <div className="order-3 grid grid-cols-2 gap-1 shrink-0 sm:order-3 sm:flex sm:w-auto sm:flex-1 sm:flex-col sm:min-h-0 sm:overflow-hidden">
                         {ballPossessionNow === 'com' ? (
                           <>
@@ -6198,9 +6281,42 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           </>
                         )}
                       </div>
+                      )}
                     </div>
 
-                    <div data-testid="live-period-controls" className={`relative z-30 w-full shrink-0 flex-col gap-0.5 bg-black ${moreLiveActionsOpen ? 'flex' : 'hidden lg:flex'}`}>
+                    {isWideLayout ? (
+                      <div data-testid="live-action-bar" className="grid h-14 shrink-0 grid-cols-6 gap-1">
+                        {[
+                          { id: 'event-selector-pass', label: 'Passe', icon: MoveHorizontal, action: () => handleSelectAction('pass') },
+                          { id: 'event-selector-shot', label: 'Chute', icon: Target, action: () => handleSelectAction('shot') },
+                          { id: 'event-selector-foul', label: 'Falta', icon: AlertTriangle, action: () => handleSelectAction('foul') },
+                          { id: 'event-selector-corner', label: 'Escanteio', icon: Flag, action: () => handleSelectAction('corner') },
+                          { id: 'event-selector-tackle', label: 'Desarme', icon: Shield, action: () => handleSelectAction('tackle') },
+                          { id: 'event-selector-goal', label: 'Gol', icon: Goal, action: () => beginOurGoal() },
+                        ].map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              data-testid={item.id}
+                              disabled={shouldDisableRealtimeEventButtons}
+                              onClick={() => {
+                                if (shouldDisableRealtimeEventButtons) return;
+                                item.action();
+                              }}
+                              className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-lg border border-zinc-600 bg-zinc-900 text-[11px] font-black uppercase text-white disabled:cursor-not-allowed disabled:text-zinc-300"
+                            >
+                              <Icon size={16} />
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    <div className="relative flex w-full shrink-0 items-center gap-1">
+                    <div data-testid="live-period-controls" className="relative z-30 flex shrink-0 flex-row flex-wrap items-center justify-end gap-1 bg-black">
                       {!isPostmatch && (
                         <button
                           type="button"
@@ -6208,7 +6324,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           disabled={clockSnapshot.state === 'ENCERRADO' || showClockSyncModal}
                           data-testid="clock-sync"
                           data-tour-highlighted={isClockTourTargetHighlighted('clock-sync') ? 'true' : undefined}
-                          className={`hidden w-full rounded-full border px-2 py-1 text-[9px] font-bold uppercase transition-colors sm:block ${
+                          className={`hidden rounded-full border px-2 py-1 text-[9px] font-bold uppercase transition-colors sm:block ${
                             clockSnapshot.state === 'ENCERRADO' || showClockSyncModal
                               ? 'cursor-not-allowed border-zinc-800 bg-zinc-900 text-zinc-600'
                               : 'border-zinc-600 bg-zinc-800/80 text-zinc-200 hover:bg-zinc-700'
@@ -6218,12 +6334,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         </button>
                       )}
                       {isPausedByEvent && (
-                        <p className="text-center text-[10px] font-bold uppercase leading-tight text-emerald-200">
+                        <p className="hidden text-center text-[10px] font-bold uppercase leading-tight text-emerald-200 lg:block">
                           Evento pausou o relógio. Continue a partida.
                         </p>
                       )}
                       {isRealtimeActionLocked && (
-                        <p className="hidden text-center text-[10px] font-bold uppercase leading-tight text-amber-200 sm:block">
+                        <p className="hidden text-center text-[10px] font-bold uppercase leading-tight text-amber-200 sm:block lg:hidden">
                           {getRealtimeBlockMessage()}
                         </p>
                       )}
@@ -6261,9 +6377,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           type="button"
                           onClick={handleEndFirstHalfCollection}
                           data-testid="clock-end-first-half"
-                          className="w-full rounded-full border border-amber-500/70 bg-amber-500/20 px-2 py-1 text-[10px] font-bold uppercase text-amber-200 transition-colors hover:bg-amber-500/30"
+                          className="shrink-0 whitespace-nowrap rounded-full border border-amber-500/50 bg-transparent px-2 py-1 text-[10px] font-bold uppercase text-amber-200/90 transition-colors hover:bg-amber-500/15"
                         >
-                          Encerrar coleta do 1º tempo
+                          Encerrar 1º tempo
                         </button>
                       )}
                       {!isPostmatch && currentPeriod === '2T' && !isMatchEnded && (
@@ -6292,12 +6408,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     <button
                       type="button"
                       data-testid="live-more-actions"
-                      className="min-h-[24px] w-full rounded-lg border border-zinc-500 bg-zinc-900 text-xs font-black uppercase text-white sm:hidden"
+                      className="min-h-[24px] min-w-0 flex-1 rounded-lg border border-zinc-500 bg-zinc-900 text-xs font-black uppercase text-white lg:min-h-[28px]"
                       onClick={() => setMoreLiveActionsOpen((open) => !open)}
                     >
                       {moreLiveActionsOpen ? 'Esconder outros lances' : 'Mais lances'}
                     </button>
-                    <div data-testid="live-bottom-actions" className={`relative z-30 grid-cols-2 gap-1 shrink-0 bg-black sm:grid sm:grid-cols-6 ${moreLiveActionsOpen ? 'grid' : 'hidden'}`}>
+                    </div>
+                    <div data-testid="live-bottom-actions" className={`fixed inset-x-2 bottom-[6.75rem] z-[105] grid-cols-2 gap-1 rounded-lg border border-zinc-700 bg-black p-1 shadow-lg sm:grid-cols-6 lg:inset-x-auto lg:bottom-24 lg:left-[12.5rem] lg:right-6 ${moreLiveActionsOpen ? 'grid' : 'hidden'}`}>
                       <button
                         onClick={() => {
                           if (shouldDisableRealtimeEventButtons) return;
@@ -6409,6 +6526,24 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       </button>
                       <button
                         type="button"
+                        onClick={() => handleSelectAction('save')}
+                        data-testid="event-selector-save"
+                        disabled={shouldDisableRealtimeEventButtons}
+                        className="min-h-[36px] w-full rounded-lg border-2 border-purple-500/40 bg-zinc-900 px-1 text-xs font-bold uppercase text-purple-200"
+                      >
+                        Chute adversário
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectAction('block')}
+                        data-testid="event-selector-block-more"
+                        disabled={shouldDisableRealtimeEventButtons}
+                        className="min-h-[36px] w-full rounded-lg border-2 border-yellow-500/40 bg-zinc-900 px-1 text-xs font-bold uppercase text-yellow-200"
+                      >
+                        Bloqueio
+                      </button>
+                      <button
+                        type="button"
                         onClick={beginOpponentGoal}
                         data-testid="event-selector-goal-opponent"
                         disabled={!isMatchStarted || shouldDisableRealtimeEventButtons}
@@ -6431,16 +6566,18 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         )}
 
         {/* Eventos recentes - Parte inferior da tela */}
-        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 py-0.5 lg:py-2">
+        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 py-0.5 lg:py-1.5">
+          <div className="flex items-center gap-2">
           <button
             type="button"
             data-testid="undo-last-event"
             onClick={undoLastEvent}
             disabled={matchEvents.length === 0}
-            className="mb-0 min-h-[44px] w-full rounded-xl border-2 border-amber-300 bg-amber-400 px-3 text-sm font-black uppercase text-black disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500 lg:mb-2"
+            className="mb-0 min-h-[44px] w-full rounded-xl border-2 border-amber-300 bg-amber-400 px-3 text-sm font-black uppercase text-black disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500 lg:mb-0 lg:min-h-[36px] lg:w-auto lg:shrink-0 lg:rounded-lg lg:px-2.5 lg:text-[11px]"
           >
-            Desfazer último lance
+            <span className="inline-flex items-center gap-1"><Undo2 size={14} className="hidden lg:inline" />Desfazer último lance</span>
           </button>
+          </div>
           {goalDetailMode === 'assist' && (
             <div className="mb-2 flex gap-2">
               <p className="flex-1 text-xs font-bold text-amber-200">Toque no atleta que deu a assistência.</p>
@@ -6458,21 +6595,27 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               ))}
             </div>
           )}
-        <div data-testid="recent-events-mobile" className="mt-0.5 flex min-h-[20px] items-center gap-2 overflow-hidden lg:hidden">
-          <p className="shrink-0 text-[10px] font-bold uppercase text-zinc-200">Eventos recentes:</p>
+        <div data-testid="recent-events-mobile" className="mt-0.5 flex min-h-[26px] items-center gap-1.5 overflow-hidden pb-0.5 lg:hidden">
+          <p className="sr-only">Eventos recentes:</p>
           {lastCommandDisplayLines.length > 0 ? (
             (() => {
               const line = lastCommandDisplayLines[lastCommandDisplayLines.length - 1];
               return (
-                <div data-testid="recent-event-item" className="flex min-w-0 items-center gap-1 truncate text-[11px]">
-                  <span data-testid="recent-event-time" className="shrink-0 font-mono text-zinc-300">{formatTime(line.relativeTime)}</span>
-                  <span data-testid="recent-event-player" className="truncate font-semibold text-white">{line.playerName}</span>
-                  <span data-testid="recent-event-action" className="truncate text-[#00f0ff]">{line.actionText}</span>
+                <div data-testid="recent-event-item" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] leading-tight">
+                  <span data-testid="recent-event-time" className="shrink-0 font-mono text-zinc-100">{formatTime(line.relativeTime)}</span>
+                  <span data-testid="recent-event-player" className="shrink-0 font-semibold text-white">{line.playerName}</span>
+                  <span data-testid="recent-event-action" className="max-w-[42%] shrink truncate text-[#00f0ff]">{line.actionText}</span>
+                  {line.zone ? <span data-testid="recent-event-zone" className="min-w-0 truncate text-zinc-100">{line.zone}</span> : null}
+                  {line.goalNeedsAssist ? (
+                    <button type="button" data-testid="goal-add-assist" className="ml-auto shrink-0 rounded-full border border-amber-300 px-2 py-0.5 text-[11px] font-black uppercase text-amber-100" onClick={() => { setGoalDetailEventId(line.eventId); setGoalDetailMode('assist'); }}>
+                      + assistência
+                    </button>
+                  ) : null}
                 </div>
               );
             })()
           ) : (
-            <p className="text-[11px] text-zinc-200">Nenhum evento registrado ainda.</p>
+            <p className="text-[13px] text-zinc-200">Nenhum evento registrado ainda.</p>
           )}
         </div>
         <div className="hidden max-h-24 overflow-hidden lg:block">
@@ -7033,6 +7176,29 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             onComplete={completeClockProductTour}
             onOpenReference={openFullClockGuide}
           />
+        )}
+
+        {showEndFirstHalfConfirm && (
+          <div
+            data-testid="end-first-half-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="end-first-half-dialog-title"
+            className="fixed inset-0 z-[119] flex items-center justify-center bg-black/80 p-4"
+          >
+            <div className="w-full max-w-sm rounded-2xl border border-amber-500/50 bg-zinc-950 p-4">
+              <p id="end-first-half-dialog-title" className="text-sm font-black uppercase text-white">Encerrar o 1º tempo?</p>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-300">O intervalo abre e os próximos lances entram no 2º tempo.</p>
+              <div className="mt-4 flex justify-end gap-2">
+                <button type="button" data-testid="clock-end-first-half-cancel" className="rounded-lg border border-zinc-600 px-3 py-2 text-xs font-bold uppercase text-zinc-200" onClick={() => setShowEndFirstHalfConfirm(false)}>
+                  Cancelar
+                </button>
+                <button type="button" data-testid="clock-end-first-half-confirm" className="rounded-lg border border-amber-400 bg-amber-500/20 px-3 py-2 text-xs font-bold uppercase text-amber-100" onClick={confirmEndFirstHalfCollection}>
+                  Encerrar 1º tempo
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         {showEndMatchModal && !isPostmatch && (

@@ -132,6 +132,22 @@ export function aggregateFinalizationHeat(
   return heat;
 }
 
+export function countFinalizations(
+  events: readonly ShotHeatSource[] | null | undefined,
+  side: FinalizationSide,
+): { total: number; unzoned: number } {
+  let total = 0;
+  let unzoned = 0;
+  if (!events) return { total, unzoned };
+  for (const event of events) {
+    const matches = side === 'ours' ? isOurFinalization(event) : isConcededFinalization(event);
+    if (!matches) continue;
+    total += 1;
+    if (!readShotOriginZone(event.shotOriginZone)) unzoned += 1;
+  }
+  return { total, unzoned };
+}
+
 export function heatCellTotal(heat: HeatCellCount): number {
   return HEAT_CELLS.reduce((sum, cell) => sum + heat[cell.id], 0);
 }

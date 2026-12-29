@@ -616,6 +616,13 @@ export async function readClock(page: Page): Promise<string> {
 
 export async function garantirPosseCom(page: Page): Promise<void> {
   await dismissNewsletterModal(page);
+  const toggle = page.getByTestId('possession-toggle');
+  if (await toggle.isVisible().catch(() => false)) {
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true' && !(await toggle.isDisabled().catch(() => true))) {
+      await toggle.click();
+    }
+    return;
+  }
   const button = page.getByRole('button', { name: /^Com posse$/i });
   await expect(button).toBeVisible();
   if (!(await button.isDisabled().catch(() => true))) {
@@ -628,6 +635,9 @@ export async function encerrarPrimeiroTempo(page: Page): Promise<void> {
   const endFirstHalfButton = page.getByTestId('clock-end-first-half');
   await expect(endFirstHalfButton).toBeVisible();
   await endFirstHalfButton.evaluate((button: HTMLButtonElement) => button.click());
+  const confirm = page.getByTestId('clock-end-first-half-confirm');
+  await expect(confirm).toBeVisible();
+  await confirm.evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByTestId('clock-state')).toHaveText('INTERVALO');
 }
 

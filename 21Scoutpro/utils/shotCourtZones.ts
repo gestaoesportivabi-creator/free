@@ -133,7 +133,7 @@ export function drawnZoneFromCoach(coach: ShotOriginZone, sidesInverted: boolean
 function isOpponentGoalEvent(event: ShotHeatSource): boolean {
   if (event.isOpponentGoal === true) return true;
   if (event.result === 'contra') return true;
-  return event.subtipo === 'Contra';
+  return event.subtipo === 'Contra' || event.subtipo === 'Sofrido';
 }
 
 /**

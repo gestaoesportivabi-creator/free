@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MatchRecord, PostMatchEvent } from '../types';
-import { isUnconfirmedSaveError, verifyPostMatchEventLog } from './verifyPostMatchEventLog';
+import { isUnconfirmedSaveError, verifyPostMatchEventLog, warnIfEventLogUnverified } from './verifyPostMatchEventLog';
 
 function event(id: string): PostMatchEvent {
   return { id, time: '01:00', period: '1T', playerId: 'p1', action: 'goal', tipo: 'gol', subtipo: '' };
@@ -62,6 +62,17 @@ describe('verifyPostMatchEventLog', () => {
     expect(result.match.postMatchEventLog).toHaveLength(2);
   });
 
+  it('GET com a fita em texto JSON ainda confirma a coleta', async () => {
+    const saved = match({ id: 'jogo-1' });
+    const result = await verifyPostMatchEventLog(
+      saved,
+      2,
+      async () => match({ id: 'jogo-1', postMatchEventLog: JSON.stringify([event('e1'), event('e2')]) as unknown as PostMatchEvent[] })
+    );
+    expect(result.status).toBe('confirmed');
+    expect(result.match.postMatchEventLog).toHaveLength(2);
+  });
+
   it('GET confirmado pode adotar a fita do servidor quando ela cobre o envio', async () => {
     const saved = match({ id: 'jogo-1', opponent: 'local' });
     const result = await verifyPostMatchEventLog(
@@ -84,6 +95,21 @@ describe('verifyPostMatchEventLog', () => {
     expect(result.status).toBe('confirmed');
     expect(result.match.status).toBe('encerrado');
     expect(result.match.postMatchEventLog).toHaveLength(2);
+  });
+});
+
+describe('aviso da fita', () => {
+  it('não avisa quando o PUT já devolveu a fita completa, e avisa uma vez se ela sumiu', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const saved = match({ id: 'jogo-aviso-completo' });
+    warnIfEventLogUnverified('unavailable', saved, 2);
+    expect(warn).not.toHaveBeenCalled();
+
+    const missing = match({ id: 'jogo-aviso-ausente', postMatchEventLog: [] });
+    warnIfEventLogUnverified('unavailable', missing, 2);
+    warnIfEventLogUnverified('unavailable', missing, 2);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });
 

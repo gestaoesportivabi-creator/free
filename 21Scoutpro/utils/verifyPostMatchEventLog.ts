@@ -5,6 +5,36 @@ import { preserveEncerradoStatus } from './matchStatus';
 
 export type PostMatchEventLogVerifyStatus = 'confirmed' | 'shorter' | 'unavailable';
 
+function readEventLog(value: unknown): MatchRecord['postMatchEventLog'] | null {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+const warnedUnavailableIds = new Set<string>();
+
+/** Avisa uma vez. Se o PUT já devolveu a fita completa, o GET falho não vira spam. */
+export function warnIfEventLogUnverified(
+  status: PostMatchEventLogVerifyStatus,
+  saved: MatchRecord,
+  expectedLogLength: number,
+): void {
+  if (status !== 'unavailable') return;
+  const savedLength = Array.isArray(saved.postMatchEventLog) ? saved.postMatchEventLog.length : 0;
+  if (savedLength >= expectedLogLength && expectedLogLength > 0) return;
+  const id = saved.id != null ? String(saved.id) : '';
+  if (id && warnedUnavailableIds.has(id)) return;
+  if (id) warnedUnavailableIds.add(id);
+  console.warn('Não foi possível conferir a fita agora. A coleta já gravada foi mantida.', saved.id);
+}
+
 export interface PostMatchEventLogVerifyResult {
   status: PostMatchEventLogVerifyStatus;
   /** Partida a manter na tela. GET ausente não substitui a coleta local. */
@@ -33,7 +63,7 @@ export async function verifyPostMatchEventLog(
     fresh = null;
   }
 
-  const serverLog = fresh && Array.isArray(fresh.postMatchEventLog) ? fresh.postMatchEventLog : null;
+  const serverLog = fresh ? readEventLog(fresh.postMatchEventLog) : null;
   if (!fresh || !serverLog) {
     return { status: 'unavailable', match: saved };
   }

@@ -11,7 +11,15 @@ export interface PostMatchEventRow {
   assist: string;
 }
 
+function isConcededGoal(event: PostMatchEvent): boolean {
+  if (event.action !== 'goal' && event.tipo !== 'Gol') return false;
+  return event.isOpponentGoal === true || event.subtipo === 'Contra' || event.subtipo === 'Sofrido';
+}
+
 function actionLabel(event: PostMatchEvent): string {
+  if (isConcededGoal(event)) {
+    return event.subtipo === 'Contra' ? 'Gol contra' : 'Gol sofrido';
+  }
   const tipo = (event.tipo || '').trim();
   const subtipo = (event.subtipo || '').trim();
   if (tipo && subtipo && tipo.toLowerCase() !== subtipo.toLowerCase()) {
@@ -41,7 +49,11 @@ export function listPostMatchEvents(
       period: event.period || '—',
       player: lookedUp || named || '—',
       action: actionLabel(event),
-      zone: zoneId ? shotOriginZoneLabel(zoneId) : '—',
+      zone: zoneId
+        ? shotOriginZoneLabel(zoneId)
+        : isConcededGoal(event)
+          ? 'Sem região · fora do mapa'
+          : '—',
       assist,
     };
   });

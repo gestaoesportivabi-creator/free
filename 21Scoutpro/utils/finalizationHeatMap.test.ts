@@ -5,6 +5,7 @@ import {
   aggregateFinalizationHeat,
   attackEndForPeriod,
   finalizationDensity,
+  countFinalizations,
   heatCellForOrigin,
   heatCellMax,
   heatCellTotal,
@@ -61,6 +62,15 @@ describe('finalizationHeatMap', () => {
     expect(heatRampStep(0, 4)).toBe(0);
     expect(heatRampStep(4, 4)).toBe(4);
     expect(heatRampStep(1, 4)).toBe(1);
+  });
+
+  it('conta gol sofrido sem zona na contagem e deixa o mapa de fora', () => {
+    const events: ShotHeatSource[] = [
+      { type: 'goal', period: '1T', isOpponentGoal: true },
+      { type: 'save', period: '1T', shotOriginZone: 'AREA_DEF' },
+    ];
+    expect(countFinalizations(events, 'conceded')).toEqual({ total: 2, unzoned: 1 });
+    expect(heatCellTotal(aggregateFinalizationHeat(events, 'conceded'))).toBe(1);
   });
 
   it('não mistura feitas e sofridas no mapa contínuo', () => {

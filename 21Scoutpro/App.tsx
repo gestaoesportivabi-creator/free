@@ -81,6 +81,7 @@ import {
   SAVE_UNCONFIRMED_MESSAGE,
   isUnconfirmedSaveError,
   verifyPostMatchEventLog,
+  warnIfEventLogUnverified,
 } from './utils/verifyPostMatchEventLog';
 import { isEmptyUnionEventLogError } from './utils/eventLogConflict';
 import { isMatchFinalizedForScout, saveLaterUi } from './utils/matchStatus';
@@ -1302,7 +1303,7 @@ export default function App() {
           const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
           const kept = verified.match;
           if (verified.status === 'unavailable') {
-            console.warn('Não foi possível conferir a fita agora. A coleta já gravada foi mantida.', kept.id);
+            warnIfEventLogUnverified(verified.status, kept, expectedLogLength);
           } else if (verified.status === 'shorter') {
             console.warn(
               `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,

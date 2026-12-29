@@ -38,6 +38,20 @@ describe('lista de lances do pós-jogo', () => {
     expect(rows[0].assist).toBe('QA Atleta 2');
   });
 
+  it('gol do adversário aparece como sofrido e, sem zona, fica fora do mapa', () => {
+    const conceded: PostMatchEvent = {
+      ...goal,
+      id: 'g2',
+      playerName: 'Adversário',
+      subtipo: 'A favor',
+      isOpponentGoal: true,
+      shotOriginZone: undefined,
+    };
+    const rows = listPostMatchEvents([conceded]);
+    expect(rows[0].action).toBe('Gol sofrido');
+    expect(rows[0].zone).toBe('Sem região · fora do mapa');
+  });
+
   it('chute com apelido automático mostra o nome completo do elenco', () => {
     const shot: PostMatchEvent = {
       ...goal,

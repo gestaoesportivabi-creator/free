@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   aggregateFinalizationHeat,
   attackEndForPeriod,
+  countFinalizations,
   finalizationDensity,
   heatCellTotal,
   HEAT_RAMP,
@@ -23,14 +24,17 @@ export function ShotHeatMap({ events, pending = false }: ShotHeatMapProps) {
     () => aggregateFinalizationHeat(pending ? [] : events, side),
     [events, pending, side],
   );
-  const oursTotal = useMemo(
-    () => heatCellTotal(aggregateFinalizationHeat(pending ? [] : events, 'ours')),
+  const oursCount = useMemo(
+    () => countFinalizations(pending ? [] : events, 'ours'),
     [events, pending],
   );
-  const concededTotal = useMemo(
-    () => heatCellTotal(aggregateFinalizationHeat(pending ? [] : events, 'conceded')),
+  const concededCount = useMemo(
+    () => countFinalizations(pending ? [] : events, 'conceded'),
     [events, pending],
   );
+  const oursTotal = oursCount.total;
+  const concededTotal = concededCount.total;
+  const unzonedOnSide = side === 'ours' ? oursCount.unzoned : concededCount.unzoned;
   const points = useMemo(
     () => finalizationDensity(pending ? [] : events, side),
     [events, pending, side],
@@ -76,6 +80,14 @@ export function ShotHeatMap({ events, pending = false }: ShotHeatMapProps) {
           Contínuo
         </button>
       </div>
+
+      {!pending && unzonedOnSide > 0 ? (
+        <p data-testid="heat-unzoned-note" className="mb-3 text-xs text-amber-100">
+          {unzonedOnSide === 1
+            ? '1 finalização sem região entra na contagem e fica fora do mapa.'
+            : `${unzonedOnSide} finalizações sem região entram na contagem e ficam fora do mapa.`}
+        </p>
+      ) : null}
 
       {pending ? (
         <p className="rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-6 text-sm text-zinc-400">

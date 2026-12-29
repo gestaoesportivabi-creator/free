@@ -27,7 +27,12 @@ type LiveScoutCourtProps = {
   zoneActions?: React.ReactNode;
   /** Celular: a quadra inteira preenche a face, para os dois gols caberem na tela. */
   fillFace?: boolean;
+  /** Desktop e tablet: quadra deitada, gols à esquerda e à direita. */
+  landscape?: boolean;
 };
+
+/** Retrato `-18 -26 236 452` girado 90° horário em volta do centro (100, 200). */
+const LANDSCAPE_VIEWBOX = '-126 82 452 236';
 
 function zoneFill(ours: number, conceded: number, max: number, selected: boolean, hovered: boolean): string {
   if (selected) return 'rgba(0, 240, 255, 0.48)';
@@ -57,6 +62,7 @@ export function LiveScoutCourt({
   sidesInverted = false,
   zoneActions,
   fillFace = false,
+  landscape = false,
 }: LiveScoutCourtProps) {
   const [hover, setHover] = useState<ShotOriginZone | null>(null);
   const sheenId = useId().replace(/:/g, '');
@@ -67,14 +73,25 @@ export function LiveScoutCourt({
   const logicalZone = (drawn: ShotOriginZone): ShotOriginZone => coachZoneFromDrawn(drawn, sidesInverted);
   const topGoal = sidesInverted ? 'NOSSO GOL' : 'GOL ADVERSÁRIO';
   const bottomGoal = sidesInverted ? 'GOL ADVERSÁRIO' : 'NOSSO GOL';
+  const leftGoal = sidesInverted ? 'GOL ADVERSÁRIO' : 'NOSSO GOL';
+  const rightGoal = sidesInverted ? 'NOSSO GOL' : 'GOL ADVERSÁRIO';
 
   return (
     <div
       data-testid="live-scout-court"
       data-sides-inverted={sidesInverted ? 'true' : 'false'}
-      className={`flex flex-col overflow-hidden ${fillFace ? 'h-full min-h-0 flex-1' : 'max-lg:min-h-min lg:min-h-0'} ${className}`}
+      className={`flex overflow-hidden ${landscape ? 'h-full min-h-0 w-full flex-row items-center justify-center' : 'flex-col'} ${fillFace ? 'h-full min-h-0 flex-1' : 'max-lg:min-h-min lg:min-h-0'} ${className}`}
     >
-      {interactive && !fillFace ? (
+      {landscape ? (
+        <p
+          data-testid="court-goal-left"
+          className="flex w-5 shrink-0 items-center justify-center text-[10px] font-bold uppercase tracking-wide text-[#f7f4ea] [writing-mode:vertical-rl] rotate-180"
+        >
+          {leftGoal}
+        </p>
+      ) : null}
+      <div className={`flex min-h-0 min-w-0 flex-col ${landscape ? 'h-full items-center justify-center' : 'flex-1'}`}>
+      {interactive && !fillFace && !landscape ? (
       <div className="flex min-h-6 shrink-0 flex-col items-center justify-center gap-1 px-1">
         <div className="flex h-6 items-center justify-center gap-2">
         <p
@@ -111,14 +128,15 @@ export function LiveScoutCourt({
           {topGoal}
         </p>
       ) : null}
-      <div className={`relative w-full overflow-hidden ${fillFace ? 'min-h-0 flex-1' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
+      <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-full w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
         <svg
-          viewBox={COURT_VIEWBOX}
+          viewBox={landscape ? LANDSCAPE_VIEWBOX : COURT_VIEWBOX}
           preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
           className="absolute inset-0 h-full w-full"
           role="img"
           aria-label="Quadra de futsal"
         >
+          <g transform={landscape ? 'rotate(90 100 200)' : undefined}>
           <rect x={-18} y={-26} width={236} height={452} fill="#04140c" />
           <rect data-testid="court-playing-surface" x={0} y={0} width={200} height={400} fill="#0f7a3a" />
           <rect x={0} y={0} width={200} height={400} fill={`url(#${sheenId})`} />
@@ -203,7 +221,7 @@ export function LiveScoutCourt({
             <Mark cx={100} cy={300} />
             <Mark cx={100} cy={340} />
           </g>
-          {fillFace ? null : (
+          {fillFace || landscape ? null : (
           <g
             pointerEvents="none"
             fill="#f7f4ea"
@@ -255,7 +273,7 @@ export function LiveScoutCourt({
               if (ours === 0 && conceded === 0) return null;
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               return (
-                <text key={zone.id} x={anchor.x} y={anchor.y} dominantBaseline="middle">
+                <text key={zone.id} x={anchor.x} y={anchor.y} dominantBaseline="middle" transform={landscape ? `rotate(-90 ${anchor.x} ${anchor.y})` : undefined}>
                   {ours > 0 ? <tspan fill="#d9fbff">{ours}</tspan> : null}
                   {ours > 0 && conceded > 0 ? <tspan fill="rgba(255,255,255,0.55)"> · </tspan> : null}
                   {conceded > 0 ? <tspan fill="#ffd0d8">{conceded}</tspan> : null}
@@ -270,13 +288,14 @@ export function LiveScoutCourt({
               <stop offset="1" stopColor="#000000" stopOpacity="0.18" />
             </linearGradient>
           </defs>
+          </g>
         </svg>
-        {fillFace && interactive ? (
+        {(fillFace || landscape) && interactive ? (
           <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
-                selected ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
+                selected || landscape ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
               }`}
             >
               {prompt}
@@ -290,6 +309,11 @@ export function LiveScoutCourt({
               >
                 Limpar
               </button>
+            ) : null}
+            {landscape && selected && zoneActions ? (
+              <div data-testid="zone-quick-actions" className="pointer-events-auto flex items-center gap-1">
+                {zoneActions}
+              </div>
             ) : null}
           </div>
         ) : null}
@@ -310,6 +334,15 @@ export function LiveScoutCourt({
           className="shrink-0 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
         >
           {bottomGoal}
+        </p>
+      ) : null}
+      </div>
+      {landscape ? (
+        <p
+          data-testid="court-goal-right"
+          className="flex w-5 shrink-0 items-center justify-center text-[10px] font-bold uppercase tracking-wide text-[#f7f4ea] [writing-mode:vertical-rl]"
+        >
+          {rightGoal}
         </p>
       ) : null}
     </div>
