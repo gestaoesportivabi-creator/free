@@ -85,7 +85,7 @@ import {
 } from './utils/verifyPostMatchEventLog';
 import { isEmptyUnionEventLogError } from './utils/eventLogConflict';
 import { isMatchFinalizedForScout, saveLaterUi } from './utils/matchStatus';
-import { selectDashboardNextMatch } from './utils/dashboardNextMatch';
+import { resolveMatchBoard } from './utils/matchBoard';
 import { replaceMatchInList } from './utils/matchListState';
 import type { LineupDraftRecord } from './utils/startingLineupDraft';
 import { rememberMatchDetail } from './utils/matchEventLog';
@@ -507,7 +507,7 @@ export default function App() {
       return acc;
     }, 0);
 
-    const nextMatch = selectDashboardNextMatch(championshipMatches, matches, now);
+    const nextMatch = resolveMatchBoard(championshipMatches, matches, now).nextMatch;
 
     return {
       totalAthletes: players.length,

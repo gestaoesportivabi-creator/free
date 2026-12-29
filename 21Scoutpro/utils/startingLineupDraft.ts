@@ -20,8 +20,10 @@ function uniqueIds(ids: Array<string | undefined | null>): string[] {
 export function statusForLineupDraft(
   current: MatchRecord['status'] | undefined
 ): 'disponivel' | 'em_andamento' | 'encerrado' {
-  if (current === 'encerrado') return 'encerrado';
-  if (current === 'em_andamento') return 'em_andamento';
+  if (current === 'encerrado' || current === 'FINALIZADA') return 'encerrado';
+  if (current === 'em_andamento' || current === 'EM_ANDAMENTO' || current === 'INTERVALO' || current === 'ENCERRADA') {
+    return 'em_andamento';
+  }
   return 'disponivel';
 }
 

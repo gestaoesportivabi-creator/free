@@ -244,6 +244,31 @@ export const matchesRepository = {
     );
   },
 
+  /**
+   * Grava status e os três marcos. Só vale depois do SQL em docs/db/.
+   * Enquanto a coluna ainda é varchar, o serviço continua em setStatus.
+   */
+  async setLifecycle(
+    jogoId: string,
+    status: string,
+    stamps: { startedAt: Date | null; endedAt: Date | null; finalizedAt: Date | null },
+    tx?: TransactionClient
+  ): Promise<void> {
+    await db(tx).$executeRawUnsafe(
+      `UPDATE jogos
+          SET status = $1,
+              started_at = $2,
+              ended_at = $3,
+              finalized_at = $4
+        WHERE id = $5`,
+      status,
+      stamps.startedAt,
+      stamps.endedAt,
+      stamps.finalizedAt,
+      jogoId
+    );
+  },
+
   /** Persiste fase da coleta (evita Prisma client desatualizado sem `collectionPhase` no create/update). */
   async setCollectionPhase(jogoId: string, phase: number, tx?: TransactionClient): Promise<void> {
     await db(tx).$executeRawUnsafe(

@@ -36,13 +36,13 @@ describe('início da coleta no backend', () => {
         collectionPhase: 0,
         lineup: { players: ['gk', '3', '4', '5', '6'], clockSnapshot: { state: 'PRE_JOGO' } },
       }),
-      'disponivel'
+      'AGENDADA'
     );
     assert.equal(
       inferStatusFromData('em_andamento', emptyMatch(), {
         lineup: { players: ['gk'], clockSnapshot: { state: 'PRE_JOGO' } },
       }),
-      'disponivel'
+      'AGENDADA'
     );
   });
 
@@ -51,14 +51,14 @@ describe('início da coleta no backend', () => {
       inferStatusFromData('em_andamento', emptyMatch(), {
         lineup: { clockSnapshot: { state: 'PRIMEIRO_TEMPO', currentTimeSeconds: 0 } },
       }),
-      'em_andamento'
+      'EM_ANDAMENTO'
     );
     assert.equal(
       inferStatusFromData(undefined, emptyMatch(), {
         collectionPhase: 1,
         lineup: { clockSnapshot: { state: 'PAUSADO', currentTimeSeconds: 12 } },
       }),
-      'em_andamento'
+      'EM_ANDAMENTO'
     );
   });
 
@@ -114,7 +114,7 @@ describe('início da coleta no backend', () => {
   test('encerrar a coleta com fita persiste encerrado', () => {
     assert.equal(
       statusToPersist('em_andamento', 'encerrado', { clockState: 'ENCERRADO', eventCount: 18 }),
-      'encerrado'
+      'FINALIZADA'
     );
     assert.equal(
       inferStatusFromData(undefined, emptyMatch(), {
@@ -122,7 +122,7 @@ describe('início da coleta no backend', () => {
         postMatchEventCount: 18,
         lineup: { clockSnapshot: { state: 'ENCERRADO', currentTimeSeconds: 1100, period: '2T' } },
       }),
-      'encerrado'
+      'ENCERRADA'
     );
   });
 });

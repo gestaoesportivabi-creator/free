@@ -236,6 +236,8 @@ model Jogador {
   equipes             EquipesJogadores[]
   estatisticasJogador JogosEstatisticasJogador[]
   eventos             JogosEventos[]
+  periodosQuadra      JogosPeriodoQuadra[]
+  wellnessTokens      WellnessRespostaToken[]
   lesoes              Lesao[]
   pseJogos            PseJogo[]
   pseTreinos          PseTreino[]
@@ -263,6 +265,18 @@ model EquipesJogadores {
   @@map("equipes_jogadores")
 }
 
+/// Ciclo de vida da partida. SQL de produção em docs/db/ — não aplicar daqui.
+enum JogoStatus {
+  AGENDADA
+  EM_ANDAMENTO
+  INTERVALO
+  ENCERRADA
+  FINALIZADA
+  CANCELADA
+
+  @@map("jogo_status")
+}
+
 model Jogo {
   id                  String                     @id @default(uuid())
   equipeId            String                     @map("equipe_id")
@@ -281,21 +295,28 @@ model Jogo {
   lineup              Json?                      @map("lineup")
   substitutionHistory Json?                      @map("substitution_history")
   createdAt           DateTime                   @default(now()) @map("created_at")
-  status              String?                    @default("encerrado") @db.VarChar(50)
+  status              JogoStatus                 @default(AGENDADA)
+  startedAt           DateTime?                  @map("started_at") @db.Timestamptz(6)
+  endedAt             DateTime?                  @map("ended_at") @db.Timestamptz(6)
+  finalizedAt         DateTime?                  @map("finalized_at") @db.Timestamptz(6)
   collectionPhase     Int                        @default(0) @map("collection_phase") @db.SmallInt
   /// Dado de demonstração criado no onboarding. Removível em bloco e excluído
   /// da métrica de ativação — ver docs/PLANO_MESTRE_TRIAL_30D.md (§4.2, §4.4).
   isDemo              Boolean                    @default(false) @map("is_demo")
   campeonatosJogos    CampeonatosJogos[]
-  competicao          Competicao?                @relation(fields: [competicaoId], references: [id])
-  equipe              Equipe                     @relation(fields: [equipeId], references: [id])
+  competicao          Competicao?                @relation(fields: [competicaoId], references: [id], onDelete: SetNull)
+  equipe              Equipe                     @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   estatisticasEquipe  JogosEstatisticasEquipe?
   estatisticasJogador JogosEstatisticasJogador[]
   eventos             JogosEventos[]
+  periodosQuadra      JogosPeriodoQuadra[]
+  lances              JogosLance[]
+  lancesEdicoes       JogosLanceEdicao[]
   pseJogos            PseJogo[]
   psrJogos            PsrJogo[]
 
   @@index([equipeId, data(sort: Desc)])
+  @@index([equipeId, status])
   @@index([competicaoId])
   @@map("jogos")
 }
@@ -429,9 +450,71 @@ model JogosEventos {
   jogador    Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
   jogo       Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
 
-  @@index([jogoId])
+  @@index([jogoId, minuto, segundo])
   @@index([jogadorId])
   @@map("jogos_eventos")
+}
+
+/// Tempo de cada atleta em quadra. Entrada e saída em segundos de jogo.
+model JogosPeriodoQuadra {
+  id         String  @id @default(uuid())
+  jogoId     String  @map("jogo_id")
+  jogadorId  String  @map("jogador_id")
+  entradaSeg Int     @map("entrada_seg")
+  saidaSeg   Int?    @map("saida_seg")
+  jogo       Jogo    @relation(fields: [jogoId], references: [id], onDelete: Cascade)
+  jogador    Jogador @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
+
+  @@index([jogoId, jogadorId])
+  @@index([jogoId, entradaSeg])
+  @@map("jogos_periodos_quadra")
+}
+
+/// Lance normalizado. `clientEventId` nasce no aparelho e não se repete na partida.
+model JogosLance {
+  id            String   @id @default(uuid())
+  jogoId        String   @map("jogo_id")
+  clientEventId String   @map("client_event_id") @db.VarChar(80)
+  payload       Json
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  jogo          Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
+  edicoes       JogosLanceEdicao[]
+
+  @@unique([jogoId, clientEventId])
+  @@index([jogoId])
+  @@map("jogos_lances")
+}
+
+model JogosLanceEdicao {
+  id        String   @id @default(uuid())
+  lanceId   String   @map("lance_id")
+  jogoId    String   @map("jogo_id")
+  editedBy  String?  @map("edited_by")
+  before    Json
+  after     Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  lance     JogosLance @relation(fields: [lanceId], references: [id], onDelete: Cascade)
+  jogo      Jogo       @relation(fields: [jogoId], references: [id], onDelete: Cascade)
+
+  @@index([lanceId, createdAt(sort: Desc)])
+  @@index([jogoId])
+  @@map("jogos_lances_edicoes")
+}
+
+/// Token de resposta do wellness sem login, um por atleta e por dia.
+model WellnessRespostaToken {
+  id        String    @id @default(uuid())
+  jogadorId String    @map("jogador_id")
+  data      DateTime  @db.Date
+  tokenHash String    @unique @map("token_hash") @db.Text
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  jogador   Jogador   @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
+
+  @@unique([jogadorId, data])
+  @@map("wellness_resposta_tokens")
 }
 
 model Lesao {
@@ -591,8 +674,9 @@ model PseTreino {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
+  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId])
+  @@index([jogadorId, data(sort: Desc)])
   @@map("pse_treinos")
 }
 
@@ -607,6 +691,7 @@ model PseJogo {
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
   jogo        Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
 
+  @@unique([jogoId, jogadorId])
   @@index([jogoId])
   @@index([jogadorId])
   @@map("pse_jogos")
@@ -624,8 +709,9 @@ model PsrTreino {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
+  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId])
+  @@index([jogadorId, data(sort: Desc)])
   @@map("psr_treinos")
 }
 
@@ -640,6 +726,7 @@ model PsrJogo {
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
   jogo        Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
 
+  @@unique([jogoId, jogadorId])
   @@index([jogoId])
   @@index([jogadorId])
   @@map("psr_jogos")
@@ -657,8 +744,9 @@ model QualidadeSono {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
+  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId])
+  @@index([jogadorId, data(sort: Desc)])
   @@map("qualidade_sono")
 }
 
@@ -681,7 +769,7 @@ model bem_estar_diario {
 
   @@unique([jogador_id, data], map: "bem_estar_diario_jogador_data_key")
   @@index([equipe_id, data])
-  @@index([jogador_id])
+  @@index([jogador_id, data(sort: Desc)])
 }
 
 /// Leads capturados em landing/blog/outbound.

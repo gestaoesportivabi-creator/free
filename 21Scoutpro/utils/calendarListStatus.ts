@@ -7,6 +7,15 @@ import {
   type FixtureIdentity,
   type FixtureLinkOptions,
 } from './reopenRealtimeCollection';
+import {
+  calendarBadgeForMatch,
+  clockIsRunning as lifecycleClockIsRunning,
+  collectionCountsAsFinalized as lifecycleCollectionCountsAsFinalized,
+  collectionReallyStarted as lifecycleCollectionReallyStarted,
+  eventCountOf,
+  type CalendarBadge as LifecycleCalendarBadge,
+  type MatchLifecycleLike,
+} from '../contracts/matchLifecycle';
 
 export interface CalendarSavedMatch {
   id?: string;
@@ -37,8 +46,7 @@ export interface CalendarAgendaMatch {
 }
 
 function eventCount(match: CalendarSavedMatch): number {
-  if (Array.isArray(match.postMatchEventLog)) return match.postMatchEventLog.length;
-  return match.postMatchEventCount ?? 0;
+  return eventCountOf(match);
 }
 
 type SheetStats = {
@@ -60,20 +68,16 @@ export type CalendarBadgeMatch = CalendarSavedMatch & {
   playerStats?: Record<string, unknown> | null;
 };
 
-export type CalendarBadge = 'disponivel' | 'incompleto' | 'finalizado';
+export type CalendarBadge = LifecycleCalendarBadge;
 
 /** Cronômetro rodando: primeiro tempo, segundo tempo ou sincronizando. Pausado sem lance não conta. */
 export function clockIsRunning(match: CalendarBadgeMatch): boolean {
-  const clock = match.lineup?.clockSnapshot;
-  if (!clock) return false;
-  if (clock.state === 'PRIMEIRO_TEMPO' || clock.state === 'SEGUNDO_TEMPO' || clock.state === 'SINCRONIZANDO') return true;
-  return clock.isRunning === true && clock.state !== 'PRE_JOGO' && clock.state !== 'PAUSADO' && clock.state !== 'INTERVALO' && clock.state !== 'ENCERRADO';
+  return lifecycleClockIsRunning(match);
 }
 
 /** Coleta realmente iniciada: lance registrado ou cronômetro rodando. */
 export function collectionReallyStarted(match: CalendarBadgeMatch): boolean {
-  if (eventCount(match) > 0) return true;
-  return clockIsRunning(match);
+  return lifecycleCollectionReallyStarted(match);
 }
 
 /** Fita, cronômetro rodando, ou estatística já lançada. Pausado sem lance não entra. */
@@ -124,14 +128,7 @@ function hasLegacySheetStats(match: CalendarBadgeMatch): boolean {
  * Coleta em andamento continua incompleta. Encerrado continua finalizado.
  */
 export function calendarBadgeForSavedMatch(match: CalendarBadgeMatch): CalendarBadge {
-  if (collectionCountsAsFinalized(match)) return 'finalizado';
-  if (match.status === 'disponivel' || match.status === 'nao_executado') return 'disponivel';
-  if (match.status === 'em_andamento') {
-    return hasCollectedMatchSignals(match) ? 'incompleto' : 'disponivel';
-  }
-  if (match.status === 'encerrado') return 'finalizado';
-  if (match.status == null && !hasLegacySheetStats(match)) return 'disponivel';
-  return 'finalizado';
+  return calendarBadgeForMatch(match as MatchLifecycleLike);
 }
 
 /** Card da agenda sem coleta vinculada permanece disponível, mesmo depois do horário. */
@@ -145,9 +142,7 @@ export function calendarBadgeForScheduled(linkedSaved: CalendarBadgeMatch | null
  * `em_andamento` explícito continua incompleto: o técnico ainda não finalizou.
  */
 export function collectionCountsAsFinalized(match: CalendarSavedMatch): boolean {
-  if (match.status === 'encerrado') return true;
-  if (match.status === 'em_andamento') return false;
-  return match.lineup?.clockSnapshot?.state === 'ENCERRADO' && eventCount(match) > 0;
+  return lifecycleCollectionCountsAsFinalized(match);
 }
 
 /**

@@ -131,7 +131,6 @@ export async function seedDemoData(equipeId: string): Promise<DemoSeedResult> {
       resultado,
       golsPro,
       golsContra,
-      status: 'encerrado',
       collectionPhase: 2,
       isDemo: true,
     });
@@ -186,6 +185,11 @@ export async function seedDemoData(equipeId: string): Promise<DemoSeedResult> {
   }
 
   await prisma.jogo.createMany({ data: jogos });
+  // A coluna de produção ainda é varchar. Demo nasce finalizada no valor antigo.
+  await prisma.$executeRawUnsafe(
+    `UPDATE jogos SET status = 'encerrado' WHERE id = ANY($1::text[])`,
+    jogos.map((jogo) => jogo.id)
+  );
   await prisma.jogosEstatisticasEquipe.createMany({ data: statsEquipe });
   await prisma.jogosEstatisticasJogador.createMany({ data: statsJogador });
 

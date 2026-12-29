@@ -19,8 +19,8 @@ import { draftIdForChampionshipMatch } from '../utils/matchIds';
 import { buildPrepSelectionSave, prepSelectionSignature, prepSquadIdsFromLineup, shouldPersistPrepSelection, type LineupDraftRecord } from '../utils/startingLineupDraft';
 import { consumeOpenPrep, markExplicitScoutStart, peekOpenPrep, prepReopenTarget } from '../utils/prepReopen';
 import { isMatchFinalizedForScout } from '../utils/matchStatus';
-import { calendarBadgeForSavedMatch, calendarBadgeForScheduled, dropUncollectedFixtureShells, findSavedMatchForAgenda } from '../utils/calendarListStatus';
-import { selectDashboardNextMatch } from '../utils/dashboardNextMatch';
+import { dropUncollectedFixtureShells, findSavedMatchForAgenda } from '../utils/calendarListStatus';
+import { resolveMatchBoard } from '../utils/matchBoard';
 import { peekOpenMatchAnalysisId, consumeOpenMatchAnalysisId } from '../utils/openMatchAnalysis';
 import {
   isEmailNotVerifiedSaveError,
@@ -498,7 +498,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
 
     // Função para obter o próximo jogo programado
     const getNextScheduledMatch = (): ChampionshipMatch | null => {
-        return selectDashboardNextMatch(championshipMatches, matches || [], new Date());
+        return resolveMatchBoard(championshipMatches, matches || [], new Date()).nextMatch;
     };
     
     // Carregamento automático do próximo jogo programado
@@ -1745,8 +1745,10 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         return hasNoStats;
     };
 
+    const matchBoard = resolveMatchBoard(championshipMatches, matches || [], new Date());
+
     const getSavedMatchStatus = (match: MatchRecord): 'disponivel' | 'incompleto' | 'finalizado' =>
-        calendarBadgeForSavedMatch(match);
+        matchBoard.badgeForSaved(match);
 
     /** Calendário Dados do jogo: Disponível → Incompleto → Finalizado (verde / amarelo / vermelho) */
     const getMatchStatus = (
@@ -1755,7 +1757,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     ): 'disponivel' | 'incompleto' | 'finalizado' => {
         if (item.type === 'scheduled') {
             const linkedSaved = findSavedMatchForAgenda(item as ChampionshipMatch, matches || [], championshipMatches);
-            return calendarBadgeForScheduled(linkedSaved as MatchRecord | null);
+            return matchBoard.badgeForScheduled(linkedSaved as MatchRecord | null);
         }
 
         if (item.type === 'saved') {

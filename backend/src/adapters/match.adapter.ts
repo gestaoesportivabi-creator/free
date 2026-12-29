@@ -5,18 +5,11 @@
 
 import { MatchRecord, MatchStats } from '../types/frontend';
 import { derivedShotsOnTarget } from '../services/shotsOnTarget';
+import { asEventLogList, resolveMatchStatus } from '../contracts/matchLifecycle';
 
 function readEventLog(value: unknown): unknown[] | null {
-  if (Array.isArray(value)) return value;
-  if (typeof value === 'string' && value.trim()) {
-    try {
-      const parsed = JSON.parse(value) as unknown;
-      return Array.isArray(parsed) ? parsed : null;
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  if (value == null) return null;
+  return asEventLogList(value);
 }
 
 // Tipos do banco de dados (Prisma retorna camelCase)
@@ -38,6 +31,9 @@ interface JogoDB {
   substitutionHistory?: unknown;
   status?: string | null;
   collectionPhase?: number;
+  startedAt?: Date | string | null;
+  endedAt?: Date | string | null;
+  finalizedAt?: Date | string | null;
   createdAt: Date | string;
 }
 
@@ -186,8 +182,23 @@ export function transformMatchToFrontend(
     location: (jogo as { local?: string }).local || undefined,
     playerStats,
     teamStats,
-    status: (jogo.status as MatchRecord['status']) || undefined,
+    status: resolveMatchStatus({
+      status: jogo.status,
+      postMatchEventLog: Array.isArray(jogo.postMatchEventLog) ? jogo.postMatchEventLog : undefined,
+      lineup: jogo.lineup as MatchRecord['lineup'],
+      collectionPhase: jogo.collectionPhase,
+      startedAt: jogo.startedAt,
+      endedAt: jogo.endedAt,
+      finalizedAt: jogo.finalizedAt,
+    }),
   };
+  const iso = (value: Date | string | null | undefined): string | null | undefined => {
+    if (value == null) return value;
+    return value instanceof Date ? value.toISOString() : String(value);
+  };
+  result.startedAt = iso(jogo.startedAt) ?? null;
+  result.endedAt = iso(jogo.endedAt) ?? null;
+  result.finalizedAt = iso(jogo.finalizedAt) ?? null;
   if (jogo.createdAt) {
     result.createdAt = jogo.createdAt instanceof Date ? jogo.createdAt.toISOString() : String(jogo.createdAt);
   }
@@ -200,7 +211,7 @@ export function transformMatchToFrontend(
   if (includeEventLog) {
     // getById, create e update sempre devolvem a lista, mesmo vazia.
     // Sem o campo, a conferência da fita acha que a leitura não trouxe os lances.
-    result.postMatchEventLog = (eventLog ?? []) as MatchRecord['postMatchEventLog'];
+    result.postMatchEventLog = asEventLogList(eventLog ?? jogo.postMatchEventLog) as MatchRecord['postMatchEventLog'];
   }
   if (eventLog && includeEventLog) {
     result.postMatchEventCount = eventLog.length;

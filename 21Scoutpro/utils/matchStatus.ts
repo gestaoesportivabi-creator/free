@@ -1,10 +1,11 @@
 import type { MatchRecord } from '../types';
+import { isFinalizedStatus, isLiveStatus, isScheduledStatus, resolveMatchStatus } from '../contracts/matchLifecycle';
 
 /** Partidas que entram nas estatísticas das abas Scout (só coleta encerrada). */
 export function isMatchFinalizedForScout(m: MatchRecord): boolean {
   const s = m.status;
-  if (s === 'encerrado') return true;
-  if (s === 'em_andamento' || s === 'disponivel' || s === 'nao_executado') return false;
+  if (isFinalizedStatus(s) || resolveMatchStatus(m) === 'FINALIZADA') return true;
+  if (isLiveStatus(s) || isScheduledStatus(s) || s === 'ENCERRADA') return false;
   return true;
 }
 
@@ -16,7 +17,7 @@ export function statusForScoutSave(
   current: MatchRecord['status'] | undefined,
   requested: 'em_andamento' | 'encerrado'
 ): 'em_andamento' | 'encerrado' {
-  if (current === 'encerrado') return 'encerrado';
+  if (isFinalizedStatus(current) || resolveMatchStatus({ status: current }) === 'FINALIZADA') return 'encerrado';
   return requested;
 }
 
@@ -47,8 +48,8 @@ export function preserveEncerradoStatus<T extends { status?: MatchRecord['status
   previous: { status?: MatchRecord['status'] } | null | undefined,
   next: T
 ): T {
-  if (previous?.status === 'encerrado' && next.status !== 'encerrado') {
-    return { ...next, status: 'encerrado' };
+  if (isFinalizedStatus(previous?.status) && !isFinalizedStatus(next.status)) {
+    return { ...next, status: previous?.status };
   }
   return next;
 }

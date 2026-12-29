@@ -13,7 +13,7 @@ import { MatchRecord } from '../types/frontend';
 import { NotFoundError } from '../utils/errors';
 import prisma from '../config/database';
 import { mergeLineupPreservingClockSnapshot } from './matchLineupClock';
-import { inferStatusFromData, statusToPersist } from './matchStatus';
+import { inferStatusFromData, statusForStorage, statusToPersist } from './matchStatus';
 import { isUnionEventLogWrite } from './postMatchEventLogMerge';
 import { applyUnionEventLogWrite } from './eventLogTombstones';
 import { resolveGoalOriginColumns, resolveMinutesCardsRpe } from './matchStatPreserve';
@@ -222,7 +222,7 @@ export const matchesService = {
       postMatchEventLog: data.postMatchEventLog,
       lineup: data.lineup,
     });
-    await matchesRepository.setStatus(jogo.id, matchStatus, tx);
+    await matchesRepository.setStatus(jogo.id, statusForStorage(matchStatus), tx);
 
     // Extrair métodos de gol do postMatchEventLog
     let metodoGol: string | null = null;
@@ -434,7 +434,7 @@ export const matchesService = {
         clockState: lineupForStatus?.clockSnapshot?.state,
         eventCount,
       });
-      if (nextStatus) await matchesRepository.setStatus(id, nextStatus, tx);
+      if (nextStatus) await matchesRepository.setStatus(id, statusForStorage(nextStatus), tx);
     }
 
     // Update team stats if provided

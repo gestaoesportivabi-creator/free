@@ -52,7 +52,6 @@ function startedAt(match: MatchRecord, date: string | undefined, time: string | 
  */
 export function isMatchInProgress(match: MatchRecord, now: Date = new Date(), kickoff?: { date?: string; time?: string }): boolean {
   if (collectionCountsAsFinalized(match)) return false;
-  if (match.status === 'encerrado') return false;
   if (!collectionReallyStarted(match)) return false;
   const start = startedAt(match, kickoff?.date, kickoff?.time);
   if (!start) return false;

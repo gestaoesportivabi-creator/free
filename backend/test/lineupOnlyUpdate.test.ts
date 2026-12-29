@@ -78,7 +78,7 @@ describe('PUT de escalação não apaga o jogo', () => {
     assert.deepEqual(lineup.players, ['gk', '3', '4', '5', '6']);
     assert.equal(lineup.clockSnapshot.state, 'PAUSADO');
     assert.equal(lineup.clockSnapshot.currentTimeSeconds, 640);
-    assert.equal(statusToPersist('encerrado', incoming.status), 'encerrado');
+    assert.equal(statusToPersist('encerrado', incoming.status), 'FINALIZADA');
   });
 
   it('save com fita ou estatística nova continua gravando placar e números', () => {

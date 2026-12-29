@@ -349,7 +349,20 @@ export interface MatchRecord {
   /** Link do vídeo (ex.: YouTube) para análise na cabine de vídeo */
   videoUrl?: string;
   /** Status da partida para exibição e filtros */
-  status?: 'encerrado' | 'em_andamento' | 'nao_executado' | 'disponivel';
+  status?:
+    | 'AGENDADA'
+    | 'EM_ANDAMENTO'
+    | 'INTERVALO'
+    | 'ENCERRADA'
+    | 'FINALIZADA'
+    | 'CANCELADA'
+    | 'encerrado'
+    | 'em_andamento'
+    | 'nao_executado'
+    | 'disponivel';
+  startedAt?: string | null;
+  endedAt?: string | null;
+  finalizedAt?: string | null;
   /** Quando a coleta foi criada. Desempata o próximo jogo no mesmo horário. */
   createdAt?: string;
   /**

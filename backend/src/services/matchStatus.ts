@@ -1,102 +1,63 @@
 import { MatchRecord } from '../types/frontend';
-
-const MATCH_STATUSES = ['disponivel', 'nao_executado', 'em_andamento', 'encerrado'] as const;
+import {
+  isMatchStatus,
+  lifecycleStatusToPersist,
+  normalizeMatchStatus,
+  resolveMatchStatus,
+  type MatchStatus,
+} from '../contracts/matchLifecycle';
 
 export function isValidMatchStatus(v: unknown): v is NonNullable<MatchRecord['status']> {
-  return (MATCH_STATUSES as readonly string[]).includes(String(v));
-}
-
-function hasNonZeroCoreStats(match: MatchRecord): boolean {
-  const t = match.teamStats;
-  if (!t) return false;
-  return (
-    (t.goals ?? 0) > 0 ||
-    (t.goalsConceded ?? 0) > 0 ||
-    (t.assists ?? 0) > 0 ||
-    (t.passesCorrect ?? 0) > 0 ||
-    (t.passesWrong ?? 0) > 0 ||
-    (t.shotsOnTarget ?? 0) > 0 ||
-    (t.shotsOffTarget ?? 0) > 0 ||
-    (t.tacklesWithBall ?? 0) > 0 ||
-    (t.tacklesWithoutBall ?? 0) > 0 ||
-    (t.tacklesCounterAttack ?? 0) > 0 ||
-    (t.transitionErrors ?? 0) > 0 ||
-    Object.keys(match.playerStats || {}).length > 0
-  );
-}
-
-function hasEventTape(jogo?: {
-  postMatchEventLog?: unknown;
-  postMatchEventCount?: number;
-}): boolean {
-  return (
-    (typeof jogo?.postMatchEventCount === 'number' && jogo.postMatchEventCount > 0) ||
-    (Array.isArray(jogo?.postMatchEventLog) && jogo.postMatchEventLog.length > 0)
-  );
+  return normalizeMatchStatus(v as string) !== null || isMatchStatus(v);
 }
 
 /**
- * Relógio que já saiu do pré-jogo. Snapshot ausente ou PRE_JOGO não conta.
- */
-function hasMatchClock(lineup: { clockSnapshot?: { state?: string } } | undefined): boolean {
-  const clockState = lineup?.clockSnapshot?.state;
-  return Boolean(clockState && clockState !== 'PRE_JOGO');
-}
-
-/**
- * Status lido do banco.
- * Relógio ENCERRADO com fita não vira "em andamento" só porque collectionPhase
- * ficou em 2 (segundo tempo). `encerrado` explícito nunca regride.
- * `em_andamento` sem fita, sem relógio e sem estatística ainda é jogo agendado.
+ * Status lido do banco, já no enum único.
+ * Partida que nunca começou volta AGENDADA, mesmo com `em_andamento` gravado.
  */
 export function inferStatusFromData(
   rawStatus: unknown,
   match: MatchRecord,
-  jogo?: { collectionPhase?: number; postMatchEventLog?: unknown; postMatchEventCount?: number; lineup?: unknown }
-): NonNullable<MatchRecord['status']> {
-  const phase = jogo?.collectionPhase;
-  const hasEventLog = hasEventTape(jogo);
-  const lineup = jogo?.lineup as
-    | { players?: unknown[]; selectedPlayerIds?: unknown[]; clockSnapshot?: { state?: string } }
-    | undefined;
-  const hasLineupDraft =
-    (Array.isArray(lineup?.players) && lineup.players.length > 0) ||
-    (Array.isArray(lineup?.selectedPlayerIds) && lineup.selectedPlayerIds.length > 0);
-  const clockState = lineup?.clockSnapshot?.state;
-  const hasClock = hasMatchClock(lineup);
-  const hasStats = hasNonZeroCoreStats(match);
-
-  if (rawStatus === 'encerrado') return 'encerrado';
-  if (rawStatus === 'em_andamento') {
-    if (!hasEventLog && !hasClock && !hasStats) return 'disponivel';
-    return 'em_andamento';
-  }
-
-  if (clockState === 'ENCERRADO' && hasEventLog) return 'encerrado';
-  if (isValidMatchStatus(rawStatus)) return rawStatus;
-  if ((phase === 1 || phase === 2) && (hasEventLog || hasClock || hasStats)) return 'em_andamento';
-  if (hasEventLog) return 'encerrado';
-  if (hasStats) return 'encerrado';
-  if (phase === 0 || hasLineupDraft) return 'disponivel';
-  return 'disponivel';
+  jogo?: { collectionPhase?: number; postMatchEventLog?: unknown; postMatchEventCount?: number; lineup?: unknown; startedAt?: unknown; endedAt?: unknown; finalizedAt?: unknown }
+): MatchStatus {
+  return resolveMatchStatus({
+    status: (rawStatus as string) ?? match.status,
+    postMatchEventLog: Array.isArray(jogo?.postMatchEventLog)
+      ? jogo?.postMatchEventLog
+      : Array.isArray(match.postMatchEventLog)
+        ? match.postMatchEventLog
+        : undefined,
+    postMatchEventCount: jogo?.postMatchEventCount ?? match.postMatchEventCount,
+    collectionPhase: jogo?.collectionPhase ?? match.collectionPhase,
+    lineup: (jogo?.lineup ?? match.lineup) as MatchRecord['lineup'],
+    teamStats: match.teamStats,
+    playerStats: match.playerStats,
+    startedAt: (jogo?.startedAt as string) ?? match.startedAt,
+    endedAt: (jogo?.endedAt as string) ?? match.endedAt,
+    finalizedAt: (jogo?.finalizedAt as string) ?? match.finalizedAt,
+  });
 }
 
 /**
- * Gravação de status. Finalizar (`encerrado`) não é rebaixado por um
- * autosave atrasado com `em_andamento`.
+ * Gravação de status no enum único. Aceita os valores antigos na entrada.
+ * Finalizar (`FINALIZADA` / `encerrado`) não é rebaixado por autosave atrasado.
  */
 export function statusToPersist(
   existingStatus: string | null | undefined,
   incomingStatus: unknown,
   hints?: { clockState?: unknown; eventCount?: number }
-): string | undefined {
-  if (incomingStatus === undefined) return undefined;
-  const finishedCollection = hints?.clockState === 'ENCERRADO' && (hints.eventCount ?? 0) > 0;
-  if (incomingStatus === 'encerrado') return 'encerrado';
-  // `disponivel` com relógio encerrado e fita não pode ficar na lista como futura.
-  // `em_andamento` explícito espera o botão Finalizar (ou já perdeu para um encerrado).
-  if (finishedCollection && incomingStatus !== 'em_andamento') return 'encerrado';
-  if (existingStatus === 'encerrado') return 'encerrado';
-  if (isValidMatchStatus(incomingStatus)) return incomingStatus;
-  return undefined;
+): MatchStatus | undefined {
+  return lifecycleStatusToPersist(existingStatus, incomingStatus as string, hints);
+}
+
+/**
+ * A coluna de produção ainda é varchar. Até o SQL em docs/db/ ser aplicado,
+ * a gravação continua nos quatro valores antigos. INTERVALO e ENCERRADA
+ * ficam `em_andamento` na coluna; o relógio distingue os dois na leitura.
+ */
+export function statusForStorage(status: MatchStatus): 'disponivel' | 'em_andamento' | 'encerrado' | 'nao_executado' {
+  if (status === 'FINALIZADA') return 'encerrado';
+  if (status === 'CANCELADA') return 'nao_executado';
+  if (status === 'AGENDADA') return 'disponivel';
+  return 'em_andamento';
 }

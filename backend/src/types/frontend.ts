@@ -144,7 +144,20 @@ export interface MatchRecord {
   /** Segundos de posse. Espelho do que está em `lineup` depois do adapter. */
   possessionSecondsWith?: number;
   possessionSecondsWithout?: number;
-  status?: 'encerrado' | 'em_andamento' | 'nao_executado' | 'disponivel';
+  status?:
+    | 'AGENDADA'
+    | 'EM_ANDAMENTO'
+    | 'INTERVALO'
+    | 'ENCERRADA'
+    | 'FINALIZADA'
+    | 'CANCELADA'
+    | 'encerrado'
+    | 'em_andamento'
+    | 'nao_executado'
+    | 'disponivel';
+  startedAt?: string | null;
+  endedAt?: string | null;
+  finalizedAt?: string | null;
   createdAt?: string;
   /** Fase da coleta (coluna `collection_phase` em `jogos`): 0 não iniciada, 1º tempo, 2º tempo */
   collectionPhase?: 0 | 1 | 2;

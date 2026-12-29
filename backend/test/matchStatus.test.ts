@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { inferStatusFromData, statusToPersist } from '../src/services/matchStatus';
+import { inferStatusFromData, statusForStorage, statusToPersist } from '../src/services/matchStatus';
 import { MatchRecord } from '../src/types/frontend';
 
 function match(partial: Partial<MatchRecord> = {}): MatchRecord {
@@ -54,14 +54,14 @@ const clockEnded = {
 };
 
 describe('status da partida depois de finalizar', () => {
-  test('encerrado explícito permanece encerrado mesmo no segundo tempo', () => {
+  test('encerrado explícito permanece FINALIZADA mesmo no segundo tempo', () => {
     assert.equal(
       inferStatusFromData('encerrado', match(), {
         collectionPhase: 2,
         postMatchEventCount: 112,
         lineup: clockEnded,
       }),
-      'encerrado'
+      'FINALIZADA'
     );
   });
 
@@ -72,7 +72,7 @@ describe('status da partida depois de finalizar', () => {
         postMatchEventLog: events,
         lineup: clockEnded,
       }),
-      'encerrado'
+      'ENCERRADA'
     );
   });
 
@@ -83,68 +83,77 @@ describe('status da partida depois de finalizar', () => {
         postMatchEventCount: 4,
         lineup: { clockSnapshot: { state: 'PAUSADO' } },
       }),
-      'em_andamento'
+      'EM_ANDAMENTO'
     );
   });
 
-  test('disponivel gravado com relógio encerrado e fita vira encerrado na leitura', () => {
+  test('disponivel gravado com relógio encerrado e fita vira FINALIZADA na leitura', () => {
     assert.equal(
       inferStatusFromData('disponivel', match({ goalsFor: 3 }), {
         collectionPhase: 2,
         postMatchEventCount: 21,
         lineup: clockEnded,
       }),
-      'encerrado'
+      'FINALIZADA'
     );
   });
 
-  test('disponivel com coleta encerrada é o que persiste, sem rebaixar em_andamento', () => {
+  test('disponivel com coleta encerrada persiste FINALIZADA; em_andamento vira ENCERRADA', () => {
     assert.equal(
       statusToPersist('disponivel', 'disponivel', { clockState: 'ENCERRADO', eventCount: 21 }),
-      'encerrado'
+      'FINALIZADA'
     );
     assert.equal(
       statusToPersist('disponivel', 'em_andamento', { clockState: 'ENCERRADO', eventCount: 21 }),
-      'em_andamento'
+      'ENCERRADA'
     );
   });
 
-  test('autosave em_andamento não rebaixa uma partida já encerrada', () => {
-    assert.equal(statusToPersist('encerrado', 'em_andamento'), 'encerrado');
-    assert.equal(statusToPersist('encerrado', 'disponivel'), 'encerrado');
-    assert.equal(statusToPersist('em_andamento', 'encerrado'), 'encerrado');
-    assert.equal(statusToPersist('em_andamento', 'em_andamento'), 'em_andamento');
-    assert.equal(statusToPersist(undefined, 'nao_executado'), 'nao_executado');
+  test('autosave em_andamento não rebaixa uma partida já finalizada', () => {
+    assert.equal(statusToPersist('encerrado', 'em_andamento'), 'FINALIZADA');
+    assert.equal(statusToPersist('encerrado', 'disponivel'), 'FINALIZADA');
+    assert.equal(statusToPersist('em_andamento', 'encerrado'), 'FINALIZADA');
+    assert.equal(statusToPersist('em_andamento', 'em_andamento'), 'EM_ANDAMENTO');
+    assert.equal(statusToPersist(undefined, 'nao_executado'), 'CANCELADA');
     assert.equal(statusToPersist('disponivel', 'valor-invalido'), undefined);
+  });
+
+  test('gravação na coluna antiga continua nos quatro valores atuais', () => {
+    assert.equal(statusForStorage('AGENDADA'), 'disponivel');
+    assert.equal(statusForStorage('EM_ANDAMENTO'), 'em_andamento');
+    assert.equal(statusForStorage('INTERVALO'), 'em_andamento');
+    assert.equal(statusForStorage('ENCERRADA'), 'em_andamento');
+    assert.equal(statusForStorage('FINALIZADA'), 'encerrado');
+    assert.equal(statusForStorage('CANCELADA'), 'nao_executado');
   });
 });
 
 describe('partida sem coleta não é incompleta', () => {
-  test('em_andamento sem fita, sem relógio e sem estatística volta a disponível', () => {
-    assert.equal(inferStatusFromData('em_andamento', emptyMatch()), 'disponivel');
+  test('em_andamento sem fita, sem relógio e sem estatística volta a AGENDADA', () => {
+    assert.equal(inferStatusFromData('em_andamento', emptyMatch()), 'AGENDADA');
     assert.equal(
       inferStatusFromData('em_andamento', emptyMatch(), {
         collectionPhase: 2,
         lineup: { players: ['p1'], clockSnapshot: { state: 'PRE_JOGO' } },
       }),
-      'disponivel'
+      'AGENDADA'
     );
   });
 
-  test('coleta real continua em andamento e encerrado não regride', () => {
+  test('coleta real continua em andamento e finalizada não regride', () => {
     assert.equal(
       inferStatusFromData('em_andamento', emptyMatch(), { postMatchEventCount: 3 }),
-      'em_andamento'
+      'EM_ANDAMENTO'
     );
     assert.equal(
       inferStatusFromData('em_andamento', emptyMatch(), {
         lineup: { clockSnapshot: { state: 'PAUSADO', currentTimeSeconds: 120 } },
       }),
-      'em_andamento'
+      'EM_ANDAMENTO'
     );
-    assert.equal(inferStatusFromData('em_andamento', match()), 'em_andamento');
-    assert.equal(inferStatusFromData('encerrado', emptyMatch()), 'encerrado');
-    assert.equal(statusToPersist('encerrado', 'em_andamento'), 'encerrado');
-    assert.equal(statusToPersist('encerrado', 'disponivel'), 'encerrado');
+    assert.equal(inferStatusFromData('em_andamento', match()), 'EM_ANDAMENTO');
+    assert.equal(inferStatusFromData('encerrado', emptyMatch()), 'FINALIZADA');
+    assert.equal(statusToPersist('encerrado', 'em_andamento'), 'FINALIZADA');
+    assert.equal(statusToPersist('encerrado', 'disponivel'), 'FINALIZADA');
   });
 });

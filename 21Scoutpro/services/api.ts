@@ -126,9 +126,6 @@ async function get<T>(resource: string, id?: string): Promise<T[]> {
     }
 
     const data = result.data || [];
-    if (isDev && data.length === 0) {
-      console.warn(`⚠️ GET ${resource} retornou array vazio.`);
-    }
     return data;
   } catch (error: any) {
     if (import.meta.env.DEV) {
