@@ -57,7 +57,7 @@ export const WelcomeWizard: React.FC<WelcomeWizardProps> = ({
   onSkip,
   existingJerseyNumbers,
 }) => {
-  const [step, setStep] = useState<StepId>(user.teamDisplayName?.trim() ? 2 : 1);
+  const [step, setStep] = useState<StepId>(3);
   const [teamName, setTeamName] = useState(user.teamDisplayName ?? '');
   const [rosterMode, setRosterMode] = useState<RosterMode | null>(null);
   const [quickRows, setQuickRows] = useState<QuickRow[]>(EMPTY_ROWS);
@@ -187,7 +187,7 @@ export const WelcomeWizard: React.FC<WelcomeWizardProps> = ({
                   Bem-vindo, {user.name.split(' ')[0]}
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tight">
-                  Sua equipe está criada
+                  Confirme o nome da equipe
                 </h1>
                 <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
                   Confirme o nome abaixo. Categoria, escudo e temporada você ajusta depois em Configurações.
@@ -417,13 +417,13 @@ export const WelcomeWizard: React.FC<WelcomeWizardProps> = ({
             <div className="space-y-6">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-400 mb-2 flex items-center gap-1.5">
-                  <Check size={14} /> Tudo pronto
+                  <Check size={14} /> Último passo
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tight">
-                  Siga pelo checklist do painel
+                  Continue no checklist do painel
                 </h1>
                 <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
-                  O próximo passo fica no painel: elenco, jogo e preparação da coleta.
+                  O onboarding termina no painel. Lá você cadastra o elenco, cria o jogo e prepara a coleta.
                 </p>
               </div>
 

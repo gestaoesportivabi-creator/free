@@ -30,7 +30,7 @@ import { EMPTY_UNION_EVENT_LOG_MESSAGE, isEmptyUnionEventLogError } from '../uti
 import { athleteRosterLabel } from '../utils/athleteRosterLabel';
 import { ShotHeatMap } from './liveScout/ShotHeatMap';
 import { selectAllAvailablePrepAthletes } from '../utils/prepSelectAll';
-import { isOurFinalization } from '../utils/shotCourtZones';
+import { isOurFinalization, readShotOriginZone, SHOT_ORIGIN_ZONES, type ShotOriginZone } from '../utils/shotCourtZones';
 import { resolveLiveTeamName } from '../utils/liveTeamName';
 import { matchResultLabel, matchResultTone } from '../utils/matchResultLabel';
 import { countWoodworkShots } from '../utils/shotsOnTarget';
@@ -261,7 +261,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const [showPostMatchSheet, setShowPostMatchSheet] = useState<boolean>(false); // Planilha pós-jogo
     const [showRealtimePrepForSavedMatch, setShowRealtimePrepForSavedMatch] = useState<boolean>(false); // Preparação tempo real para partida salva (seleção de atletas antes de abrir aba)
     const [prepCourtIds, setPrepCourtIds] = useState<string[]>([]);
-    const [prepBallStart, setPrepBallStart] = useState<'us' | 'opponent' | null>(null);
+    const [prepBallStart, setPrepBallStart] = useState<'us' | 'opponent' | null>('us');
     const prepCourtRef = useRef<string[]>([]);
     const prepBallRef = useRef<'us' | 'opponent' | null>(null);
     prepCourtRef.current = prepCourtIds;
@@ -334,6 +334,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const [viewMode, setViewMode] = useState<'calendar' | 'form' | 'analysis'>('calendar');
     const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
     const [selectedMatch, setSelectedMatch] = useState<MatchRecord | null>(null);
+    const [concededZoneOfferOpen, setConcededZoneOfferOpen] = useState(true);
+    const [concededZonePickerOpen, setConcededZonePickerOpen] = useState(false);
+    useEffect(() => {
+        setConcededZoneOfferOpen(true);
+        setConcededZonePickerOpen(false);
+    }, [selectedMatch?.id]);
     const [eventLogLoading, setEventLogLoading] = useState(false);
     const [eventLogLoadError, setEventLogLoadError] = useState<string | null>(null);
     const [eventLogRetry, setEventLogRetry] = useState(0);
@@ -1944,7 +1950,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedScheduledMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(m.lineup)));
             setPrepCourtIds((m.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
-            setPrepBallStart(m.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : m.lineup?.ballPossessionStart === 'us' ? 'us' : null);
+            setPrepBallStart(m.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : 'us');
             beginPrepSession(m.lineup);
             setShowRealtimePrepForSavedMatch(isMatchNotExecuted(m) || prepReopenTarget(m) === 'preparation');
             setCollectionType(null);
@@ -1956,7 +1962,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(linked?.lineup)));
             setPrepCourtIds((linked?.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
-            setPrepBallStart(linked?.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : linked?.lineup?.ballPossessionStart === 'us' ? 'us' : null);
+            setPrepBallStart(linked?.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : 'us');
             beginPrepSession(linked?.lineup);
             setShowRealtimePrepForSavedMatch(false);
             setCollectionType('realtime');
@@ -3520,6 +3526,61 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                         {selectedMatch.teamStats && (
                           <div className="mt-6" data-testid="post-match-event-list">
                             <h4 className="text-white font-bold uppercase text-xs mb-3">Lances da partida</h4>
+                            {(() => {
+                              const pending = (selectedMatch.postMatchEventLog || []).find((event) => {
+                                const conceded = event.isOpponentGoal === true || event.subtipo === 'Sofrido' || event.subtipo === 'Contra';
+                                return conceded && !readShotOriginZone(event.shotOriginZone);
+                              });
+                              if (!pending || !concededZoneOfferOpen) return null;
+                              return (
+                                <div data-testid="conceded-goal-zone-offer" className="mb-3 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2">
+                                  <p className="text-sm text-zinc-100">Gol sofrido sem região. Se quiser, marque a zona.</p>
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      className="min-h-9 rounded-md border border-zinc-600 px-3 text-xs font-bold uppercase text-zinc-100"
+                                      onClick={() => setConcededZonePickerOpen((open) => !open)}
+                                    >
+                                      Marcar zona
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="min-h-9 rounded-md border border-zinc-700 px-3 text-xs font-bold uppercase text-zinc-300"
+                                      onClick={() => setConcededZoneOfferOpen(false)}
+                                    >
+                                      Agora não
+                                    </button>
+                                  </div>
+                                  {concededZonePickerOpen ? (
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                      {SHOT_ORIGIN_ZONES.map((zone) => (
+                                        <button
+                                          key={zone.id}
+                                          type="button"
+                                          className="min-h-9 rounded-md border border-zinc-700 px-2 text-[11px] font-bold text-zinc-100"
+                                          onClick={() => {
+                                            void (async () => {
+                                              if (!onSave) return;
+                                              const nextLog = (selectedMatch.postMatchEventLog || []).map((event) => (
+                                                event.id === pending.id ? { ...event, shotOriginZone: zone.id as ShotOriginZone } : event
+                                              ));
+                                              const updated = { ...selectedMatch, postMatchEventLog: nextLog };
+                                              const saved = await onSave(updated, { source: 'manual' });
+                                              if (saved && typeof saved === 'object' && 'id' in saved) setSelectedMatch(saved as MatchRecord);
+                                              else setSelectedMatch(updated);
+                                              setConcededZoneOfferOpen(false);
+                                              setConcededZonePickerOpen(false);
+                                            })();
+                                          }}
+                                        >
+                                          {zone.short}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })()}
                             {matchNeedsEventLogFetch(selectedMatch) || eventLogLoading ? (
                               <p className="text-zinc-400 text-sm font-bold">Carregando lances.</p>
                             ) : (() => {

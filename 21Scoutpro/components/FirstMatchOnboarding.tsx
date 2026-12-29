@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, Flag, Shield, Users, type LucideIcon } from 'lucide-react';
 
 interface FirstMatchOnboardingProps {
@@ -27,6 +27,23 @@ export const FirstMatchOnboarding: React.FC<FirstMatchOnboardingProps> = ({
   const collectionDone = collectionStarted;
   const doneCount = [rosterDone, matchDone, collectionDone].filter(Boolean).length;
   const progress = Math.round((doneCount / 3) * 100);
+  const [expanded, setExpanded] = useState(progress < 100);
+
+  if (progress === 100 && !expanded) {
+    return (
+      <section data-testid="first-match-onboarding" className="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
+        <button
+          type="button"
+          data-testid="first-match-onboarding-collapsed"
+          onClick={() => setExpanded(true)}
+          className="flex w-full items-center justify-between gap-3 text-left"
+        >
+          <span className="text-sm font-bold text-zinc-200">Checklist do jogo concluído</span>
+          <span data-testid="first-match-onboarding-progress" className="text-sm font-black text-[#00f0ff]">3 de 3 · 100%</span>
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="first-match-onboarding-title" data-testid="first-match-onboarding" className="rounded-2xl border border-[#00f0ff]/35 bg-gradient-to-br from-[#00f0ff]/12 via-zinc-950 to-zinc-950 p-5 sm:p-6 shadow-[0_0_30px_rgba(0,240,255,0.08)]">

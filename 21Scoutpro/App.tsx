@@ -1303,7 +1303,7 @@ export default function App() {
           const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
           const kept = verified.match;
           if (verified.status === 'unavailable') {
-            warnIfEventLogUnverified(verified.status, kept, expectedLogLength);
+            warnIfEventLogUnverified(verified.status, kept, expectedLogLength, verified.reason);
           } else if (verified.status === 'shorter') {
             console.warn(
               `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,
@@ -2154,12 +2154,6 @@ export default function App() {
   if (currentRoute === 'welcome') {
     if (!currentUser) {
       setCurrentRoute('login');
-      return null;
-    }
-    if (!isInitializing && players.length > 0) {
-      setActiveTab('dashboard');
-      setCurrentRoute('app');
-      window.history.replaceState({}, '', '/dashboard');
       return null;
     }
     return (

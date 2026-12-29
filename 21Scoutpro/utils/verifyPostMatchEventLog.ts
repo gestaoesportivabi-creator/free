@@ -25,21 +25,36 @@ export function warnIfEventLogUnverified(
   status: PostMatchEventLogVerifyStatus,
   saved: MatchRecord,
   expectedLogLength: number,
+  reason?: PostMatchEventLogVerifyReason,
 ): void {
   if (status !== 'unavailable') return;
-  const savedLength = Array.isArray(saved.postMatchEventLog) ? saved.postMatchEventLog.length : 0;
+  const savedLog = readEventLog(saved.postMatchEventLog);
+  const savedLength = savedLog ? savedLog.length : 0;
   if (savedLength >= expectedLogLength && expectedLogLength > 0) return;
   const id = saved.id != null ? String(saved.id) : '';
-  if (id && warnedUnavailableIds.has(id)) return;
-  if (id) warnedUnavailableIds.add(id);
-  console.warn('Não foi possível conferir a fita agora. A coleta já gravada foi mantida.', saved.id);
+  const key = id || 'sem-id';
+  if (warnedUnavailableIds.has(key)) return;
+  warnedUnavailableIds.add(key);
+  const cause =
+    reason === 'get_falhou'
+      ? 'a leitura da partida falhou'
+      : reason === 'nao_persistido'
+        ? 'a partida ainda não tem id do servidor'
+        : 'a leitura da partida não devolveu a lista de lances';
+  console.warn(
+    `Não foi possível conferir a fita agora: ${cause}. A coleta já gravada foi mantida.`,
+    saved.id,
+  );
 }
+
+export type PostMatchEventLogVerifyReason = 'nao_persistido' | 'get_falhou' | 'fita_ausente';
 
 export interface PostMatchEventLogVerifyResult {
   status: PostMatchEventLogVerifyStatus;
   /** Partida a manter na tela. GET ausente não substitui a coleta local. */
   match: MatchRecord;
   serverLogLength?: number;
+  reason?: PostMatchEventLogVerifyReason;
 }
 
 /**
@@ -53,7 +68,7 @@ export async function verifyPostMatchEventLog(
 ): Promise<PostMatchEventLogVerifyResult> {
   const id = saved.id != null ? String(saved.id).trim() : '';
   if (!isPersistedServerMatchId(id)) {
-    return { status: 'unavailable', match: saved };
+    return { status: 'unavailable', match: saved, reason: 'nao_persistido' };
   }
 
   let fresh: MatchRecord | null = null;
@@ -64,8 +79,11 @@ export async function verifyPostMatchEventLog(
   }
 
   const serverLog = fresh ? readEventLog(fresh.postMatchEventLog) : null;
-  if (!fresh || !serverLog) {
-    return { status: 'unavailable', match: saved };
+  if (!fresh) {
+    return { status: 'unavailable', match: saved, reason: 'get_falhou' };
+  }
+  if (!serverLog) {
+    return { status: 'unavailable', match: saved, reason: 'fita_ausente' };
   }
 
   if (expectedLogLength > 0 && serverLog.length < expectedLogLength) {

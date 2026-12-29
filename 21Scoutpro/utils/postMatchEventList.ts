@@ -52,7 +52,7 @@ export function listPostMatchEvents(
       zone: zoneId
         ? shotOriginZoneLabel(zoneId)
         : isConcededGoal(event)
-          ? 'Sem região · fora do mapa'
+          ? 'Sem região · entra na contagem e fica fora do mapa'
           : '—',
       assist,
     };

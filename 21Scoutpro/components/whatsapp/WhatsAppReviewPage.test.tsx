@@ -91,6 +91,12 @@ describe('tela de revisão do WhatsApp', () => {
       /Nada é gravado/i,
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
+    expect(container.querySelector('[data-testid="posse-com"]')).toBeNull();
+    expect(container.querySelector('[data-testid="placar-nosso"]')).toBeNull();
+    expect(container.querySelector('[data-testid="tabela-tracks"]')).toBeNull();
+    expect(container.querySelector('[data-testid="lista-lances"]')).toBeNull();
+    expect(container.querySelector('[data-testid="confirmar-revisao"]')?.textContent).toMatch(/Confirmar revisão/);
+    click('revisao-passo-3');
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
       /passes do vídeo não entram nesta revisão/i,
     );
@@ -109,22 +115,26 @@ describe('tela de revisão do WhatsApp', () => {
 
   it('campos e botões têm altura confortável no celular', () => {
     render();
-    const posse = container.querySelector('[data-testid="posse-com"]');
     const seletor = container.querySelector('[data-testid="seletor-jogo"]');
-    const aceitar = container.querySelector('[data-testid="aceitar-lance-troca-1"]');
     const confirmar = container.querySelector('[data-testid="confirmar-revisao"]');
-    expect(posse?.className).toMatch(/min-h-\[44px\]/);
     expect(seletor?.className).toMatch(/min-h-\[44px\]/);
-    expect(aceitar?.className).toMatch(/min-h-\[44px\]/);
     expect(confirmar?.className).toMatch(/min-h-14/);
+    click('revisao-passo-2');
+    const posse = container.querySelector('[data-testid="posse-com"]');
+    expect(posse?.className).toMatch(/min-h-\[44px\]/);
+    click('revisao-passo-3');
+    const aceitar = container.querySelector('[data-testid="aceitar-lance-troca-1"]');
+    expect(aceitar?.className).toMatch(/min-h-\[44px\]/);
   });
 
   it('edita posse e troca o atleta do lance', () => {
     render();
+    click('revisao-passo-2');
     setInput('posse-com', '12');
     const posse = container.querySelector('[data-testid="posse-com"]') as HTMLInputElement;
     expect(posse.value).toBe('12');
 
+    click('revisao-passo-3');
     click('editar-lance-troca-1');
     const select = container.querySelector('[data-testid="atleta-lance-troca-1"]');
     if (!(select instanceof HTMLSelectElement)) throw new Error('select de atleta ausente');
@@ -156,13 +166,15 @@ describe('tela de revisão do WhatsApp', () => {
     render();
     click('cor-azul');
     check('confirmar-cor');
+    click('revisao-passo-2');
     check('confirmar-placar');
-    click('aceitar-lance-troca-1');
-    click('rejeitar-lance-desarme-1');
-    click('rejeitar-lance-gol-1');
     setInput('placar-nosso', '0');
     setInput('placar-adversario', '0');
     check('confirmar-placar');
+    click('revisao-passo-3');
+    click('aceitar-lance-troca-1');
+    click('rejeitar-lance-desarme-1');
+    click('rejeitar-lance-gol-1');
     click('confirmar-revisao');
 
     expect(container.querySelector('[data-testid="proposta-permitido"]')?.textContent).toMatch(
@@ -185,6 +197,7 @@ describe('tela de revisão do WhatsApp', () => {
     expect(container.querySelector('[data-testid="aviso-coleta"]')).toBeTruthy();
     click('cor-azul');
     check('confirmar-cor');
+    click('revisao-passo-2');
     check('confirmar-placar');
     click('confirmar-revisao');
     expect(container.querySelector('[data-testid="proposta-permitido"]')?.textContent).toMatch(
@@ -218,6 +231,7 @@ describe('tela de revisão do WhatsApp', () => {
     root = createRoot(container);
     render();
     selecionarJogo('sintetico-sem-lances');
+    click('revisao-passo-3');
     expect(container.querySelector('[data-testid="tracks-vazio"]')?.textContent).toMatch(
       /Nenhum jogador identificado neste vídeo/,
     );

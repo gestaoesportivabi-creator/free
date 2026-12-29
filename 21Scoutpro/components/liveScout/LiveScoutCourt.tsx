@@ -128,7 +128,7 @@ export function LiveScoutCourt({
           {topGoal}
         </p>
       ) : null}
-      <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-[min(100%,448px)] w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
+      <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-full w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
         <svg
           viewBox={landscape ? LANDSCAPE_VIEWBOX : COURT_VIEWBOX}
           preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
@@ -289,13 +289,20 @@ export function LiveScoutCourt({
             </linearGradient>
           </defs>
           </g>
-          {fillFace ? null : (
-          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.62)" fontSize={landscape ? 8 : 8} fontWeight={600} textAnchor="middle">
+          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.78)" fontSize={fillFace ? 7 : landscape ? 8 : 8} fontWeight={700} textAnchor="middle">
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               const logical = logicalZone(zone.id);
-              const x = landscape ? anchor.y - 100 : anchor.x;
-              const y = landscape ? 300 - anchor.x : anchor.y + (zone.id === 'CENTRO' ? 16 : 12);
+              const landscapeXNudge =
+                zone.id === 'ENTRE_ADV' ? 18
+                  : zone.id === 'ENTRE_DEF' ? -18
+                    : 0;
+              const x = landscape ? anchor.y - 100 + landscapeXNudge : anchor.x;
+              const landscapeShift =
+                zone.id === 'AREA_DEF' || zone.id === 'AREA_ADV' ? 14
+                  : zone.id === 'ENTRE_DEF' || zone.id === 'ENTRE_ADV' ? -18
+                    : 0;
+              const y = landscape ? 300 - anchor.x + landscapeShift : anchor.y + (zone.id === 'CENTRO' ? 16 : 12);
               return (
                 <text key={`label-${zone.id}`} x={x} y={landscape ? y + 12 : y} dominantBaseline="middle">
                   {shotOriginZoneById(logical).short}
@@ -303,7 +310,6 @@ export function LiveScoutCourt({
               );
             })}
           </g>
-          )}
         </svg>
         {(fillFace || landscape) && interactive ? (
           <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">

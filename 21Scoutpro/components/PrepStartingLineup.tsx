@@ -139,8 +139,9 @@ export const PrepStartingLineup: React.FC<PrepStartingLineupProps> = ({
         <p className="text-zinc-500 text-sm">Relacione o elenco acima para escolher quem começa.</p>
       )}
 
-      <div>
-        <h3 className="text-white font-bold uppercase text-sm mb-3">Quem começa com a bola?</h3>
+      <div data-testid="prep-ball-start" className="rounded-xl border-2 border-[#00f0ff]/70 bg-[#00f0ff]/10 p-3">
+        <h3 className="text-white font-bold uppercase text-sm mb-1">Quem começa com a bola?</h3>
+        <p className="mb-3 text-xs text-zinc-300">Já vem marcado o nosso time. Troque se o adversário começa com a bola.</p>
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"

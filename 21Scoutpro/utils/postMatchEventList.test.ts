@@ -49,7 +49,7 @@ describe('lista de lances do pós-jogo', () => {
     };
     const rows = listPostMatchEvents([conceded]);
     expect(rows[0].action).toBe('Gol sofrido');
-    expect(rows[0].zone).toBe('Sem região · fora do mapa');
+    expect(rows[0].zone).toBe('Sem região · entra na contagem e fica fora do mapa');
   });
 
   it('chute com apelido automático mostra o nome completo do elenco', () => {

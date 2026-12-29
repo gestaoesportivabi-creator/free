@@ -216,6 +216,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
   });
   const [proposta, setProposta] = useState<PropostaPublicacao | null>(null);
   const [editandoLance, setEditandoLance] = useState<string | null>(null);
+  const [passo, setPasso] = useState<1 | 2 | 3>(1);
 
   const jogo = lista.find((item) => item.id === jogoId) ?? lista[0];
   const coletaExistente = jogo ? jogoTemColeta(jogo.jogoAtual) : false;
@@ -312,6 +313,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
               });
               setProposta(null);
               setEditandoLance(null);
+              setPasso(1);
             }}
           >
             {lista.map((item) => (
@@ -331,6 +333,30 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           </div>
         )}
 
+        <div className="flex flex-wrap gap-2" data-testid="revisao-passos">
+          {([
+            [1, 'Cor'],
+            [2, 'Placar'],
+            [3, 'Lances'],
+          ] as const).map(([numero, rotulo]) => (
+            <button
+              key={numero}
+              type="button"
+              data-testid={`revisao-passo-${numero}`}
+              aria-current={passo === numero ? 'step' : undefined}
+              onClick={() => setPasso(numero)}
+              className={`min-h-[44px] flex-1 rounded-lg border px-3 text-sm font-bold ${
+                passo === numero
+                  ? 'border-[#00f0ff] bg-[#00f0ff] text-black'
+                  : 'border-zinc-700 text-zinc-300'
+              }`}
+            >
+              {numero}. {rotulo}
+            </button>
+          ))}
+        </div>
+
+        {passo === 1 && (
         <section className={SECAO}>
           <h2 className={TITULO}>Cor do time</h2>
           <p className={AJUDA}>
@@ -380,7 +406,10 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             Confirmo que {revisao.cor_escolhida || 'esta cor'} é a do meu time
           </label>
         </section>
+        )}
 
+        {passo === 2 && (
+        <>
         <section className={SECAO}>
           <h2 className={TITULO}>Posse estimada</h2>
           <p className={AJUDA}>
@@ -467,7 +496,11 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             Confirmo o placar
           </label>
         </section>
+        </>
+        )}
 
+        {passo === 3 && (
+        <>
         <section className={SECAO}>
           <h2 className={TITULO}>Quem aparece no vídeo</h2>
           <p className={AJUDA} data-testid="aviso-rastreio">
@@ -620,6 +653,19 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             </ul>
           )}
         </section>
+        </>
+        )}
+
+        {passo < 3 ? (
+          <button
+            type="button"
+            data-testid="revisao-proximo"
+            onClick={() => setPasso((atual) => (atual === 1 ? 2 : 3))}
+            className="min-h-[44px] w-full rounded-lg border border-zinc-700 px-4 text-sm font-bold text-zinc-100"
+          >
+            {passo === 1 ? 'Seguir para o placar' : 'Seguir para os lances'}
+          </button>
+        ) : null}
 
         {bloqueiosPrevios.length > 0 && (
           <div
