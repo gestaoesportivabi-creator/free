@@ -249,13 +249,17 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         if (!pendingId) return;
         const found = matches.find((m) => String(m.id) === String(pendingId));
         if (!found) return;
-        consumeOpenMatchAnalysisId();
         setSelectedMatch(found);
         setSelectedScheduledMatch(null);
         setViewMode('analysis');
         setShowPostMatchSheet(false);
         setIsCreatingNew(false);
         setShowRealtimePrepForSavedMatch(false);
+        // Consome depois da pintura. No Strict Mode a montagem descartada cancela o timer e o id continua disponível.
+        const timer = window.setTimeout(() => {
+            if (peekOpenMatchAnalysisId() === String(pendingId)) consumeOpenMatchAnalysisId();
+        }, 0);
+        return () => window.clearTimeout(timer);
     }, [matches]);
     const [preparationExtraTimeMinutes, setPreparationExtraTimeMinutes] = useState<number>(5); // Minutos de acréscimo
     const [showStartScoutConfirmation, setShowStartScoutConfirmation] = useState<boolean>(false); // Modal de confirmação
@@ -3095,7 +3099,16 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     players.forEach((player) => {
                                         names[String(player.id).trim()] = (player.name || '').trim() || athleteRosterLabel(player).label;
                                     });
-                                    const goals = (selectedMatch.postMatchEventLog || []).filter((event) => event.action === 'goal' && event.subtipo !== 'Contra' && event.subtipo !== 'Sofrido');
+                                    const goalsPending = matchNeedsEventLogFetch(selectedMatch) || eventLogLoading || !Array.isArray(selectedMatch.postMatchEventLog);
+                                    if (goalsPending) {
+                                        return (
+                                            <div data-testid="post-match-goals-skeleton" className="space-y-2" aria-busy="true" aria-label="Carregando os gols">
+                                                <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-800" />
+                                                <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-800" />
+                                            </div>
+                                        );
+                                    }
+                                    const goals = selectedMatch.postMatchEventLog.filter((event) => event.action === 'goal' && event.subtipo !== 'Contra' && event.subtipo !== 'Sofrido');
                                     if (goals.length === 0) {
                                         return <p className="text-zinc-400 text-sm">Nenhum gol nosso nesta partida.</p>;
                                     }

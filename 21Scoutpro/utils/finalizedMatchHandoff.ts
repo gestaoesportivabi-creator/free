@@ -28,10 +28,9 @@ export function stashFinalizedMatch(match: MatchRecord): void {
   markMatchesDirty();
 }
 
-export function consumeFinalizedMatch(): MatchRecord | null {
+export function peekFinalizedMatch(): MatchRecord | null {
   try {
     const raw = sessionStorage.getItem(FINALIZED_MATCH_KEY);
-    sessionStorage.removeItem(FINALIZED_MATCH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MatchRecord;
     if (!parsed?.id) return null;
@@ -39,4 +38,20 @@ export function consumeFinalizedMatch(): MatchRecord | null {
   } catch {
     return null;
   }
+}
+
+export function consumeFinalizedMatch(): MatchRecord | null {
+  const parsed = peekFinalizedMatch();
+  try {
+    sessionStorage.removeItem(FINALIZED_MATCH_KEY);
+  } catch {
+    /* ignore */
+  }
+  return parsed;
+}
+
+/** A análise abre com a partida guardada, sem esperar a lista inteira. */
+export function analysisHandoffReady(pendingId: string | null, stashed: MatchRecord | null): boolean {
+  const id = String(pendingId || '').trim();
+  return Boolean(id && stashed && String(stashed.id) === id);
 }

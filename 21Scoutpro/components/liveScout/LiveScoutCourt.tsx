@@ -120,15 +120,15 @@ export function LiveScoutCourt({
         ) : null}
       </div>
       ) : null}
+      {fillFace ? (
+        <p
+          data-testid="court-goal-top"
+          className="pointer-events-none mb-0.5 shrink-0 px-1 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+        >
+          {topGoal}
+        </p>
+      ) : null}
       <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-full w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
-        {fillFace ? (
-          <p
-            data-testid="court-goal-top"
-            className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-[#04140c]/80 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
-          >
-            {topGoal}
-          </p>
-        ) : null}
         <svg
           viewBox={landscape ? LANDSCAPE_VIEWBOX : COURT_VIEWBOX}
           preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
@@ -378,15 +378,15 @@ export function LiveScoutCourt({
             </div>
           </div>
         ) : null}
-        {fillFace ? (
-          <p
-            data-testid="court-goal-bottom"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-[#04140c]/80 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
-          >
-            {bottomGoal}
-          </p>
-        ) : null}
       </div>
+      {fillFace ? (
+        <p
+          data-testid="court-goal-bottom"
+          className="pointer-events-none mt-0.5 shrink-0 px-1 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+        >
+          {bottomGoal}
+        </p>
+      ) : null}
       </div>
       {landscape ? (
         <p

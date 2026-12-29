@@ -64,7 +64,7 @@ import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
 import { onSoftNavigateDashboard } from './utils/liveScoutExit';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
-import { consumeFinalizedMatch, MATCHES_DIRTY_KEY } from './utils/finalizedMatchHandoff';
+import { analysisHandoffReady, consumeFinalizedMatch, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
 import {
   isEmailNotVerifiedSaveError,
@@ -751,7 +751,8 @@ export default function App() {
       if (!token) return;
       const matchesData = await matchesApi.getAll().catch(err => { console.error('❌ Erro ao carregar matches:', err); return []; });
       const validMatches = (matchesData as MatchRecord[]).filter(m => m && m.teamStats);
-        setMatches(validMatches);
+      const stashed = peekFinalizedMatch();
+      setMatches(stashed ? replaceMatchInList(validMatches, stashed) : validMatches);
       setLoadedResources(prev => ({ ...prev, matches: true }));
     } catch {
       setMatches([]);
@@ -1008,11 +1009,16 @@ export default function App() {
     if (!peekOpenMatchAnalysisId()) return;
     if (activeTab === 'table') return;
     setActiveTab('table');
+    const stashed = peekFinalizedMatch();
+    if (stashed) {
+      setMatches((prev) => replaceMatchInList(prev, stashed));
+      setLoadedResources((prev) => ({ ...prev, matches: true }));
+    }
     const resources = TAB_REQUIRED_RESOURCES.table ?? [];
     const missing = resources.filter((r) => !loadedResources[r]);
     if (missing.length === 0) return;
-    setIsLoading(true);
-    Promise.all(missing.map((r) => Promise.resolve(loadResource(r)))).then(() => setIsLoading(false));
+    // Não prende a análise em "Carregando os jogos…" enquanto o restante da aba chega.
+    void Promise.all(missing.map((r) => Promise.resolve(loadResource(r))));
   }, [isInitializing, currentUser]);
 
   // Clean up old schedules (older than 30 days) when schedules have been loaded
@@ -1651,6 +1657,21 @@ export default function App() {
         return;
       }
       dashboardDataLoadStarted.current = true;
+      const earlyPendingId = peekOpenMatchAnalysisId();
+      const earlyStash = peekFinalizedMatch();
+      if (analysisHandoffReady(earlyPendingId, earlyStash) && earlyStash && continueWithCachedUser()) {
+        // A análise abre com a sessão em cache. O perfil confirma em seguida.
+        setMatches((prev) => replaceMatchInList(prev, earlyStash));
+        setLoadedResources((prev) => ({ ...prev, matches: true }));
+        setActiveTab('table');
+        setCurrentRoute('app');
+        void Promise.all([loadPlayers(), loadMatches(), loadChampionshipMatches()]).then(() => {
+          loadSchedules();
+          loadChampionships();
+          loadCompetitions();
+          loadTeams();
+        });
+      }
       try {
         const { getApiUrl } = await import('./config');
         const profileUrl = `${getApiUrl()}/auth/profile`;
@@ -1747,14 +1768,29 @@ export default function App() {
             return;
           }
           if (!isAthleteRestore) {
-            await Promise.all([
-              loadPlayers(),
-              loadMatches(),
-              loadChampionshipMatches(),
-            ]);
-            if (cancelled) return;
-            loadSchedules();
-            loadChampionships();
+            const pendingId = peekOpenMatchAnalysisId();
+            const stashed = peekFinalizedMatch();
+            if (analysisHandoffReady(pendingId, stashed) && stashed) {
+              // A análise abre com a partida guardada. A lista inteira segue em segundo plano.
+              setMatches((prev) => replaceMatchInList(prev, stashed));
+              setLoadedResources((prev) => ({ ...prev, matches: true, players: prev.players }));
+              setActiveTab('table');
+              void Promise.all([loadPlayers(), loadMatches(), loadChampionshipMatches()]).then(() => {
+                loadSchedules();
+                loadChampionships();
+                loadCompetitions();
+                loadTeams();
+              });
+            } else {
+              await Promise.all([
+                loadPlayers(),
+                loadMatches(),
+                loadChampionshipMatches(),
+              ]);
+              if (cancelled) return;
+              loadSchedules();
+              loadChampionships();
+            }
           }
           setCurrentUser(nextUser);
           if (p === GUIDE_PATH) {
@@ -2835,9 +2871,17 @@ export default function App() {
             onResendVerification={authApi.resendVerification}
           />
         )}
-        {isLoading || (TAB_REQUIRED_RESOURCES[activeTab] ?? []).some((resource) => !loadedResources[resource])
-          ? <LoadingMessage activeTab={activeTab} />
-          : renderContent()}
+        {(() => {
+          const pendingAnalysis = Boolean(peekOpenMatchAnalysisId());
+          const matchesReady = Boolean(loadedResources.matches || matches.length > 0);
+          const analysisReady = pendingAnalysis && activeTab === 'table' && matchesReady;
+          // A lista e a análise abrem com as partidas. Competições, agenda e equipes seguem em segundo plano.
+          const tableReady = activeTab === 'table' && matchesReady;
+          const waitingTab = (TAB_REQUIRED_RESOURCES[activeTab] ?? []).some((resource) => !loadedResources[resource]);
+          if (analysisReady || tableReady) return renderContent();
+          if (isLoading || waitingTab) return <LoadingMessage activeTab={activeTab} />;
+          return renderContent();
+        })()}
         </div>
       </main>
     </div>

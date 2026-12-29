@@ -249,6 +249,12 @@ export interface PostMatchEvent {
    * ou sem barreira (a partir da 6ª falta acumulada dessa equipe no período).
    */
   freeKickWall?: 'withWall' | 'noWall';
+  /** Histórico da correção, no próprio lance, até existir `jogos_lances_edicoes`. */
+  corrections?: Array<{
+    at: string;
+    before: { type?: string; playerId?: string; playerName?: string; shotOriginZone?: string; time?: number; period?: string };
+    after: { type?: string; playerId?: string; playerName?: string; shotOriginZone?: string; time?: number; period?: string };
+  }>;
 }
 
 export interface TechnicalAnalysis {

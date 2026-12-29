@@ -682,11 +682,14 @@ export async function registrarGolQa(page: Page): Promise<void> {
   await expect(goalButton).toBeVisible();
   await goalButton.evaluate((button: HTMLButtonElement) => button.click());
   await dismissNewsletterModal(page);
-  await page.getByTestId('goal-team-us').evaluate((button: HTMLButtonElement) => button.click());
-  await dismissNewsletterModal(page);
-  await page.getByRole('button', { name: /^Ataque$/ }).evaluate((button: HTMLButtonElement) => button.click());
-  await dismissNewsletterModal(page);
-  await page.getByTestId('goal-assist-none').evaluate((button: HTMLButtonElement) => button.click());
+  const authorHint = page.getByText('Toque no autor do gol');
+  if (await authorHint.first().isVisible().catch(() => false)) {
+    await page.locator('[data-player-place="court"]').first().click();
+  }
+  const assistNone = page.getByTestId('goal-assist-none-later');
+  if (await assistNone.isVisible().catch(() => false)) {
+    await assistNone.click();
+  }
 }
 
 export async function registrarGolPosJogoQa(

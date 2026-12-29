@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRecord } from '../types';
 import {
+  analysisHandoffReady,
   consumeFinalizedMatch,
   markMatchesDirty,
   MATCHES_DIRTY_KEY,
+  peekFinalizedMatch,
   stashFinalizedMatch,
 } from './finalizedMatchHandoff';
 import {
@@ -67,6 +69,8 @@ describe('handoff e relógio do pós-jogo', () => {
     try {
       stashFinalizedMatch(match());
       expect(localStorage.getItem(MATCHES_DIRTY_KEY)).toBeTruthy();
+      expect(peekFinalizedMatch()?.id).toBe('jogo-21');
+      expect(analysisHandoffReady('jogo-21', peekFinalizedMatch())).toBe(true);
       const consumed = consumeFinalizedMatch();
       expect(consumed?.id).toBe('jogo-21');
       expect(consumed?.status).toBe('encerrado');

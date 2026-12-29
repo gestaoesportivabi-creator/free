@@ -78,6 +78,9 @@ import { liveCourtSidesInverted } from '../utils/liveCourtSides';
 import { resolveLiveTeamName } from '../utils/liveTeamName';
 import { countFirstHalfShots } from '../utils/intervalShots';
 import { shotOriginZoneForGoal, zoneFrozenForGoal } from '../utils/pendingGoalZone';
+import { cardsFromEvents, playerIsExpelled, possessionFromEvents, undoActionLabel } from '../utils/liveCollectionUndo';
+import { appendEventCorrection, readEventCorrections, type EventCorrection } from '../utils/eventCorrection';
+import { SHOT_ORIGIN_ZONES } from '../utils/shotCourtZones';
 
 const CLOCK_TOUR_COMPLETED_STORAGE_KEY = 'scout21.clockTour.v1.completed';
 
@@ -248,6 +251,8 @@ interface MatchEvent {
   wrongPassGeneratedTransition?: boolean;
   /** Região da quadra. Independente de `result` (lateral/escanteio). Ausente em lances antigos. */
   shotOriginZone?: ShotOriginZone;
+  /** Correções feitas na fita. Fica no lance até a tabela de histórico existir. */
+  corrections?: EventCorrection[];
 }
 
 /** Converte PostMatchEvent[] (do banco/API) para MatchEvent[] (estado da janela de coleta). */
@@ -443,6 +448,8 @@ function postMatchEventLogToMatchEvents(log: PostMatchEvent[], players: Player[]
     if (shotOrigin && (eventTypeUsesCourtZone(type) || type === 'goal')) {
       event.shotOriginZone = shotOrigin;
     }
+    const corrections = readEventCorrections(pe.corrections);
+    if (corrections.length > 0) event.corrections = corrections;
 
     return event;
   });
@@ -528,6 +535,16 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const [goalDetailEventId, setGoalDetailEventId] = useState<string | null>(null);
   const [goalDetailMode, setGoalDetailMode] = useState<'assist' | 'method' | null>(null);
   const [assistClosedGoalIds, setAssistClosedGoalIds] = useState<string[]>([]);
+  const [assistOfferGoalId, setAssistOfferGoalId] = useState<string | null>(null);
+  const [redoEvent, setRedoEvent] = useState<MatchEvent | null>(null);
+  const [tapeEdit, setTapeEdit] = useState<{
+    id: string;
+    type: MatchEvent['type'];
+    playerId: string;
+    zone: ShotOriginZone | '';
+    minute: string;
+    second: string;
+  } | null>(null);
   const [moreLiveActionsOpen, setMoreLiveActionsOpen] = useState(false);
   const [showEndFirstHalfConfirm, setShowEndFirstHalfConfirm] = useState(false);
   /** Tempo relativo à metade escolhida (0 … 20:59). */
@@ -1528,7 +1545,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   }, [isRunning, isMatchEnded]);
 
   // Recalcular placar e faltas a partir de matchEvents (usado após edição na tela de logs)
-  const recalcGoalsAndFoulsFromEvents = (events: MatchEvent[]) => {
+  const recalcGoalsAndFoulsFromEvents = (
+    events: MatchEvent[],
+    options?: { syncCards?: boolean; syncPossession?: boolean },
+  ) => {
     let goalsForCalc = 0;
     let goalsAgainstCalc = 0;
     let foulsForCalc = 0;
@@ -1551,6 +1571,36 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     setGoalsAgainst(goalsAgainstCalc);
     setFoulsForCount(foulsForCalc);
     setFoulsAgainstCount(foulsAgainstCalc);
+    if (options?.syncCards) {
+      const nextCards = cardsFromEvents(events);
+      const previouslyExpelled = Object.entries(playerCards)
+        .filter(([, cards]) => playerIsExpelled(cards))
+        .map(([pid]) => pid);
+      setPlayerCards(nextCards);
+      const returning = previouslyExpelled.filter((pid) => !playerIsExpelled(nextCards[pid]));
+      const newlyExpelled = Object.keys(nextCards).filter((pid) => playerIsExpelled(nextCards[pid]));
+      if (returning.length > 0 || newlyExpelled.length > 0) {
+        setLineupPlayers((prev) => {
+          const withoutExpelled = prev.filter((pid) => !newlyExpelled.includes(pid));
+          const next = [...withoutExpelled];
+          for (const pid of returning) {
+            if (next.length >= 5) break;
+            if (!next.includes(pid)) next.push(pid);
+          }
+          return next;
+        });
+        setBenchPlayers((prev) => {
+          const kept = prev.filter((pid) => !returning.includes(pid));
+          for (const pid of newlyExpelled) {
+            if (!kept.includes(pid)) kept.push(pid);
+          }
+          return kept;
+        });
+      }
+    }
+    if (options?.syncPossession) {
+      setBallPossessionNow(possessionFromEvents(ballPossessionStart, events));
+    }
   };
 
   // Faltas por período: exibição e regra dos 5 vinculadas ao período selecionado (botão central de tempo)
@@ -2196,6 +2246,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       if (shotOrigin && (eventTypeUsesCourtZone(e.type) || e.type === 'goal')) {
         postEvent.shotOriginZone = shotOrigin;
       }
+      if (e.corrections && e.corrections.length > 0) postEvent.corrections = e.corrections;
       postMatchEventLog.push(postEvent);
     }
 
@@ -2953,18 +3004,19 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
   const beginOurGoal = () => {
     if (!isMatchStarted || shouldDisableRealtimeEventButtons) return;
     if (blockRealtimeEventWhenNeeded()) return;
-    if (!hasSelectedPlayer) {
-      setTopRightNotice('Selecione um atleta em quadra antes de marcar o gol.');
-      return;
-    }
     applyPreActionClockBehavior('goal');
     pendingGoalZoneRef.current = courtZone;
     setPendingGoalZone(courtZone);
     setPendingGoalTime(null);
     setPendingGoalIsOpponent(false);
     setPendingGoalType('normal');
-    setPendingGoalPlayerId(String(selectedPlayerId).trim());
     setPendingAssistPlayerId(null);
+    if (!hasSelectedPlayer) {
+      setPendingGoalPlayerId(null);
+      setGoalStep('author');
+      return;
+    }
+    setPendingGoalPlayerId(String(selectedPlayerId).trim());
     if (isPostmatch) {
       setGoalStep('method');
       return;
@@ -3489,6 +3541,14 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     }
     
     setMatchEvents(prev => [...prev, newEvent]);
+    setRedoEvent(null);
+    if (!isOpponent && goalType === 'normal' && !assistPlayerId) {
+      setAssistOfferGoalId(newEvent.id);
+      setGoalDetailEventId(newEvent.id);
+      setGoalDetailMode('assist');
+    } else {
+      setAssistOfferGoalId(null);
+    }
     if (isOpponent && !newEvent.shotOriginZone) setOptionalConcededGoalId(newEvent.id);
     else setOptionalConcededGoalId(null);
     if (isOpponent) {
@@ -3703,12 +3763,45 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
     rememberDeletedEventId(last.id);
     const updated = matchEvents.slice(0, -1);
     setMatchEvents(updated);
-    recalcGoalsAndFoulsFromEvents(updated);
+    recalcGoalsAndFoulsFromEvents(updated, { syncCards: true, syncPossession: true });
     if (pendingPassEventId === last.id) setPendingPassEventId(null);
     setGoalDetailEventId(null);
     setGoalDetailMode(null);
-    setTopRightNotice('Último lance desfeito.');
+    setAssistOfferGoalId(null);
+    setTapeEdit(null);
+    setRedoEvent(last);
+    setTopRightNotice(`${undoActionLabel(last).replace(/^Desfazer/, 'Desfeito')}.`);
   };
+
+  const redoLastEvent = () => {
+    if (!redoEvent) return;
+    const restored = redoEvent;
+    setMatchEvents((prev) => {
+      const next = [...prev, restored];
+      recalcGoalsAndFoulsFromEvents(next, { syncCards: true, syncPossession: true });
+      return next;
+    });
+    deletedEventIdsRef.current.delete(restored.id);
+    setRedoEvent(null);
+    setTopRightNotice('Lance refeito.');
+  };
+
+  useEffect(() => {
+    if (!assistOfferGoalId) return;
+    const timer = window.setTimeout(() => {
+      setAssistClosedGoalIds((prev) => (prev.includes(assistOfferGoalId) ? prev : [...prev, assistOfferGoalId]));
+      setAssistOfferGoalId(null);
+      setGoalDetailMode((mode) => (mode === 'assist' ? null : mode));
+      setGoalDetailEventId((id) => (id === assistOfferGoalId ? null : id));
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [assistOfferGoalId]);
+
+  useEffect(() => {
+    if (!redoEvent) return;
+    const timer = window.setTimeout(() => setRedoEvent(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [redoEvent]);
 
   const applyAssistToSavedGoal = (goalId: string, assistId: string | null) => {
     const assist = assistId ? players.find((player) => String(player.id).trim() === assistId) : null;
@@ -3721,8 +3814,77 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       };
     }));
     setAssistClosedGoalIds((prev) => (prev.includes(goalId) ? prev : [...prev, goalId]));
+    setAssistOfferGoalId(null);
     setGoalDetailEventId(null);
     setGoalDetailMode(null);
+  };
+
+  const openTapeEdit = (eventId: string) => {
+    const event = matchEvents.find((item) => item.id === eventId);
+    if (!event || isMatchEnded) return;
+    setTapeEdit({
+      id: event.id,
+      type: event.type,
+      playerId: String(event.playerId || ''),
+      zone: event.shotOriginZone ?? '',
+      minute: String(Math.floor(Math.max(0, event.time) / 60)),
+      second: String(Math.max(0, event.time) % 60).padStart(2, '0'),
+    });
+    setGoalDetailMode(null);
+    setAssistOfferGoalId(null);
+  };
+
+  const saveTapeEdit = () => {
+    if (!tapeEdit) return;
+    const current = matchEvents.find((event) => event.id === tapeEdit.id);
+    if (!current) {
+      setTapeEdit(null);
+      return;
+    }
+    const minute = Math.max(0, Number.parseInt(tapeEdit.minute, 10) || 0);
+    const second = Math.max(0, Math.min(59, Number.parseInt(tapeEdit.second, 10) || 0));
+    const nextTime = minute * 60 + second;
+    const athlete = players.find((player) => String(player.id).trim() === tapeEdit.playerId);
+    const nextType = tapeEdit.type;
+    const mapped = getTipoSubtipo(nextType, current.result, current.cardType);
+    const zone = tapeEdit.zone && (eventTypeUsesCourtZone(nextType) || nextType === 'goal')
+      ? tapeEdit.zone
+      : undefined;
+    const before = {
+      type: current.type,
+      playerId: current.playerId,
+      playerName: current.playerName,
+      shotOriginZone: current.shotOriginZone,
+      time: current.time,
+      period: current.period,
+    };
+    const after = {
+      type: nextType,
+      playerId: tapeEdit.playerId || current.playerId,
+      playerName: athlete ? eventAthleteDisplayName(athlete, athlete.name) : current.playerName,
+      shotOriginZone: zone,
+      time: nextTime,
+      period: current.period,
+    };
+    const updatedEvents = matchEvents.map((event) => {
+      if (event.id !== tapeEdit.id) return event;
+      const corrected = appendEventCorrection(event, before, after);
+      return {
+        ...corrected,
+        type: nextType,
+        time: nextTime,
+        playerId: after.playerId,
+        playerName: after.playerName,
+        tipo: mapped.tipo,
+        subtipo: mapped.subtipo,
+        shotOriginZone: zone,
+        isOpponentGoal: nextType === 'goal' ? event.isOpponentGoal : undefined,
+      };
+    });
+    setMatchEvents(updatedEvents);
+    recalcGoalsAndFoulsFromEvents(updatedEvents, { syncCards: true, syncPossession: true });
+    setTapeEdit(null);
+    setTopRightNotice('Lance corrigido.');
   };
 
   const applyMethodToSavedGoal = (goalId: string, method: string) => {
@@ -3735,6 +3897,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
   /** Fluxos que pediam jogador no centro passam a usar só os números à esquerda. */
   const handleLateralPlayerClick = (clickedPlayerId: string) => {
+    if (tapeEdit) {
+      setTapeEdit((prev) => (prev ? { ...prev, playerId: clickedPlayerId } : prev));
+      return;
+    }
     if (goalDetailMode === 'assist' && goalDetailEventId) {
       const goal = matchEvents.find((event) => event.id === goalDetailEventId);
       if (goal && String(goal.playerId || '').trim() === clickedPlayerId) return;
@@ -3955,13 +4121,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           })(),
           actionText: formatRecentEventAction(event),
           zone,
-          goalNeedsAssist: ourGoal && !event.assistPlayerId && !assistClosedGoalIds.includes(event.id),
+          goalNeedsAssist: ourGoal && !event.assistPlayerId && assistOfferGoalId === event.id && !assistClosedGoalIds.includes(event.id),
           goalNeedsMethod: event.type === 'goal' && !event.goalMethod,
         });
       }
     }
     return lines;
-  }, [formatRecentEventAction, lastRecentEvents, players, assistClosedGoalIds, rosterNameById]);
+  }, [formatRecentEventAction, lastRecentEvents, players, assistClosedGoalIds, assistOfferGoalId, rosterNameById]);
 
   const eventLogRowsForTable = useMemo(() => {
     const reversed = [...matchEvents].reverse();
@@ -4863,7 +5029,11 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                     const subtipo = editDraft.type === 'foul' ? (editDraft.foulTeam === 'against' ? 'Adversário' : 'Nosso') : getTipoSubtipo(editDraft.type, editDraft.result, editDraft.cardType).subtipo;
                                     const isOpponentGoal = editDraft.type === 'goal' && (editDraft.result === 'contra' || editDraft.isOpponentGoal);
                                     const isContra = editDraft.type === 'goal' && editDraft.result === 'contra';
-                                    const updatedEvents = matchEvents.map(e => e.id === editingEventId ? {
+                                    const updatedEvents = matchEvents.map(e => {
+                                      if (e.id !== editingEventId) return e;
+                                      const nextPlayerId = isOpponentGoal ? OPPONENT_FAKE_PLAYER_ID : (editDraft.playerId || undefined);
+                                      const nextZone = eventTypeUsesCourtZone(editDraft.type) ? e.shotOriginZone : undefined;
+                                      return appendEventCorrection({
                                       ...e,
                                       time: newTime,
                                       period: newPeriod,
@@ -4874,18 +5044,31 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                       tipo,
                                       subtipo,
                                       isOpponentGoal,
-                                      playerId: isOpponentGoal ? OPPONENT_FAKE_PLAYER_ID : (editDraft.playerId || undefined),
+                                      playerId: nextPlayerId,
                                       playerName: isOpponentGoal ? (isContra ? 'Gol Contra' : OPPONENT_FAKE_PLAYER_NAME) : (editDraft.playerName ?? undefined),
                                       ...(editDraft.type === 'goal' && {
                                         assistPlayerId: editDraft.assistPlayerId ?? undefined,
                                         assistPlayerName: editDraft.assistPlayerName ?? undefined,
                                       }),
-                                      shotOriginZone: eventTypeUsesCourtZone(editDraft.type)
-                                        ? e.shotOriginZone
-                                        : undefined,
-                                    } : e);
+                                      shotOriginZone: nextZone,
+                                    }, {
+                                      type: e.type,
+                                      playerId: e.playerId,
+                                      playerName: e.playerName,
+                                      shotOriginZone: e.shotOriginZone,
+                                      time: e.time,
+                                      period: e.period,
+                                    }, {
+                                      type: editDraft.type,
+                                      playerId: nextPlayerId,
+                                      playerName: isOpponentGoal ? (isContra ? 'Gol Contra' : OPPONENT_FAKE_PLAYER_NAME) : (editDraft.playerName ?? undefined),
+                                      shotOriginZone: nextZone,
+                                      time: newTime,
+                                      period: newPeriod,
+                                    });
+                                    });
                                     setMatchEvents(updatedEvents);
-                                    recalcGoalsAndFoulsFromEvents(updatedEvents);
+                                    recalcGoalsAndFoulsFromEvents(updatedEvents, { syncCards: true, syncPossession: true });
                                     setEditingEventId(null);
                                     setEditDraft(null);
                                   }}
@@ -4959,7 +5142,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         ) : (
         <>
         {/* Corpo Principal - Painéis Esquerdo e Direito (responsivo: celular horizontal mantém proporções) */}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden px-1 pt-0.5 pb-0 lg:flex-row lg:gap-1 lg:px-1 lg:py-0.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5 overflow-hidden px-1 pt-0 pb-0 lg:flex-row lg:gap-1 lg:px-1 lg:py-0.5">
           {/* Atletas sempre na tela: 5 em quadra e o banco. No celular ficam acima da quadra; no desktop, ao lado. */}
           <div
             data-testid="player-selector-panel"
@@ -5072,7 +5255,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   )}
                 <div data-testid="court-athletes" className={lockerOpen ? 'shrink-0 overflow-y-auto lg:max-h-[min(100%,18rem)]' : 'shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto'}>
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300 max-lg:hidden">Em quadra · {courtSquad.length}/5</p>
-                  <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-1 md:flex md:gap-1.5 lg:flex-col">
+                  <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-0.5 md:flex md:gap-1.5 lg:flex-col">
                     {courtSquad.length === 0 ? (
                       <p className="text-[11px] text-zinc-500">Nenhum atleta em quadra</p>
                     ) : courtSquad.map((player) => renderSquadButton(player, 'court'))}
@@ -5165,7 +5348,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
           </div>
 
           {/* Painel Direito - Ações/Eventos (flex-1 + min-w-0 para responsivo) */}
-          <div className="flex-1 min-w-0 bg-black border-2 border-blue-500 rounded-lg p-0.5 sm:p-2 flex flex-col min-h-0 overflow-hidden">
+          <div className="flex-1 min-w-0 bg-black border-2 border-blue-500 rounded-lg p-0 sm:p-2 flex flex-col min-h-0 overflow-hidden">
             {goalStep === 'author' && !pendingGoalIsOpponent && (
               <div className="mb-2 p-2 bg-green-500/10 border border-green-500/50 rounded-lg">
                 <p className="text-green-300 text-xs font-bold text-center">Toque no autor do gol na lista à esquerda</p>
@@ -5273,7 +5456,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               </div>
             )}
             {/* Área Principal de Ações */}
-            <div className="flex-1 border-2 border-zinc-800 rounded-lg p-0.5 sm:p-2 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex-1 border border-zinc-800 rounded-lg p-0 sm:border-2 sm:p-2 flex flex-col min-h-0 overflow-hidden">
               {/* Parte superior (~20%): zona reservada para opções de Passe/Chute/Falta/Cartão */}
               <div className="shrink-0 max-h-[28%] overflow-auto empty:hidden">
               {/* Popup Gol - Equipe (Gol Nosso / Gol Adversário) */}
@@ -5999,7 +6182,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 <div className="flex flex-col gap-1 min-h-0 flex-1 overflow-hidden sm:flex-[8]">
                   {/* Sem posse | GOL | Com posse - três botões iguais em uma linha */}
                   {isWideLayout ? null : (
-                  <div className="relative z-20 flex gap-1 shrink-0 min-h-[40px] sm:min-h-[48px]">
+                  <div className="relative z-20 flex gap-1 shrink-0 min-h-[36px] sm:min-h-[48px]">
                     <button
                       onClick={() => setBallPossessionNow('sem')}
                       disabled={isBlockedByPenalty || isRealtimeActionLocked}
@@ -6050,10 +6233,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   {/* Layout - FALTA/ESCANTEIO | QUADRA | PASSE/CHUTE */}
                   <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-hidden">
                     {/* Linha central: FALTA/ESCANTEIO | TEMPO (maior) | PASSE/CHUTE */}
-                    <div className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-1 overflow-hidden sm:flex-row">
+                    <div className="flex min-h-0 flex-1 flex-col items-stretch justify-center gap-1 overflow-hidden sm:flex-row sm:gap-1">
                       {/* Esquerda - FALTA e ESCANTEIO */}
                       {isWideLayout ? null : (
-                      <div className="order-2 grid grid-cols-2 gap-1 shrink-0 sm:order-1 sm:flex sm:w-auto sm:flex-1 sm:flex-col sm:min-h-0 sm:overflow-hidden">
+                      <div className="order-2 mt-2 grid grid-cols-2 gap-1 shrink-0 sm:order-1 sm:mt-0 sm:flex sm:w-auto sm:flex-1 sm:flex-col sm:min-h-0 sm:overflow-hidden">
                         <button
                           onClick={() => {
                             if (shouldDisableRealtimeEventButtons) return;
@@ -6141,7 +6324,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                           ? 'clock-start-second-half'
                                           : 'clock-pause'
                                   }
-                                  className={`min-h-[40px] min-w-[44px] rounded-full border-2 px-3 py-0.5 text-xs font-black uppercase leading-tight transition-all focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950 ${clockPrimaryAction.className} ${clockPrimaryAction.disabled ? 'cursor-not-allowed opacity-50' : 'active:scale-[0.98]'} ${getClockTourTargetClass('clock-primary')}`}
+                                  className={`min-h-[36px] min-w-[44px] rounded-full border-2 px-3 py-0.5 text-xs font-black uppercase leading-tight transition-all focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-zinc-950 sm:min-h-[40px] ${clockPrimaryAction.className} ${clockPrimaryAction.disabled ? 'cursor-not-allowed opacity-50' : 'active:scale-[0.98]'} ${getClockTourTargetClass('clock-primary')}`}
                                 >
                                   {clockPrimaryAction.label}
                                 </button>
@@ -6166,6 +6349,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                             setCourtZone(null);
                           }}
                           onSelectZone={(zone) => {
+                            if (tapeEdit) {
+                              setTapeEdit((prev) => (prev ? { ...prev, zone } : prev));
+                              return;
+                            }
                             if (optionalConcededGoalId) {
                               setMatchEvents((prev) => prev.map((event) => (
                                 event.id === optionalConcededGoalId ? { ...event, shotOriginZone: zone } : event
@@ -6405,7 +6592,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           type="button"
                           onClick={handleEndFirstHalfCollection}
                           data-testid="clock-end-first-half"
-                          className="shrink-0 whitespace-nowrap rounded-full border border-amber-500/50 bg-transparent px-2 py-1 text-[10px] font-bold uppercase text-amber-200/90 transition-colors hover:bg-amber-500/15"
+                          className="shrink-0 whitespace-nowrap rounded-full border border-amber-500/50 bg-transparent px-2 py-0.5 text-[10px] font-bold uppercase text-amber-200/90 transition-colors hover:bg-amber-500/15"
                         >
                           Encerrar 1º tempo
                         </button>
@@ -6437,7 +6624,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     <button
                       type="button"
                       data-testid="live-more-actions"
-                      className="min-h-[24px] min-w-0 flex-1 rounded-lg border border-zinc-500 bg-zinc-900 text-xs font-black uppercase text-white lg:min-h-[28px]"
+                      className="min-h-[22px] min-w-0 flex-1 rounded-lg border border-zinc-500 bg-zinc-900 text-xs font-black uppercase text-white lg:min-h-[28px]"
                       onClick={() => setMoreLiveActionsOpen((open) => !open)}
                     >
                       {moreLiveActionsOpen ? 'Esconder outros lances' : 'Mais lances'}
@@ -6604,7 +6791,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         )}
 
         {/* Eventos recentes - Parte inferior da tela */}
-        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 pt-1 pb-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:py-1.5">
+        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 pt-0.5 pb-[max(1.625rem,env(safe-area-inset-bottom))] lg:py-1.5">
           {topRightNotice ? (
             <p role="status" data-testid="undo-notice" className="mb-1 text-center text-[11px] font-semibold text-zinc-300">{topRightNotice}</p>
           ) : null}
@@ -6620,27 +6807,33 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             data-testid="undo-last-event"
             onClick={undoLastEvent}
             disabled={matchEvents.length === 0}
-            className="mb-0 min-h-[36px] w-auto shrink-0 rounded-lg border border-zinc-500 bg-transparent px-2.5 text-[11px] font-bold uppercase text-zinc-100 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:text-zinc-500 lg:mb-0"
+            title={undoActionLabel(matchEvents[matchEvents.length - 1] ? { ...matchEvents[matchEvents.length - 1], playerName: rosterNameById(matchEvents[matchEvents.length - 1].playerId, matchEvents[matchEvents.length - 1].playerName) } : null)}
+            className="mb-0 min-h-[36px] max-w-full shrink rounded-lg border border-zinc-500 bg-transparent px-2.5 text-[11px] font-bold text-zinc-100 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:text-zinc-500 lg:mb-0"
           >
-            <span className="inline-flex items-center gap-1"><Undo2 size={14} /><span className="lg:hidden">Desfazer</span><span className="hidden lg:inline">Desfazer último lance</span></span>
+            <span className="inline-flex items-center gap-1"><Undo2 size={14} /><span className="truncate">{undoActionLabel(matchEvents[matchEvents.length - 1] ? { ...matchEvents[matchEvents.length - 1], playerName: rosterNameById(matchEvents[matchEvents.length - 1].playerId, matchEvents[matchEvents.length - 1].playerName) } : null)}</span></span>
           </button>
-          <div data-testid="recent-events-mobile" className="mt-1 flex min-h-[28px] w-full basis-full items-center gap-1.5 overflow-hidden lg:hidden">
+          {redoEvent ? (
+            <button
+              type="button"
+              data-testid="redo-last-event"
+              onClick={redoLastEvent}
+              className="min-h-[36px] shrink-0 rounded-lg border border-[#00f0ff]/60 px-2.5 text-[11px] font-bold text-[#00f0ff]"
+            >
+              Refazer
+            </button>
+          ) : null}
+          <div data-testid="recent-events-mobile" className="mt-0.5 flex min-h-[24px] w-full basis-full items-center gap-1.5 overflow-hidden lg:hidden">
           <p className="sr-only">Eventos recentes:</p>
           {lastCommandDisplayLines.length > 0 ? (
             (() => {
               const line = lastCommandDisplayLines[lastCommandDisplayLines.length - 1];
               return (
-                <div data-testid="recent-event-item" className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] leading-tight">
+                <button type="button" data-testid="recent-event-item" className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[13px] leading-tight" onClick={() => openTapeEdit(line.eventId)}>
                   <span data-testid="recent-event-time" className="shrink-0 font-mono text-zinc-100">{formatTime(line.relativeTime)}</span>
                   <span data-testid="recent-event-player" className="shrink-0 font-semibold text-white">{line.playerName}</span>
                   <span data-testid="recent-event-action" className="max-w-[42%] shrink truncate text-[#00f0ff]">{line.actionText}</span>
                   {line.zone ? <span data-testid="recent-event-zone" className="shrink-0 whitespace-nowrap text-zinc-100">{line.zone}</span> : null}
-                  {line.goalNeedsAssist ? (
-                    <button type="button" data-testid="goal-add-assist" className="ml-auto inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-amber-300 px-2 text-[11px] font-black uppercase text-amber-100" onClick={() => { setGoalDetailEventId(line.eventId); setGoalDetailMode('assist'); }}>
-                      + assistência
-                    </button>
-                  ) : null}
-                </div>
+                </button>
               );
             })()
           ) : (
@@ -6652,18 +6845,15 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             <div data-testid="recent-events" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {lastCommandDisplayLines.length > 0 ? (
                 lastCommandDisplayLines.slice(-2).slice().reverse().map((line) => (
-                  <div key={line.key} data-testid="recent-event-item-desktop" className="flex max-w-full items-center gap-1.5 rounded border border-zinc-800 bg-zinc-900 px-2 py-1">
+                  <button key={line.key} type="button" data-testid="recent-event-item-desktop" className="flex max-w-full items-center gap-1.5 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-left" onClick={() => openTapeEdit(line.eventId)}>
                     <span className="shrink-0 font-mono text-zinc-400">{formatTime(line.relativeTime)}</span>
                     <span className="whitespace-nowrap font-semibold text-white">{line.playerName}</span>
                     <span className="whitespace-nowrap text-[#00f0ff]">{line.actionText}</span>
                     {line.zone ? <span className="shrink-0 text-zinc-200">{line.zone}</span> : null}
-                    {line.goalNeedsAssist ? (
-                      <button type="button" data-testid="goal-add-assist" className="shrink-0 rounded-full border border-amber-300 px-2 py-0.5 text-[10px] font-black uppercase text-amber-100" onClick={() => { setGoalDetailEventId(line.eventId); setGoalDetailMode('assist'); }}>+ assistência</button>
-                    ) : null}
                     {line.goalNeedsMethod ? (
-                      <button type="button" data-testid="goal-add-method" className="shrink-0 rounded-full border border-[#00f0ff] px-2 py-0.5 text-[10px] font-black uppercase text-[#00f0ff]" onClick={() => { setGoalDetailEventId(line.eventId); setGoalDetailMode('method'); }}>+ método</button>
+                      <span data-testid="goal-add-method" className="shrink-0 rounded-full border border-[#00f0ff] px-2 py-0.5 text-[10px] font-black uppercase text-[#00f0ff]">+ método</span>
                     ) : null}
-                  </div>
+                  </button>
                 ))
               ) : (
                 <p className="text-xs text-zinc-400">Nenhum evento registrado ainda.</p>
@@ -6671,14 +6861,96 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             </div>
           </div>
           </div>
-          {goalDetailMode === 'assist' && (
-            <div className="mb-2 flex gap-2">
-              <p className="flex-1 text-xs font-bold text-amber-200">Toque no atleta que deu a assistência.</p>
-              <button type="button" data-testid="goal-assist-none-later" className="min-h-[44px] rounded-lg border border-zinc-500 px-3 text-xs font-bold uppercase text-white" onClick={() => goalDetailEventId && applyAssistToSavedGoal(goalDetailEventId, null)}>
+          {assistOfferGoalId && goalDetailMode === 'assist' ? (
+            <div data-testid="goal-assist-strip" className="mt-1 flex items-center gap-1 overflow-x-auto">
+              <p className="shrink-0 text-[11px] font-bold text-amber-200">+ assistência</p>
+              {activePlayers
+                .filter((player) => String(player.id).trim() !== String(matchEvents.find((event) => event.id === assistOfferGoalId)?.playerId || ''))
+                .map((player) => (
+                  <button
+                    key={player.id}
+                    type="button"
+                    data-testid={`goal-assist-player-${String(player.id).trim()}`}
+                    className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-md border border-amber-300 px-1.5 text-[11px] font-black text-amber-100"
+                    onClick={() => applyAssistToSavedGoal(assistOfferGoalId, String(player.id).trim())}
+                  >
+                    {player.jerseyNumber ?? '?'}
+                  </button>
+                ))}
+              <button type="button" data-testid="goal-assist-none-later" className="min-h-[36px] shrink-0 rounded-md border border-zinc-500 px-2 text-[11px] font-bold uppercase text-white" onClick={() => applyAssistToSavedGoal(assistOfferGoalId, null)}>
                 Sem assistência
               </button>
             </div>
-          )}
+          ) : null}
+          {tapeEdit ? (
+            <div data-testid="tape-edit-panel" className="mt-1 grid grid-cols-2 gap-1 max-lg:fixed max-lg:inset-x-2 max-lg:bottom-2 max-lg:z-[110] max-lg:rounded-lg max-lg:border max-lg:border-zinc-600 max-lg:bg-zinc-950 max-lg:p-2 max-lg:shadow-lg lg:grid-cols-5">
+              <label className="text-[10px] font-bold uppercase text-zinc-300">
+                Ação
+                <select
+                  data-testid="tape-edit-action"
+                  className="mt-0.5 min-h-[36px] w-full rounded-md border border-zinc-600 bg-zinc-900 px-1 text-xs text-white"
+                  value={tapeEdit.type}
+                  onChange={(event) => setTapeEdit((prev) => (prev ? { ...prev, type: event.target.value as MatchEvent['type'] } : prev))}
+                >
+                  <option value="goal">Gol</option>
+                  <option value="shot">Finalização</option>
+                  <option value="pass">Passe</option>
+                  <option value="foul">Falta</option>
+                  <option value="tackle">Desarme</option>
+                  <option value="save">Defesa</option>
+                  <option value="block">Bloqueio</option>
+                  <option value="card">Cartão</option>
+                  <option value="corner">Escanteio</option>
+                  <option value="lateral">Lateral</option>
+                </select>
+              </label>
+              <label className="text-[10px] font-bold uppercase text-zinc-300">
+                Atleta
+                <select
+                  data-testid="tape-edit-athlete"
+                  className="mt-0.5 min-h-[36px] w-full rounded-md border border-zinc-600 bg-zinc-900 px-1 text-xs text-white"
+                  value={tapeEdit.playerId}
+                  onChange={(event) => setTapeEdit((prev) => (prev ? { ...prev, playerId: event.target.value } : prev))}
+                >
+                  {players.map((player) => (
+                    <option key={player.id} value={String(player.id).trim()}>
+                      #{player.jerseyNumber ?? '?'} {athleteRosterLabel(player).label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[10px] font-bold uppercase text-zinc-300">
+                Zona
+                <select
+                  data-testid="tape-edit-zone"
+                  className="mt-0.5 min-h-[36px] w-full rounded-md border border-zinc-600 bg-zinc-900 px-1 text-xs text-white"
+                  value={tapeEdit.zone}
+                  onChange={(event) => setTapeEdit((prev) => (prev ? { ...prev, zone: event.target.value as ShotOriginZone | '' } : prev))}
+                >
+                  <option value="">Sem zona</option>
+                  {SHOT_ORIGIN_ZONES.map((zone) => (
+                    <option key={zone.id} value={zone.id}>{zone.mobile}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[10px] font-bold uppercase text-zinc-300">
+                Minuto
+                <span className="mt-0.5 flex gap-1">
+                  <input data-testid="tape-edit-minute" inputMode="numeric" className="min-h-[36px] w-full rounded-md border border-zinc-600 bg-zinc-900 px-1 text-xs text-white" value={tapeEdit.minute} onChange={(event) => setTapeEdit((prev) => (prev ? { ...prev, minute: event.target.value } : prev))} />
+                  <input data-testid="tape-edit-second" inputMode="numeric" className="min-h-[36px] w-14 rounded-md border border-zinc-600 bg-zinc-900 px-1 text-xs text-white" value={tapeEdit.second} onChange={(event) => setTapeEdit((prev) => (prev ? { ...prev, second: event.target.value } : prev))} />
+                </span>
+              </label>
+              <div className="col-span-2 flex gap-1 lg:col-span-1 lg:items-end">
+                <button type="button" data-testid="tape-edit-save" className="min-h-[36px] flex-1 rounded-md bg-green-600 px-2 text-xs font-bold text-white" onClick={saveTapeEdit}>Salvar</button>
+                <button type="button" data-testid="tape-edit-cancel" className="min-h-[36px] flex-1 rounded-md border border-zinc-500 px-2 text-xs font-bold text-white" onClick={() => setTapeEdit(null)}>Cancelar</button>
+              </div>
+              {(matchEvents.find((event) => event.id === tapeEdit.id)?.corrections?.length ?? 0) > 0 ? (
+                <p data-testid="tape-edit-history" className="col-span-2 text-[10px] text-zinc-400 lg:col-span-5">
+                  {matchEvents.find((event) => event.id === tapeEdit.id)?.corrections?.length} correção(ões) neste lance
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {goalDetailMode === 'method' && goalDetailEventId && (
             <div className="mb-2 flex flex-wrap gap-1" data-testid="goal-method-later">
               {GOAL_METHODS_OUR.map((method) => (
