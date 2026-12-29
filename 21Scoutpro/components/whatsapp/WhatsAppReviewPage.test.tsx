@@ -92,16 +92,16 @@ describe('tela de revisão do WhatsApp', () => {
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
-      /Passe fica de fora desta revisão/,
+      /passes do vídeo não entram nesta revisão/i,
     );
-    expect(container.textContent?.match(/Passe fica de fora desta revisão/g)?.length).toBe(1);
+    expect(container.textContent?.match(/passes do vídeo não entram nesta revisão/gi)?.length).toBe(1);
     expect(container.textContent).not.toMatch(/Passe não entra nesta revisão/);
     expect(container.querySelector('[data-testid="aviso-rastreio"]')?.textContent).toMatch(
       /não é o atleta/,
     );
     expect(container.textContent).not.toMatch(/até a identidade ser reunida/);
     expect(container.textContent).not.toMatch(/Posse incompleta não vira zero/);
-    expect(container.querySelector('[data-testid="tabela-tracks"]')?.textContent).toMatch(/Rastreio 1/);
+    expect(container.querySelector('[data-testid="tabela-tracks"]')?.textContent).toMatch(/Jogador no vídeo 1/);
     expect(container.querySelector('[data-testid="lista-lances"]')?.children.length).toBe(3);
     expect(container.querySelector('[data-testid="status-lance-troca-1"]')?.textContent).toBe('Pendente');
     expect(container.textContent).not.toMatch(/gravar_banco|clockSnapshot|possessionSecondsWith/);
@@ -205,7 +205,7 @@ describe('tela de revisão do WhatsApp', () => {
     expect(container.querySelector('[data-testid="lineup-proposto"]')).toBeNull();
   });
 
-  it('estado vazio de jogo, rastreio e lance aparece em português', () => {
+  it('estado vazio de jogo, jogador no vídeo e lance aparece em português', () => {
     render([]);
     expect(container.querySelector('[data-testid="revisao-cabecalho"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="estado-vazio"]')?.textContent).toMatch(
@@ -219,7 +219,7 @@ describe('tela de revisão do WhatsApp', () => {
     render();
     selecionarJogo('sintetico-sem-lances');
     expect(container.querySelector('[data-testid="tracks-vazio"]')?.textContent).toMatch(
-      /Nenhum rastreio neste jogo/,
+      /Nenhum jogador identificado neste vídeo/,
     );
     expect(container.querySelector('[data-testid="lances-vazio"]')?.textContent).toMatch(
       /Nenhum lance para revisar/,

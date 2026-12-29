@@ -58,6 +58,12 @@ interface RealtimeScoutData {
   matchType: MatchType;
   extraTimeMinutes: number;
   selectedPlayerIds?: string[];
+  lineup?: {
+    players: string[];
+    bench: string[];
+    ballPossessionStart: 'us' | 'opponent';
+    selectedPlayerIds?: string[];
+  };
   /** Gravado só por Iniciar Scout / Confirmar e Iniciar. Reabrir pelo calendário não traz esta marca. */
   explicitStart?: boolean;
 }
@@ -209,6 +215,23 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
         }
 
         const storedSquad = Array.isArray(data.selectedPlayerIds) ? data.selectedPlayerIds : [];
+        const storedLineup = data.lineup;
+        const matchHasCourt = (matchRecord.lineup?.players?.filter(Boolean).length ?? 0) === 5
+          && Boolean(matchRecord.lineup?.ballPossessionStart);
+        const storedHasCourt = (storedLineup?.players?.filter(Boolean).length ?? 0) === 5
+          && Boolean(storedLineup?.ballPossessionStart);
+        if (!matchHasCourt && storedHasCourt && storedLineup) {
+          matchRecord = {
+            ...matchRecord,
+            lineup: {
+              players: storedLineup.players,
+              bench: storedLineup.bench ?? [],
+              selectedPlayerIds: storedLineup.selectedPlayerIds ?? storedSquad,
+              ballPossessionStart: storedLineup.ballPossessionStart,
+              clockSnapshot: matchRecord.lineup?.clockSnapshot,
+            },
+          };
+        }
         const lineupSquad = matchRecord.lineup?.selectedPlayerIds?.length
           || matchRecord.lineup?.players?.length;
         const reopenMatch = lineupSquad || storedSquad.length === 0
@@ -466,11 +489,19 @@ export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavi
   };
 
   if (isLoading) {
+    let openingLabel = 'Abrindo a coleta';
+    try {
+      const raw = localStorage.getItem('realtimeScoutData');
+      const parsed = raw ? JSON.parse(raw) as { opponent?: string } : null;
+      if (parsed?.opponent) openingLabel = `Abrindo a coleta contra ${parsed.opponent}`;
+    } catch {
+      /* ignore */
+    }
     return (
-      <div className="w-screen h-dvh min-h-dvh bg-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-[#00f0ff] text-2xl font-black uppercase mb-4">Carregando...</div>
-          <div className="text-zinc-400 text-sm">Preparando interface de coleta</div>
+      <div className="w-screen h-dvh min-h-dvh bg-zinc-950 flex items-center justify-center">
+        <div className="text-center max-w-md mx-4">
+          <div className="text-[#00f0ff] text-xl font-black uppercase mb-3">{openingLabel}</div>
+          <div className="text-zinc-400 text-sm">A preparação já definiu quem começa. Em seguida aparece a quadra.</div>
         </div>
       </div>
     );

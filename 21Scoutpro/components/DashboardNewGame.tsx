@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatDateSafe, getTodayLocalYmd } from '../utils/dateUtils';
+import { isoToPtBrDate, isHour24, maskHour24, maskPtBrDate, ptBrDateToIso } from '../utils/ptBrDateTime';
 
 interface DashboardNewGameProps {
   onSave: (game: { opponent: string; date: string; time: string }) => Promise<boolean>;
@@ -8,17 +9,31 @@ interface DashboardNewGameProps {
 export const DashboardNewGame: React.FC<DashboardNewGameProps> = ({ onSave }) => {
   const [open, setOpen] = useState(false);
   const [opponent, setOpponent] = useState('');
-  const [date, setDate] = useState(getTodayLocalYmd);
+  const [dateText, setDateText] = useState(() => isoToPtBrDate(getTodayLocalYmd()));
   const [time, setTime] = useState('20:00');
   const [saving, setSaving] = useState(false);
   const [savedLabel, setSavedLabel] = useState('');
+  const [formError, setFormError] = useState('');
 
   const submit = async () => {
+    const date = ptBrDateToIso(dateText);
     if (!opponent.trim()) return;
+    if (!date) {
+      setFormError('Use a data no formato dia/mês/ano, por exemplo 29/12/2026.');
+      return;
+    }
+    if (!isHour24(time)) {
+      setFormError('Use a hora em 24 horas, por exemplo 20:00.');
+      return;
+    }
+    setFormError('');
     setSaving(true);
     const ok = await onSave({ opponent: opponent.trim(), date, time });
     setSaving(false);
-    if (!ok) return;
+    if (!ok) {
+      setFormError('Não foi possível salvar o jogo. Tente de novo.');
+      return;
+    }
     setSavedLabel(`Jogo salvo: ${opponent.trim()} em ${formatDateSafe(date)} às ${time}.`);
     setOpponent('');
     setOpen(false);
@@ -29,7 +44,7 @@ export const DashboardNewGame: React.FC<DashboardNewGameProps> = ({ onSave }) =>
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-white font-black uppercase text-sm">Novo jogo</h2>
-          <p className="text-zinc-400 text-xs mt-1">Adversário, data e hora.</p>
+          <p className="text-zinc-400 text-xs mt-1">Só adversário, data e hora.</p>
         </div>
         <button
           type="button"
@@ -61,25 +76,28 @@ export const DashboardNewGame: React.FC<DashboardNewGameProps> = ({ onSave }) =>
           <label className="text-[10px] font-bold uppercase text-zinc-500">
             Data
             <input
-              type="date"
-              lang="pt-BR"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-black p-2 text-sm text-white [color-scheme:dark]"
+              inputMode="numeric"
+              placeholder="dd/mm/aaaa"
+              value={dateText}
+              onChange={(event) => setDateText(maskPtBrDate(event.target.value))}
+              data-testid="dashboard-new-game-date"
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-black p-2 text-sm text-white"
             />
-            <span className="mt-1 block text-[11px] font-medium normal-case text-zinc-400">{formatDateSafe(date)}</span>
+            <span className="mt-1 block text-[11px] font-medium normal-case text-zinc-400">Dia/mês/ano</span>
           </label>
           <label className="text-[10px] font-bold uppercase text-zinc-500">
             Hora
             <input
-              type="time"
-              lang="pt-BR"
+              inputMode="numeric"
+              placeholder="20:00"
               value={time}
-              onChange={(event) => setTime(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-zinc-700 bg-black p-2 text-sm text-white [color-scheme:dark]"
+              onChange={(event) => setTime(maskHour24(event.target.value))}
+              data-testid="dashboard-new-game-time"
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-black p-2 text-sm text-white"
             />
-            <span className="mt-1 block text-[11px] font-medium normal-case text-zinc-400">{time} · 24 horas</span>
+            <span className="mt-1 block text-[11px] font-medium normal-case text-zinc-400">24 horas</span>
           </label>
+          {formError && <p className="sm:col-span-3 text-sm text-amber-300">{formError}</p>}
           <button
             type="submit"
             disabled={saving || !opponent.trim()}

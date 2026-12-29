@@ -52,8 +52,7 @@ export function ShotHeatMap({ events, pending = false }: ShotHeatMapProps) {
         <div>
           <h3 className="text-sm font-black uppercase tracking-wide text-white">Mapa de finalizações</h3>
           <p className="mt-1 max-w-xl text-xs text-zinc-400">
-            O ataque aparece para cima. A região é a que o técnico marcou, nos dois tempos.
-            Lance sem região marcada não entra neste mapa.
+            O ataque aparece para cima. Só entra o chute em que a região foi marcada na quadra.
           </p>
         </div>
         <p data-testid="heat-attack-flag" className="text-[11px] font-bold uppercase leading-snug text-sky-200">
@@ -100,8 +99,8 @@ export function ShotHeatMap({ events, pending = false }: ShotHeatMapProps) {
 
       {empty && (
         <p className="mt-3 text-xs leading-relaxed text-zinc-500">
-          Nenhuma finalização com região nesta partida. Na coleta, toque a região e depois o chute.
-          Lances antigos, sem região, continuam na fita e não entram no mapa.
+          Nenhum chute com região nesta partida. Na coleta, toque a região e depois o chute.
+          Chute antigo sem região continua na lista de lances e fica de fora deste mapa.
         </p>
       )}
     </section>

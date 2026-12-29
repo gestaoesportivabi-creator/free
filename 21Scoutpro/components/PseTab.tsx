@@ -274,7 +274,7 @@ export const PseTab: React.FC<PseTabProps> = ({
           <Activity className="text-[#00f0ff] shrink-0 mt-0.5 sm:mt-0" /> PSE (Treinos e Jogos)
         </h2>
         <p className="text-zinc-400 text-xs font-bold mb-4 leading-relaxed">
-          Preencha a PSE (0-10) por atleta em cada treino ou jogo. A média da equipe aparece no Monitoramento Fisiológico.
+          PSE é a Percepção Subjetiva de Esforço. A escala vai de 0 a 10: 0 é repouso e 10 é o esforço máximo. Preencha por atleta em cada treino ou jogo. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
 
         <div className="flex flex-col gap-3 mb-4 bg-zinc-900/50 rounded-xl p-3 border border-zinc-800 sm:flex-row sm:flex-wrap sm:items-center">

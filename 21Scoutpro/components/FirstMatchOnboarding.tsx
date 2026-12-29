@@ -26,7 +26,8 @@ export const FirstMatchOnboarding: React.FC<FirstMatchOnboardingProps> = ({
     if (matchCount > 0) setDismissed(true);
   }, [matchCount]);
 
-  if (dismissed || matchCount > 0) return null;
+  if (matchCount > 0) return null;
+  if (dismissed && playerCount > 0) return null;
 
   const dismiss = () => {
     localStorage.setItem(DISMISSAL_KEY, 'true');

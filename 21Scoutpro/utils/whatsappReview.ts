@@ -238,11 +238,11 @@ export function rotuloRastreio(trackId: number | null | undefined, rotulo?: stri
   if (rotulo && rotulo.trim()) {
     const limpo = rotulo.trim();
     const match = limpo.match(/^track[-_ ]?(\d+)$/i);
-    if (match) return `Rastreio ${match[1]}`;
+    if (match) return `Jogador no vídeo ${match[1]}`;
     return limpo;
   }
-  if (trackId == null) return 'Rastreio não identificado';
-  return `Rastreio ${trackId}`;
+  if (trackId == null) return 'Jogador no vídeo não identificado';
+  return `Jogador no vídeo ${trackId}`;
 }
 
 export function formatarMedida(valor: number | null | undefined): string {
@@ -263,7 +263,7 @@ export function jogosRevisaoSinteticos(): JogoRevisaoWhatsApp[] {
   return [
     {
       id: 'sintetico-vazio',
-      titulo: 'Jogo sintético A — sem coleta',
+      titulo: 'Jogo de exemplo A — sem coleta',
       origem: 'whatsapp',
       sintetico: true,
       video_id: 'fixture-sintetico',
@@ -362,7 +362,7 @@ export function jogosRevisaoSinteticos(): JogoRevisaoWhatsApp[] {
     },
     {
       id: 'sintetico-coleta',
-      titulo: 'Jogo sintético B — coleta já feita',
+      titulo: 'Jogo de exemplo B — coleta já feita',
       origem: 'whatsapp',
       sintetico: true,
       video_id: 'fixture-sintetico-coleta',
@@ -432,7 +432,7 @@ export function jogosRevisaoSinteticos(): JogoRevisaoWhatsApp[] {
     },
     {
       id: 'sintetico-sem-lances',
-      titulo: 'Jogo sintético C — sem lances',
+      titulo: 'Jogo de exemplo C — sem lances',
       origem: 'whatsapp',
       sintetico: true,
       video_id: 'fixture-sintetico-vazio',

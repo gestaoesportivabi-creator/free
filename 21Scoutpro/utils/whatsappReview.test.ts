@@ -143,7 +143,7 @@ describe('portão de revisão do WhatsApp', () => {
     expect(motivoLabel('codigo_desconhecido_xyz')).toMatch(/impedimento/i);
     expect(rotuloStatusLance('pendente')).toBe('Pendente');
     expect(rotuloStatusLance('aceito')).toBe('Aceito');
-    expect(rotuloRastreio(1, 'track-1')).toBe('Rastreio 1');
-    expect(rotuloRastreio(null)).toBe('Rastreio não identificado');
+    expect(rotuloRastreio(1, 'track-1')).toBe('Jogador no vídeo 1');
+    expect(rotuloRastreio(null)).toBe('Jogador no vídeo não identificado');
   });
 });

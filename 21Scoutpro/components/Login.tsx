@@ -237,7 +237,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 pt-3">
+            <div className="flex flex-col gap-4 pt-4">
               <button
                 type="button"
                 onClick={() => {
@@ -245,21 +245,24 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
                   setError('');
                   setSuccessMsg('');
                 }}
-                className="w-full min-h-[44px] text-sm text-zinc-300 hover:text-[#00f0ff] font-medium underline transition-colors text-center"
+                className="w-full min-h-[44px] text-sm text-zinc-400 hover:text-[#00f0ff] font-medium underline transition-colors text-center"
               >
                 Esqueci minha senha
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('magic');
-                  setError('');
-                  setSuccessMsg('');
-                }}
-                className="w-full min-h-[44px] text-sm text-zinc-300 hover:text-[#00f0ff] font-medium underline transition-colors text-center"
-              >
-                Entrar com link mágico
-              </button>
+              <div className="border-t border-white/10 pt-4">
+                <button
+                  type="button"
+                  data-testid="login-magic-link"
+                  onClick={() => {
+                    setAuthMode('magic');
+                    setError('');
+                    setSuccessMsg('');
+                  }}
+                  className="w-full min-h-[52px] rounded-xl border border-[#00f0ff]/50 bg-[#00f0ff]/10 px-4 py-3 text-base font-bold text-[#00f0ff] hover:bg-[#00f0ff]/20 transition-colors"
+                >
+                  Entrar com link mágico
+                </button>
+              </div>
             </div>
 
             {error && (

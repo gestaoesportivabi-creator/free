@@ -189,6 +189,15 @@ async function ensureAtLeastFivePreparedPlayers(page: Page): Promise<void> {
   }
 
   expect(selected).toBeGreaterThanOrEqual(5);
+
+  const defaultLineup = page.getByTestId('prep-select-default-lineup');
+  if (await defaultLineup.isVisible().catch(() => false)) {
+    await defaultLineup.click();
+  }
+  const ballUs = page.getByTestId('prep-ball-us');
+  if (await ballUs.isVisible().catch(() => false)) {
+    await ballUs.click();
+  }
 }
 
 async function prepararElencoPosJogo(page: Page): Promise<void> {

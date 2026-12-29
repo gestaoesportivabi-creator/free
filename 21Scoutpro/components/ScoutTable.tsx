@@ -35,6 +35,7 @@ import { resolveLiveTeamName } from '../utils/liveTeamName';
 import { matchResultLabel, matchResultTone } from '../utils/matchResultLabel';
 import { countWoodworkShots } from '../utils/shotsOnTarget';
 import { listPostMatchEvents } from '../utils/postMatchEventList';
+import { PrepStartingLineup, courtLineupReady } from './PrepStartingLineup';
 
 const OPPONENT_TEAM_ID = 'OPPONENT_TEAM';
 const EMPTY_TECHNICAL_ANALYSIS: TechnicalAnalysis = {
@@ -259,6 +260,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const [collectionType, setCollectionType] = useState<'realtime' | 'postmatch' | null>(null); // Tipo de coleta (null = seletor)
     const [showPostMatchSheet, setShowPostMatchSheet] = useState<boolean>(false); // Planilha pós-jogo
     const [showRealtimePrepForSavedMatch, setShowRealtimePrepForSavedMatch] = useState<boolean>(false); // Preparação tempo real para partida salva (seleção de atletas antes de abrir aba)
+    const [prepCourtIds, setPrepCourtIds] = useState<string[]>([]);
+    const [prepBallStart, setPrepBallStart] = useState<'us' | 'opponent' | null>(null);
+    const prepCourtRef = useRef<string[]>([]);
+    const prepBallRef = useRef<'us' | 'opponent' | null>(null);
+    prepCourtRef.current = prepCourtIds;
+    prepBallRef.current = prepBallStart;
 
     // Notificar App quando popup Depois da Partida abre/fecha (para recolher sidebar) - só quando muda, não sobrescreve toggle manual
     const prevPostMatchOpen = useRef<boolean | undefined>(undefined);
@@ -302,9 +309,18 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setPreparationFutsalHint('Complete a equipe: selecione pelo menos 4 atletas de linha (1 goleiro + 4 de linha).');
             return false;
         }
+        const related = list.filter((player) => selectedPlayersForMatch.has(String(player.id).trim()));
+        if (!courtLineupReady(prepCourtIds, related)) {
+            setPreparationFutsalHint('Na mesma tela, escolha o goleiro e os 4 que começam em quadra.');
+            return false;
+        }
+        if (!prepBallStart) {
+            setPreparationFutsalHint('Diga quem começa com a bola.');
+            return false;
+        }
         setPreparationFutsalHint(null);
         return true;
-    }, [players, selectedPlayersForMatch]);
+    }, [players, selectedPlayersForMatch, prepCourtIds, prepBallStart]);
 
     // Calendário: default últimos 3 meses + mês seguinte (cobre temporada em andamento)
     const [startDate, setStartDate] = useState<string>(() => {
@@ -1895,6 +1911,12 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         matchType: MatchType;
         extraTimeMinutes: number;
         selectedPlayerIds?: string[];
+        lineup?: {
+            players: string[];
+            bench: string[];
+            ballPossessionStart: 'us' | 'opponent';
+            selectedPlayerIds?: string[];
+        };
     }) => {
         markExplicitScoutStart();
         localStorage.setItem(
@@ -1921,6 +1943,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedMatch(m);
             setSelectedScheduledMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(m.lineup)));
+            setPrepCourtIds((m.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
+            setPrepBallStart(m.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : m.lineup?.ballPossessionStart === 'us' ? 'us' : null);
             beginPrepSession(m.lineup);
             setShowRealtimePrepForSavedMatch(isMatchNotExecuted(m) || prepReopenTarget(m) === 'preparation');
             setCollectionType(null);
@@ -1931,6 +1955,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedScheduledMatch(cm);
             setSelectedMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(linked?.lineup)));
+            setPrepCourtIds((linked?.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
+            setPrepBallStart(linked?.lineup?.ballPossessionStart === 'opponent' ? 'opponent' : linked?.lineup?.ballPossessionStart === 'us' ? 'us' : null);
             beginPrepSession(linked?.lineup);
             setShowRealtimePrepForSavedMatch(false);
             setCollectionType('realtime');
@@ -1965,8 +1991,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const persistPrepSelection = (ids: string[]): Promise<void> => {
         if (!onSave || !realtimePrepIsOpen()) return Promise.resolve();
         const session = prepSessionRef.current;
-        const signature = prepSelectionSignature(ids);
-        const selectedIds = signature ? signature.split('|') : [];
+        const signature = `${prepSelectionSignature(ids)}#${prepCourtRef.current.join(',')}#${prepBallRef.current ?? ''}`;
+        const selectedIds = ids.map((id) => String(id).trim()).filter(Boolean);
         const scheduled = selectedScheduledMatch;
         const saved = selectedMatch;
         const linked = scheduled
@@ -2011,6 +2037,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     collectionPhase: snapshot.collectionPhase,
                     selectedPlayerIds: selectedIds,
                     kickoffTime: snapshot.kickoffTime,
+                    courtPlayers: prepCourtRef.current,
+                    ballPossessionStart: prepBallRef.current ?? undefined,
                     existingLineup: snapshot.existingLineup,
                 });
                 const result = await onSave(payload, { source: 'autosave', lineupDraft: true });
@@ -2096,14 +2124,18 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     useEffect(() => {
         if (!realtimePrepIsOpen()) return;
         const ids = Array.from(selectedPlayersForMatch);
-        const signature = prepSelectionSignature(ids);
+        const signature = `${prepSelectionSignature(ids)}#${prepCourtIds.join(',')}#${prepBallStart ?? ''}`;
         const session = prepSessionRef.current;
         if (prepSignatureBySessionRef.current.get(session) === signature) return;
         const timer = window.setTimeout(() => {
             void persistPrepSelection(ids);
         }, 250);
         return () => window.clearTimeout(timer);
-    }, [selectedPlayersForMatch, selectedScheduledMatch, selectedMatch, collectionType, showPostMatchSheet, showRealtimePrepForSavedMatch, matches, championshipMatches]);
+    }, [selectedPlayersForMatch, prepCourtIds, prepBallStart, selectedScheduledMatch, selectedMatch, collectionType, showPostMatchSheet, showRealtimePrepForSavedMatch, matches, championshipMatches]);
+
+    useEffect(() => {
+        setPrepCourtIds((current) => current.filter((id) => selectedPlayersForMatch.has(id)));
+    }, [selectedPlayersForMatch]);
 
     // Função helper para verificar se é partida programada
     const isScheduledMatch = (): boolean => {
@@ -2533,7 +2565,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             <div className="bg-zinc-950/80 rounded-3xl border border-zinc-800 p-6 shadow-lg">
                                 <div className="flex flex-wrap items-center gap-2 mb-3">
                                     <h3 className="text-white font-bold uppercase text-sm flex items-center gap-2">
-                                        <Users className="text-[#00f0ff]" size={16} /> Selecionar Atletas
+                                        <Users className="text-[#00f0ff]" size={16} /> Relacionados
                                     </h3>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('todos')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'todos' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Todos</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('goleiros')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'goleiros' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Goleiros</button>
@@ -2605,6 +2637,15 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 {prepAthletesVisible(players || []).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
                             </div>
 
+                            <PrepStartingLineup
+                                relatedPlayers={(players || []).filter((player) => selectedPlayersForMatch.has(String(player.id).trim()))}
+                                courtIds={prepCourtIds}
+                                ballStart={prepBallStart}
+                                teamName={teamName}
+                                onCourtChange={setPrepCourtIds}
+                                onBallStart={setPrepBallStart}
+                            />
+
                             <div className="flex flex-col sm:flex-row gap-3">
                                 <button
                                     type="button"
@@ -2646,6 +2687,14 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                             matchType: selectedMatchType,
                                             extraTimeMinutes: selectedExtraTimeMinutes ?? 5,
                                             selectedPlayerIds: ids,
+                                            lineup: prepBallStart && prepCourtIds.length === 5
+                                                ? {
+                                                    players: prepCourtIds,
+                                                    bench: ids.filter((id) => !prepCourtIds.includes(id)),
+                                                    ballPossessionStart: prepBallStart,
+                                                    selectedPlayerIds: ids,
+                                                }
+                                                : undefined,
                                         };
                                         openRealtimeScout(realtimeScoutData);
                                         setShowRealtimePrepForSavedMatch(false);
@@ -2722,7 +2771,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             <div className="bg-zinc-950/80 rounded-3xl border border-zinc-800 p-6 shadow-lg">
                                 <div className="flex flex-wrap items-center gap-2 mb-3">
                                     <h3 className="text-white font-bold uppercase text-sm flex items-center gap-2">
-                                        <Users className="text-[#00f0ff]" size={16} /> Selecionar Atletas
+                                        <Users className="text-[#00f0ff]" size={16} /> Relacionados
                                     </h3>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('todos')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'todos' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Todos</button>
                                     <button type="button" onClick={() => selectPrepAthleteFilter('goleiros')} className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase transition-colors ${preparationAthleteFilter === 'goleiros' ? 'bg-[#00f0ff] text-black' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-white'}`}>Goleiros</button>
@@ -2792,6 +2841,15 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                 </div>
                                 {prepAthletesVisible(players).length === 0 && <p className="text-zinc-500 text-sm text-center py-6">Nenhum jogador nesta categoria</p>}
                             </div>
+
+                            <PrepStartingLineup
+                                relatedPlayers={players.filter((player) => selectedPlayersForMatch.has(String(player.id).trim()))}
+                                courtIds={prepCourtIds}
+                                ballStart={prepBallStart}
+                                teamName={teamName}
+                                onCourtChange={setPrepCourtIds}
+                                onBallStart={setPrepBallStart}
+                            />
 
                             <div className="bg-zinc-950/80 rounded-3xl border border-zinc-800 p-6 shadow-lg">
                                 <h3 className="text-white font-bold uppercase text-sm mb-3 flex items-center gap-2">
@@ -3097,6 +3155,64 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     {/* Interface de Análise para Partida Salva (apenas executadas) */}
                     {!isScheduledMatch() && selectedMatch && !isMatchNotExecuted(selectedMatch) && !showPostMatchSheet && (
                         <div className="space-y-6 animate-fade-in pb-12">
+                            <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg" data-testid="post-match-decided">
+                                <h3 className="text-white font-bold uppercase text-sm mb-3">Quem fez os gols</h3>
+                                {(() => {
+                                    const names: Record<string, string> = {};
+                                    players.forEach((player) => {
+                                        names[String(player.id).trim()] = (player.name || '').trim() || athleteRosterLabel(player).label;
+                                    });
+                                    const goals = (selectedMatch.postMatchEventLog || []).filter((event) => event.action === 'goal' && event.subtipo !== 'Contra' && event.subtipo !== 'Sofrido');
+                                    if (goals.length === 0) {
+                                        return <p className="text-zinc-400 text-sm">Nenhum gol nosso nesta partida.</p>;
+                                    }
+                                    return (
+                                        <ul className="space-y-1">
+                                            {goals.map((event) => (
+                                                <li key={event.id} className="text-sm text-white font-bold">
+                                                    {names[String(event.playerId || '').trim()] || event.playerName || '—'} · {event.period} {event.time}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    );
+                                })()}
+                                <div className="mt-4 flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        data-testid="post-match-share"
+                                        onClick={() => {
+                                            const text = `${selectedMatch.opponent}: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`;
+                                            if (navigator.share) {
+                                                void navigator.share({ title: 'Scout 21', text });
+                                            } else {
+                                                void navigator.clipboard?.writeText(text);
+                                            }
+                                        }}
+                                        className="px-4 py-2 rounded-xl bg-zinc-800 text-white text-xs font-bold uppercase"
+                                    >
+                                        Compartilhar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        data-testid="post-match-pdf"
+                                        onClick={() => {
+                                            void import('jspdf').then(({ jsPDF }) => {
+                                                const doc = new jsPDF();
+                                                doc.setFontSize(16);
+                                                doc.text('Scout 21 — pós-jogo', 14, 20);
+                                                doc.setFontSize(12);
+                                                doc.text(`${selectedMatch.opponent}`, 14, 32);
+                                                doc.text(`Placar: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`, 14, 40);
+                                                doc.text(`Data: ${formatDate(selectedMatch.date)}`, 14, 48);
+                                                doc.save(`scout21-${selectedMatch.opponent || 'jogo'}.pdf`);
+                                            });
+                                        }}
+                                        className="px-4 py-2 rounded-xl bg-[#00f0ff] text-black text-xs font-bold uppercase"
+                                    >
+                                        PDF
+                                    </button>
+                                </div>
+                            </div>
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
                                 <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
                                     <Target className="text-[#00f0ff]" size={28} /> Análise da Partida
@@ -3227,65 +3343,6 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                         </div>
                     </div>
 
-                    <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg" data-testid="post-match-decided">
-                        <h3 className="text-white font-bold uppercase text-sm mb-3">Quem decidiu</h3>
-                        {(() => {
-                            const names: Record<string, string> = {};
-                            players.forEach((player) => {
-                                names[String(player.id).trim()] = athleteRosterLabel(player).label;
-                            });
-                            const goals = (selectedMatch.postMatchEventLog || []).filter((event) => event.action === 'goal' && event.subtipo !== 'Contra' && event.subtipo !== 'Sofrido');
-                            if (goals.length === 0) {
-                                return <p className="text-zinc-400 text-sm">Nenhum gol nosso nesta partida.</p>;
-                            }
-                            return (
-                                <ul className="space-y-1">
-                                    {goals.map((event) => (
-                                        <li key={event.id} className="text-sm text-white font-bold">
-                                            {names[String(event.playerId || '').trim()] || event.playerName || '—'} · {event.period} {event.time}
-                                        </li>
-                                    ))}
-                                </ul>
-                            );
-                        })()}
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <button
-                                type="button"
-                                data-testid="post-match-share"
-                                onClick={() => {
-                                    const text = `${selectedMatch.opponent}: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`;
-                                    if (navigator.share) {
-                                        void navigator.share({ title: 'Scout 21', text });
-                                    } else {
-                                        void navigator.clipboard?.writeText(text);
-                                    }
-                                }}
-                                className="px-4 py-2 rounded-xl bg-zinc-800 text-white text-xs font-bold uppercase"
-                            >
-                                Compartilhar
-                            </button>
-                            <button
-                                type="button"
-                                data-testid="post-match-pdf"
-                                onClick={() => {
-                                    void import('jspdf').then(({ jsPDF }) => {
-                                        const doc = new jsPDF();
-                                        doc.setFontSize(16);
-                                        doc.text('Scout 21 — pós-jogo', 14, 20);
-                                        doc.setFontSize(12);
-                                        doc.text(`${selectedMatch.opponent}`, 14, 32);
-                                        doc.text(`Placar: ${selectedMatch.goalsFor} x ${selectedMatch.goalsAgainst}`, 14, 40);
-                                        doc.text(`Data: ${formatDate(selectedMatch.date)}`, 14, 48);
-                                        doc.save(`scout21-${selectedMatch.opponent || 'jogo'}.pdf`);
-                                    });
-                                }}
-                                className="px-4 py-2 rounded-xl bg-[#00f0ff] text-black text-xs font-bold uppercase"
-                            >
-                                PDF
-                            </button>
-                        </div>
-                    </div>
-
                     <ShotHeatMap
                         events={selectedMatch.postMatchEventLog}
                         pending={matchNeedsEventLogFetch(selectedMatch) || eventLogLoading}
@@ -3404,11 +3461,11 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     </p>
                                 </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
-                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes (c/ Bola)</span>
+                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes com a bola</span>
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.tacklesWithBall}</p>
                                 </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
-                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes (s/ Bola)</span>
+                                    <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Desarmes sem a bola</span>
                                     <p className="text-white text-2xl font-black">{selectedMatch.teamStats.tacklesWithoutBall}</p>
                                 </div>
                                 <div className="bg-zinc-950 rounded-xl p-4 border border-zinc-800">
@@ -3423,7 +3480,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                   if (matchNeedsEventLogFetch(selectedMatch) || eventLogLoading) {
                                     return (
                                       <div className="col-span-2 md:col-span-4 bg-zinc-950 rounded-xl p-4 border border-zinc-800">
-                                        <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Fita de lances</span>
+                                        <span className="text-[10px] text-zinc-500 font-bold uppercase block mb-2">Lances marcados</span>
                                         <p className="text-zinc-400 text-sm font-bold">Carregando lances antes de contar a fita.</p>
                                       </div>
                                     );
@@ -3432,7 +3489,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                   const count = (pred: (e: (typeof log)[number]) => boolean) =>
                                     log.filter(pred).length;
                                   const tapeStats: { label: string; value: number }[] = [
-                                    { label: 'Faltas', value: count((e) => e.action === 'falta') },
+                                    { label: 'Faltas marcadas', value: count((e) => e.action === 'falta') },
                                     { label: 'Cartões', value: count((e) => e.action === 'card') },
                                     { label: 'Escanteios', value: count((e) => e.action === 'corner') },
                                     { label: 'Laterais', value: count((e) => e.action === 'lateral') },
@@ -3468,7 +3525,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                             ) : (() => {
                               const names: Record<string, string> = {};
                               players.forEach((player) => {
-                                names[String(player.id).trim()] = athleteRosterLabel(player).label;
+                                names[String(player.id).trim()] = (player.name || '').trim() || athleteRosterLabel(player).label;
                               });
                               const rows = listPostMatchEvents(selectedMatch.postMatchEventLog, names);
                               if (rows.length === 0) {
@@ -3615,6 +3672,14 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                                     matchType: preparationMatchType,
                                                     extraTimeMinutes: preparationExtraTimeMinutes,
                                                     selectedPlayerIds: ids,
+                                                    lineup: prepBallStart && prepCourtIds.length === 5
+                                                        ? {
+                                                            players: prepCourtIds,
+                                                            bench: ids.filter((id) => !prepCourtIds.includes(id)),
+                                                            ballPossessionStart: prepBallStart,
+                                                            selectedPlayerIds: ids,
+                                                        }
+                                                        : undefined,
                                                 });
                                                 setShowStartScoutConfirmation(false);
                                                 });

@@ -2662,7 +2662,12 @@ export default function App() {
                 matchCount={matches.length}
                 onOpenSettings={() => handleTabChange('settings')}
                 onOpenSquad={() => handleTabChange('team')}
-                onCreateFirstMatch={() => handleTabChange('table')}
+                onCreateFirstMatch={() => {
+                  handleTabChange('dashboard');
+                  window.setTimeout(() => {
+                    document.querySelector('[data-testid="dashboard-new-game-open"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                  }, 50);
+                }}
               />
 
               <DashboardNewGame

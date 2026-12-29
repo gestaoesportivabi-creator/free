@@ -187,7 +187,7 @@ export const PseTreinosTab: React.FC<PseTreinosTabProps> = ({ schedules, players
           <Activity className="text-[#10b981]" /> Média PSE (Treinos)
         </h2>
         <p className="text-zinc-500 text-xs font-bold mb-6">
-          Sessões da programação ativa (Treino ou Musculação). Período pelo horário de início. Preencha a PSE (0-10) por atleta. A média da equipe aparece no Monitoramento Fisiológico.
+          PSE é a Percepção Subjetiva de Esforço. A escala vai de 0 a 10: 0 é repouso e 10 é o esforço máximo. Sessões da programação ativa (Treino ou Musculação). Preencha por atleta. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
 
         <div className="overflow-x-auto rounded-2xl border border-zinc-800">

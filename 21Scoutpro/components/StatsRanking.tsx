@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { MatchRecord, Player, MatchStats } from '../types';
 import { Trophy, Medal, Filter, Crown } from 'lucide-react';
 import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { formatDateSafe } from '../utils/dateUtils';
 import { AthleteAvatar } from './AthleteAvatar';
 
 interface StatsRankingProps {
@@ -128,7 +129,7 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
                         >
                             <option value="Todas">Todas</option>
                             {matches.map((match) => (
-                                <option key={match.id} value={match.id}>{match.opponent} · {match.date}</option>
+                                <option key={match.id} value={match.id}>{match.opponent} · {formatDateSafe(match.date)}</option>
                             ))}
                         </select>
                     </div>

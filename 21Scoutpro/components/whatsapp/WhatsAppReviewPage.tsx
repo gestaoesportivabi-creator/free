@@ -191,7 +191,7 @@ function CartoesRastreio({ tracks }: { tracks: TrackWhatsApp[] }) {
               <dd className="text-zinc-200">{formatarMedida(track.disputas) || 'não medido'}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-zinc-400">Confiança</dt>
+              <dt className="text-xs uppercase tracking-wider text-zinc-400">Certeza</dt>
               <dd className="text-zinc-200">{track.confianca == null ? 'não medido' : `${Math.round(track.confianca * 100)}%`}</dd>
             </div>
           </dl>
@@ -479,9 +479,9 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
               className="rounded-lg border border-dashed border-zinc-700 bg-black/40 px-4 py-5"
               data-testid="tracks-vazio"
             >
-              <p className="text-sm font-bold text-white">Nenhum rastreio neste jogo</p>
+              <p className="text-sm font-bold text-white">Nenhum jogador identificado neste vídeo</p>
               <p className={`${AJUDA} mt-1`}>
-                Sem rastreio, a tabela por atleta continua vazia.
+                Sem essa identificação, a tabela por atleta continua vazia.
               </p>
             </div>
           ) : (
@@ -491,14 +491,14 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
                 <table className="w-full text-sm" data-testid="tabela-tracks">
                   <thead className="text-zinc-400 text-left">
                     <tr>
-                      <th className="py-2 pr-3">Rastreio</th>
+                      <th className="py-2 pr-3">No vídeo</th>
                       <th className="py-2 pr-3">Cor</th>
                       <th className="py-2 pr-3">Número</th>
                       <th className="py-2 pr-3">Posse (s)</th>
                       <th className="py-2 pr-3">Trocas</th>
                       <th className="py-2 pr-3">Desarmes</th>
                       <th className="py-2 pr-3">Disputas</th>
-                      <th className="py-2">Confiança</th>
+                      <th className="py-2">Certeza</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -520,7 +520,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             </>
           )}
           <p className="text-xs leading-relaxed text-zinc-400" data-testid="passes-ocultos">
-            Passe fica de fora desta revisão, mesmo se o vídeo tiver contado passes.
+            Os passes do vídeo não entram nesta revisão. Confira chute, desarme e os outros lances.
           </p>
         </section>
 

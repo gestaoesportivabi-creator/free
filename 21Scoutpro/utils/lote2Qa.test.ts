@@ -37,6 +37,29 @@ describe('lote 2 — nomes, zona, trave e vídeo', () => {
     expect(windowSource).toMatch(/Gol adversário/);
   });
 
+  it('a preparação junta relacionados, goleiro e os 4, e quem começa com a bola', () => {
+    const table = read('../components/ScoutTable.tsx');
+    const prep = read('../components/PrepStartingLineup.tsx');
+    expect(table).toMatch(/Relacionados/);
+    expect(table).toMatch(/PrepStartingLineup/);
+    expect(prep).toMatch(/Quem começa com a bola/);
+    expect(prep).toMatch(/Goleiro e os 4/);
+  });
+
+  it('o intervalo esconde card zerado e separa destaque de atenção', () => {
+    const source = read('../components/MatchScoutingWindow.tsx');
+    expect(source).toMatch(/Não conta o gol/);
+    expect(source).toMatch(/interval-attention/);
+    expect(source).toMatch(/Mapa do 1º tempo/);
+    expect(source).toMatch(/firstHalfStats.shotsPost > 0/);
+  });
+
+  it('login separa o link mágico da senha esquecida', () => {
+    const source = read('../components/Login.tsx');
+    expect(source).toMatch(/login-magic-link/);
+    expect(source).toMatch(/min-h-\[52px\]/);
+  });
+
   it('a página de vídeo não mostra a simulação local do gating', () => {
     const source = read('../components/whatsappVideo/ScoutVideoUpgradePage.tsx');
     expect(source).not.toMatch(/Simulação local do gating/);

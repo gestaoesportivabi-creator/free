@@ -6756,19 +6756,25 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
                   {/* Estatísticas (pré-intervalo, period === 1T) */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    {firstHalfStats.goals > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Gols</p>
                       <p className="text-green-400 text-2xl font-black" data-testid="interval-goals">{firstHalfStats.goals}</p>
                     </div>
+                    )}
+                    {firstHalfStats.shots > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Chutes</p>
                       <p className="text-[#00f0ff] text-2xl font-black" data-testid="interval-shots">{firstHalfStats.shots}</p>
-                      <p className="text-zinc-500 text-[11px] mt-1">Sem contar o gol</p>
+                      <p className="text-zinc-500 text-[11px] mt-1">Não conta o gol. Gol tem cartão próprio.</p>
                     </div>
+                    )}
+                    {firstHalfStats.shotsPost > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Trave</p>
                       <p className="text-amber-300 text-2xl font-black" data-testid="interval-woodwork">{firstHalfStats.shotsPost}</p>
                     </div>
+                    )}
                     {firstHalfStats.corners > 0 && (
                     <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
                       <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Escanteios</p>
@@ -6816,20 +6822,34 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       <p className="text-red-400 text-2xl font-black font-mono">{formatTime(matchTime)}</p>
                     </div>
                   </div>
+                  {firstHalfStats.shots === 0 && firstHalfStats.goals === 0 && (
+                    <p className="text-sm text-zinc-400">Chutes não contam o gol. Neste tempo ainda não houve chute nem gol.</p>
+                  )}
 
-                  <ShotHeatMap events={matchEvents.filter((event) => event.period === '1T')} />
+                  <div data-testid="interval-time-map">
+                    <p className="text-zinc-400 text-xs font-bold uppercase mb-2">Mapa do 1º tempo</p>
+                    <ShotHeatMap events={matchEvents.filter((event) => event.period === '1T')} />
+                  </div>
 
                   <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2" data-testid="interval-highlights">
                     <p className="text-zinc-400 text-xs font-bold uppercase">Destaques do 1º tempo</p>
                     {(() => {
                       const goals = matchEvents.filter((event) => event.period === '1T' && event.type === 'goal' && !event.isOpponentGoal && event.result !== 'contra');
                       const authors = goals.map((event) => eventAthleteDisplayName(players.find((p) => String(p.id).trim() === String(event.playerId || '').trim()), event.playerName));
+                      if (authors.length === 0) return <p className="text-sm text-zinc-200">Nenhum gol nosso neste tempo.</p>;
+                      return <p className="text-sm text-zinc-200">Gol de {authors.join(', ')}.</p>;
+                    })()}
+                  </div>
+
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-2" data-testid="interval-attention">
+                    <p className="text-zinc-400 text-xs font-bold uppercase">Pontos de atenção</p>
+                    {(() => {
                       const notes: string[] = [];
-                      if (authors.length > 0) notes.push(`Gol de ${authors.join(', ')}.`);
                       if (firstHalfStats.shotsOutside > firstHalfStats.shotsInside) notes.push('Mais chutes para fora do que no gol.');
                       if (firstHalfStats.fouls >= 4) notes.push('Muitas faltas neste tempo.');
                       if (goalsAgainst > goalsFor) notes.push('O placar está atrás. Vale ajustar a marcação.');
-                      if (notes.length === 0) notes.push('Sem destaque forte neste tempo.');
+                      if (firstHalfStats.shotsPost > 0) notes.push('Houve chute na trave. Vale olhar o mapa.');
+                      if (notes.length === 0) notes.push('Nada urgente neste tempo. Mantenha o combinado.');
                       return notes.slice(0, 3).map((note) => (
                         <p key={note} className="text-sm text-zinc-200">{note}</p>
                       ));

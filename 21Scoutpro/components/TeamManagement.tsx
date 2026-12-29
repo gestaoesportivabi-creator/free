@@ -670,7 +670,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
     const orderedKey = playersByPosition.orderedPositions.join(',');
     useEffect(() => {
         if (playersByPosition.orderedPositions.length > 0) {
-            setExpandedPositions(prev => (prev.size === 0 ? new Set([playersByPosition.orderedPositions[0]]) : prev));
+            setExpandedPositions(prev => (prev.size === 0 ? new Set([...playersByPosition.orderedPositions, ...playersByPosition.remainingPositions]) : prev));
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só expandir quando a lista de posições com atletas mudar (ex.: primeiro carregamento)
     }, [orderedKey]);
@@ -1075,7 +1075,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             setProfileFieldErrors((p) => ({ ...p, jerseyNumber: false }));
                                         }}
                                         className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.jerseyNumber ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
-                                        placeholder="10"
+                                        placeholder="Número"
                                     />
                                     {jerseyDuplicateMessage && (
                                         <p className="text-[10px] text-red-400 mt-1 font-medium">{jerseyDuplicateMessage}</p>
@@ -1123,7 +1123,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                     <p className="text-[10px] text-zinc-400 mt-1">
                                         {birthDate
                                             ? `Exibição: ${new Date(`${birthDate}T12:00:00`).toLocaleDateString('pt-BR')}`
-                                            : 'Formato dd/mm/aaaa (pt-BR). Entre 1950 e o ano atual.'}
+                                            : 'Formato dia/mês/ano.'}
                                     </p>
                                 </div>
 
@@ -1152,7 +1152,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             setProfileFieldErrors((p) => ({ ...p, height: false }));
                                         }}
                                         className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.height ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
-                                        placeholder="175"
+                                        placeholder="cm"
                                     />
                                 </div>
 
@@ -1169,7 +1169,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                             setProfileFieldErrors((p) => ({ ...p, weight: false }));
                                         }}
                                         className={`w-full bg-black border rounded-xl p-3 text-white outline-none focus:border-[#10b981] ${profileFieldErrors.weight ? 'border-red-500 ring-1 ring-red-500/30' : 'border-zinc-800'}`}
-                                        placeholder="75"
+                                        placeholder="kg"
                                     />
                                 </div>
 

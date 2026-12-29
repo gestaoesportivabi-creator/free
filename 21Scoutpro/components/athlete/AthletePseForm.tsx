@@ -26,7 +26,7 @@ export const AthletePseForm: React.FC<AthletePseFormProps> = ({ today, equipeId,
   return (
     <AthleteNumericForm
       title="PSE"
-      subtitle="Escala de esforço percebido (0 = repouso, 10 = máximo)"
+      subtitle="PSE é a Percepção Subjetiva de Esforço. Escala de 0 a 10: 0 = repouso, 10 = máximo."
       types={types}
       equipeId={equipeId}
       defaultDate={today?.date}

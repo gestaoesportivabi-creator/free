@@ -155,6 +155,21 @@ describe('escalação sem relógio', () => {
     })).toEqual(['gk', '4', '8']);
   });
 
+  it('a preparação numa tela só grava goleiro, os 4 e quem começa com a bola', () => {
+    const saved = buildPrepSelectionSave({
+      matchId: 'jogo-prep-tela',
+      opponent: 'Rival',
+      date: '2026-10-19',
+      selectedPlayerIds: ['gk', '3', '4', '5', '6', '7'],
+      courtPlayers: ['gk', '3', '4', '5', '6'],
+      ballPossessionStart: 'opponent',
+    });
+    expect(saved.lineup.players).toEqual(['gk', '3', '4', '5', '6']);
+    expect(saved.lineup.bench).toEqual(['7']);
+    expect(saved.lineup.ballPossessionStart).toBe('opponent');
+    expect(saved.lineupOnly).toBe(true);
+  });
+
   it('a preparação reabre pelos convocados e, sem eles, pelos titulares', () => {
     expect(prepSquadIdsFromLineup({
       players: ['gk', '3', '4', '5', '6'],
