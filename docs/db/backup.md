@@ -19,18 +19,19 @@ pg_dump "$DIRECT_URL" --format=custom --no-owner --file="scout21-antes-status-$(
 ## Ordem
 
 1. Backup.
-2. `docs/db/001_jogo_status.sql`
-3. `docs/db/001_jogo_status_backfill.sql`
-4. Conferir `SELECT status, COUNT(*) FROM jogos GROUP BY 1`.
+2. `docs/db/fase1_expand.sql`
+3. `docs/db/fase1_expand_backfill.sql`
+4. `docs/db/fase1_verificar.sql`
 5. `docs/db/003_indices_unicos.sql` só se os SELECT de duplicata voltarem vazios.
-6. `docs/db/002_ux_lote.sql` quando o lote de UX for entrar. A extensão `btree_gist` precisa existir para o EXCLUDE de período aberto.
+6. Fase 2: código, descrito em `fase2_contrato.md`. Não publicar antes da fase 1.
+7. Fase 3 só depois do deploy estável da fase 2: `fase3_contract.sql` e `fase3_verificar.sql`.
 
 ## Rollback
 
-- Status: `docs/db/001_jogo_status_rollback.sql`
-- Índices: `docs/db/003_indices_unicos_rollback.sql`
-- Lote UX: `docs/db/002_ux_lote_rollback.sql`
-- Se o backfill corromper linhas: restaurar o dump ou o PITR. Não improvisar UPDATE em produção.
+- Fase 1: `fase1_expand_rollback.sql`
+- Índices: `003_indices_unicos_rollback.sql`
+- Fase 3: `fase3_contract_rollback.sql`
+- Se o backfill corromper linhas: restaurar o dump ou o PITR.
 
 ## O que este agente não fez
 

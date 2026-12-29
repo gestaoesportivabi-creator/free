@@ -265,18 +265,6 @@ model EquipesJogadores {
   @@map("equipes_jogadores")
 }
 
-/// Ciclo de vida da partida. SQL de produção em docs/db/ — não aplicar daqui.
-enum JogoStatus {
-  AGENDADA
-  EM_ANDAMENTO
-  INTERVALO
-  ENCERRADA
-  FINALIZADA
-  CANCELADA
-
-  @@map("jogo_status")
-}
-
 model Jogo {
   id                  String                     @id @default(uuid())
   equipeId            String                     @map("equipe_id")
@@ -295,17 +283,17 @@ model Jogo {
   lineup              Json?                      @map("lineup")
   substitutionHistory Json?                      @map("substitution_history")
   createdAt           DateTime                   @default(now()) @map("created_at")
-  status              JogoStatus                 @default(AGENDADA)
-  startedAt           DateTime?                  @map("started_at") @db.Timestamptz(6)
-  endedAt             DateTime?                  @map("ended_at") @db.Timestamptz(6)
-  finalizedAt         DateTime?                  @map("finalized_at") @db.Timestamptz(6)
+  /// Coluna atual: varchar. Valores no ar: disponivel, em_andamento, encerrado, nao_executado.
+  /// O enum novo fica em jogos.status_v2 só depois da fase 1 em docs/db/. Não declarar enum aqui
+  /// enquanto o banco de preview/produção ainda for varchar.
+  status              String?                    @default("encerrado") @db.VarChar(50)
   collectionPhase     Int                        @default(0) @map("collection_phase") @db.SmallInt
   /// Dado de demonstração criado no onboarding. Removível em bloco e excluído
   /// da métrica de ativação — ver docs/PLANO_MESTRE_TRIAL_30D.md (§4.2, §4.4).
   isDemo              Boolean                    @default(false) @map("is_demo")
   campeonatosJogos    CampeonatosJogos[]
-  competicao          Competicao?                @relation(fields: [competicaoId], references: [id], onDelete: SetNull)
-  equipe              Equipe                     @relation(fields: [equipeId], references: [id], onDelete: Cascade)
+  competicao          Competicao?                @relation(fields: [competicaoId], references: [id])
+  equipe              Equipe                     @relation(fields: [equipeId], references: [id])
   estatisticasEquipe  JogosEstatisticasEquipe?
   estatisticasJogador JogosEstatisticasJogador[]
   eventos             JogosEventos[]
@@ -316,7 +304,6 @@ model Jogo {
   psrJogos            PsrJogo[]
 
   @@index([equipeId, data(sort: Desc)])
-  @@index([equipeId, status])
   @@index([competicaoId])
   @@map("jogos")
 }
@@ -674,9 +661,8 @@ model PseTreino {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
-  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId, data(sort: Desc)])
+  @@index([jogadorId])
   @@map("pse_treinos")
 }
 
@@ -691,7 +677,6 @@ model PseJogo {
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
   jogo        Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
 
-  @@unique([jogoId, jogadorId])
   @@index([jogoId])
   @@index([jogadorId])
   @@map("pse_jogos")
@@ -709,9 +694,8 @@ model PsrTreino {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
-  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId, data(sort: Desc)])
+  @@index([jogadorId])
   @@map("psr_treinos")
 }
 
@@ -726,7 +710,6 @@ model PsrJogo {
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
   jogo        Jogo     @relation(fields: [jogoId], references: [id], onDelete: Cascade)
 
-  @@unique([jogoId, jogadorId])
   @@index([jogoId])
   @@index([jogadorId])
   @@map("psr_jogos")
@@ -744,9 +727,8 @@ model QualidadeSono {
   equipe      Equipe   @relation(fields: [equipeId], references: [id], onDelete: Cascade)
   jogador     Jogador  @relation(fields: [jogadorId], references: [id], onDelete: Cascade)
 
-  @@unique([jogadorId, data])
   @@index([equipeId, data])
-  @@index([jogadorId, data(sort: Desc)])
+  @@index([jogadorId])
   @@map("qualidade_sono")
 }
 
