@@ -181,7 +181,7 @@ describe('próximo jogo do painel', () => {
         kickoffTime: '20:00',
         postMatchEventCount: 0,
         postMatchEventLog: [],
-        lineup: { players: [], bench: [], ballPossessionStart: 'us', clockSnapshot: { state: 'PAUSADO', isRunning: false } },
+        lineup: { players: [], bench: [], ballPossessionStart: 'us' },
       })],
       now
     );

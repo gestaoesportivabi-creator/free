@@ -305,7 +305,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
       <CabecalhoRevisao onBack={onBack} />
 
       <main
-        className={`${CONTEUDO} ${passo === 2 ? 'space-y-2 py-2 max-sm:px-3' : 'space-y-5 py-5'}`}
+        className={`${CONTEUDO} ${passo === 2 ? 'space-y-1 py-1 max-sm:px-3' : 'space-y-5 py-5'}`}
         data-testid="revisao-conteudo"
         style={{ paddingBottom: alturaRodape > 0 ? alturaRodape + 16 : undefined }}
       >
@@ -429,7 +429,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
 
         {passo === 2 && (
         <>
-        <section className={`${SECAO} max-sm:p-3 max-sm:space-y-2`}>
+        <section className={`${SECAO} p-3 space-y-2`}>
           <h2 className={TITULO}>Posse estimada</h2>
           <p className={`${AJUDA} max-sm:hidden`}>
             Campo vazio: a posse não foi medida.
@@ -464,7 +464,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           </div>
         </section>
 
-        <section className={`${SECAO} max-sm:p-3 max-sm:space-y-2`}>
+        <section className={`${SECAO} p-3 space-y-2`}>
           <h2 className={TITULO}>Placar</h2>
           <p className={`${AJUDA} max-sm:hidden`}>Gol e placar só mudam com a sua confirmação.</p>
           <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -721,7 +721,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
 
       <div
         ref={rodapeRef}
-        className="shrink-0 border-t border-zinc-800 bg-black px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="shrink-0 border-t border-zinc-800 bg-black px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
         data-testid="revisao-acoes"
       >
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">

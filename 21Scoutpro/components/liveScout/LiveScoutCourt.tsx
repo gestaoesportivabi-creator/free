@@ -272,8 +272,8 @@ export function LiveScoutCourt({
               const conceded = counts?.[logical].conceded ?? 0;
               if (ours === 0 && conceded === 0) return null;
               const anchor = COURT_ZONE_ANCHORS[zone.id];
-              const countY = anchor.y;
-              // No celular o nome fica no centro da zona. O contador vai para o lado e não cobre o rótulo.
+              // No celular o nome fica abaixo do centro. O contador sobe e vai para o lado, sem cobrir o rótulo.
+              const countY = fillFace && !landscape ? anchor.y - (zone.id === 'AREA_DEF' ? 30 : 16) : anchor.y;
               const countX = fillFace && !landscape ? anchor.x + 52 : anchor.x;
               return (
                 <text key={zone.id} data-testid={`court-zone-count-${logical}`} x={countX} y={countY} dominantBaseline="middle" transform={landscape ? `rotate(-90 ${anchor.x} ${countY})` : undefined}>
@@ -321,8 +321,6 @@ export function LiveScoutCourt({
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               const logical = logicalZone(zone.id);
-              // Com zona escolhida, o nome e o Limpar ocupam a área de baixo. O rótulo dela sai para não ficar coberto.
-              if (selectedZone && zone.id === 'AREA_DEF') return null;
               const left = ((anchor.x + 18) / 236) * 100;
               const top = ((anchor.y + 26 + (zone.id === 'CENTRO' ? 18 : 10)) / 452) * 100;
               const wing = zone.id.startsWith('LAT_');
@@ -341,7 +339,10 @@ export function LiveScoutCourt({
           </div>
         ) : null}
         {(fillFace || landscape) && interactive ? (
-          <div className={`pointer-events-none absolute inset-x-1 z-10 flex items-center justify-center gap-1 ${fillFace ? 'bottom-6' : 'bottom-1'}`}>
+          <div
+            className={`pointer-events-none absolute inset-x-1 z-10 flex items-center justify-center gap-1 ${fillFace ? (selected ? '' : 'bottom-6') : 'bottom-1'}`}
+            style={fillFace && selected ? { bottom: '14%' } : undefined}
+          >
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
