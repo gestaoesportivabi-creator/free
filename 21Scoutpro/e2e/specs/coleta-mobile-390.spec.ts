@@ -136,7 +136,15 @@ test.describe('coleta mobile 390x844', () => {
         && labelText('court-goal-bottom') === 'NOSSO GOL',
       );
       const recent = document.querySelector('[data-testid="recent-event-item"]');
+      const strip = document.querySelector('[data-testid="recent-events-mobile"]');
+      const courtNames = [...document.querySelectorAll('[data-player-place="court"] span:nth-of-type(2)')].map((span) => ({
+        text: (span.textContent || '').trim(),
+        font: Number.parseFloat(getComputedStyle(span).fontSize),
+        clipped: span.scrollWidth > span.clientWidth + 1 || span.scrollHeight > span.clientHeight + 1,
+      }));
       return {
+        stripBottomGap: strip ? window.innerHeight - strip.getBoundingClientRect().bottom : 0,
+        courtNames,
         scrollY: window.scrollY,
         scrollHeight: document.documentElement.scrollHeight,
         viewport,
@@ -164,6 +172,15 @@ test.describe('coleta mobile 390x844', () => {
     expect(metrics.labelsOutsideDrawing).toBe(true);
     expect(metrics.recentText).toMatch(/Gol/);
     expect(metrics.recentText).toMatch(/QA Atleta 4/);
+    expect(metrics.recentText).toMatch(/Área/);
+    expect(metrics.stripBottomGap).toBeGreaterThanOrEqual(8);
+    expect(metrics.courtNames.length).toBe(5);
+    expect(metrics.courtNames.some((item) => item.text.length > 'QA Atleta 1'.length)).toBe(true);
+    for (const item of metrics.courtNames) {
+      expect(item.font, item.text).toBeGreaterThanOrEqual(12);
+      expect(item.clipped, item.text).toBe(false);
+      expect(item.text.length, item.text).toBeGreaterThan(0);
+    }
     expect(metrics.buttonContrast.foul).toBeGreaterThanOrEqual(4.5);
     expect(metrics.buttonContrast.corner).toBeGreaterThanOrEqual(4.5);
     expect(metrics.buttonContrast.pass).toBeGreaterThanOrEqual(4.5);

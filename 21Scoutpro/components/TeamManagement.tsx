@@ -773,7 +773,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                      </div>
 
                      {/* Edit e Excluir */}
-                     <div className="absolute bottom-4 right-4 flex items-center gap-2 z-10">
+                     <div className="absolute bottom-4 right-4 flex items-center gap-3 z-10">
                          {onDeletePlayer && (
                              <button
                                 type="button"
@@ -781,10 +781,10 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                     e.stopPropagation();
                                     setPlayerToDelete(player);
                                 }}
-                                className="bg-red-500/90 hover:bg-red-500 text-white p-2 rounded-full opacity-90 hover:opacity-100 transition-opacity hover:scale-110 cursor-pointer shadow-lg"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center bg-red-500/90 hover:bg-red-500 text-white p-2.5 rounded-full opacity-90 hover:opacity-100 transition-opacity cursor-pointer shadow-lg"
                                 title="Excluir Atleta"
                              >
-                                 <Trash2 size={16} />
+                                 <Trash2 size={20} />
                              </button>
                          )}
                          <button
@@ -793,10 +793,10 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({
                                 e.stopPropagation();
                                 handleEditClick(player);
                             }}
-                            className="bg-white text-black p-2 rounded-full opacity-80 hover:opacity-100 transition-opacity hover:scale-110 cursor-pointer shadow-lg"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center bg-white text-black p-2.5 rounded-full opacity-90 hover:opacity-100 transition-opacity cursor-pointer shadow-lg"
                             title="Editar Atleta"
                          >
-                             <Edit2 size={16} />
+                             <Edit2 size={20} />
                          </button>
                      </div>
                      

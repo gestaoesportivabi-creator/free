@@ -24,12 +24,14 @@ interface DashboardNextGameCardProps {
   teamName?: string;
   /** URL do escudo vindo da aba Configurações */
   teamShieldUrl?: string;
+  onPrepare?: () => void;
 }
 
 export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
   nextMatch,
   teamName,
   teamShieldUrl,
+  onPrepare,
 }) => {
   if (!nextMatch) {
     return (
@@ -68,11 +70,12 @@ export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
           ) : null}
           <div className="min-w-0 flex-1">
             <p className="text-white font-bold text-sm leading-tight">
-              {teamName || nextMatch.team || 'Time'} x {nextMatch.opponent}
+              {nextMatch.opponent}
             </p>
             <p className="text-zinc-400 text-[11px] mt-1 flex items-center gap-1.5">
-              <Calendar size={12} className="shrink-0" /> {dateLabel}{timeLabel ? ` · ${timeLabel}` : ''}
+              <Calendar size={12} className="shrink-0" /> {dateLabel}{timeLabel ? ` · ${timeLabel}` : ' · horário a definir'}
             </p>
+            <p className="sr-only">{teamName || nextMatch.team || 'Time'} x {nextMatch.opponent}</p>
           </div>
         </div>
         {locationLabel && (
@@ -81,6 +84,16 @@ export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
             <span className="text-zinc-300 text-xs font-medium">{locationLabel}</span>
           </div>
         )}
+        {onPrepare ? (
+          <button
+            type="button"
+            data-testid="dashboard-prepare-game"
+            onClick={onPrepare}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#00f0ff] px-4 text-sm font-black uppercase tracking-wide text-black hover:bg-[#70f8ff]"
+          >
+            Preparar jogo
+          </button>
+        ) : null}
       </div>
     </div>
   );

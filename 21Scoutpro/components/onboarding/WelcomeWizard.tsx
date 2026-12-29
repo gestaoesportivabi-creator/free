@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Check, ClipboardList, Loader2, PlayCircle, Sparkles, Table2, Users } from 'lucide-react';
+import { Check, Loader2, Sparkles, Table2, Users } from 'lucide-react';
 import { Player, Position, User } from '../../types';
 import { accountApi, playersApi } from '../../services/api';
 import { RosterPaste } from './RosterPaste';
@@ -57,7 +57,7 @@ export const WelcomeWizard: React.FC<WelcomeWizardProps> = ({
   onSkip,
   existingJerseyNumbers,
 }) => {
-  const [step, setStep] = useState<StepId>(1);
+  const [step, setStep] = useState<StepId>(user.teamDisplayName?.trim() ? 2 : 1);
   const [teamName, setTeamName] = useState(user.teamDisplayName ?? '');
   const [rosterMode, setRosterMode] = useState<RosterMode | null>(null);
   const [quickRows, setQuickRows] = useState<QuickRow[]>(EMPTY_ROWS);
@@ -420,50 +420,21 @@ export const WelcomeWizard: React.FC<WelcomeWizardProps> = ({
                   <Check size={14} /> Tudo pronto
                 </p>
                 <h1 className="text-2xl sm:text-3xl font-black uppercase italic tracking-tight">
-                  Por onde quer começar?
+                  Siga pelo checklist do painel
                 </h1>
                 <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
-                  O valor do SCOUT21 aparece no primeiro jogo registado.
+                  O próximo passo fica no painel: elenco, jogo e preparação da coleta.
                 </p>
               </div>
 
-              <div className="space-y-3">
-                <button type="button" onClick={() => onFinish('live')} className={`${cardClass} border-[#00f0ff]/40 bg-[#00f0ff]/[0.04]`}>
-                  <div className="flex items-start gap-3">
-                    <PlayCircle size={20} className="text-[#00f0ff] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-bold text-sm">Vou coletar um jogo ao vivo</p>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Cronómetro, atalhos e registo por toque, da beira da quadra.
-                      </p>
-                    </div>
-                  </div>
-                </button>
-
-                <button type="button" onClick={() => onFinish('postmatch')} className={`${cardClass} border-zinc-800 bg-zinc-950/60`}>
-                  <div className="flex items-start gap-3">
-                    <ClipboardList size={20} className="text-[#00f0ff] mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-bold text-sm">Tenho uma súmula para lançar</p>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Lançamento depois do jogo, com o tempo digitado.
-                      </p>
-                    </div>
-                  </div>
-                </button>
-
-                <button type="button" onClick={() => onFinish('dashboard')} className={`${cardClass} border-zinc-800 bg-zinc-950/60`}>
-                  <div className="flex items-start gap-3">
-                    <Sparkles size={20} className="text-zinc-400 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-bold text-sm">Quero explorar primeiro</p>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Ir para o painel e olhar com calma.
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              </div>
+              <button
+                type="button"
+                data-testid="welcome-finish-checklist"
+                onClick={() => onFinish('dashboard')}
+                className="w-full bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-bold text-sm uppercase tracking-wide rounded-xl py-3.5"
+              >
+                Ir para o checklist
+              </button>
             </div>
           )}
         </div>

@@ -191,7 +191,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin, onBackToHome, onSwitchToR
                 SCOUT21
             </h1>
             <p className="text-[9px] text-zinc-200 font-light uppercase tracking-[0.25em] mt-0.5 drop-shadow-md">
-                Performance Data Intelligence e Gestão
+                Scout ao vivo e gestão do futsal
             </p>
         </div>
         

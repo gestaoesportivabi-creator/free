@@ -152,7 +152,7 @@ const emptyPhysiology = { psrMatchDay: null, pseAfterLastTraining: null, sleepMa
 
 function renderIndiceFisicoInfo(indiceFisico: ReturnType<typeof calcularIndiceFisico> | null): React.ReactNode {
     if (!indiceFisico) {
-        return <span className="text-zinc-400">IF <span className="font-bold text-[10px]">—</span></span>;
+        return <span className="text-zinc-400">Sem índice físico</span>;
     }
     if ('error' in indiceFisico) {
         return <span className="text-red-400 text-[8px] font-bold">IF inválido</span>;
@@ -2408,10 +2408,10 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                                         onDeleteMatch(item.id as string);
                                                     }
                                                 }}
-                                                className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 transition-colors"
+                                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-300 hover:text-red-400 hover:bg-red-500/10 border border-zinc-700 hover:border-red-500/30 transition-colors"
                                                 title="Excluir partida"
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={20} />
                                             </button>
                                         )}
                                         {item.type === 'scheduled' && onDeleteChampionshipMatch && item.id && (
@@ -2427,10 +2427,10 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                                         onDeleteChampionshipMatch(item.id as string);
                                                     }
                                                 }}
-                                                className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 transition-colors"
+                                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-300 hover:text-red-400 hover:bg-red-500/10 border border-zinc-700 hover:border-red-500/30 transition-colors"
                                                 title="Excluir da planilha"
                                             >
-                                                <Trash2 size={16} />
+                                                <Trash2 size={20} />
                                             </button>
                                         )}
                                         <span className="text-zinc-500 text-xs font-bold">{formatDate(item.date)}</span>
@@ -2586,7 +2586,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         Selecionar todos
                                     </button>
                                 </div>
-                                <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
+                                <p className="text-zinc-400 text-xs mb-3">Borda vermelha: suspenso. Ambulância: lesionado. Alerta amarelo: pendurado. Toque no atleta para escolher.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                                     {prepAthletesVisible(players || []).map((player) => {
                                         const id = String(player.id).trim();
@@ -2791,7 +2791,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         Selecionar todos
                                     </button>
                                 </div>
-                                <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
+                                <p className="text-zinc-400 text-xs mb-3">Borda vermelha: suspenso. Ambulância: lesionado. Alerta amarelo: pendurado. Toque no atleta para escolher.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                                     {prepAthletesVisible(players).map((player) => {
                                         const id = String(player.id).trim();
@@ -2987,7 +2987,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         Selecionar todos
                                     </button>
                                 </div>
-                                <p className="text-zinc-400 text-xs mb-3">Suspensos (borda vermelha), lesão ativa (ambulância, borda laranja) e pendurados (alerta, borda amarela). Clique no card para selecionar.</p>
+                                <p className="text-zinc-400 text-xs mb-3">Borda vermelha: suspenso. Ambulância: lesionado. Alerta amarelo: pendurado. Toque no atleta para escolher.</p>
                                 <div className="max-h-[24rem] overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                                     {prepAthletesVisible(players).map((player) => {
                                         const id = String(player.id).trim();

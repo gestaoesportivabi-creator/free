@@ -276,6 +276,20 @@ export const PseTab: React.FC<PseTabProps> = ({
         <p className="text-zinc-400 text-xs font-bold mb-4 leading-relaxed">
           PSE é a Percepção Subjetiva de Esforço. A escala vai de 0 a 10: 0 é repouso e 10 é o esforço máximo. Preencha por atleta em cada treino ou jogo. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
+        {(() => {
+          const lastGame = [...filteredEvents].reverse().find((event) => event.type === 'jogo');
+          if (!lastGame) return null;
+          return (
+            <button
+              type="button"
+              data-testid="pse-last-match"
+              onClick={() => setExpandedKey(lastGame.eventKey)}
+              className="mb-4 min-h-11 rounded-lg border border-zinc-700 px-3 text-xs font-bold uppercase text-zinc-100"
+            >
+              Abrir a última partida
+            </button>
+          );
+        })()}
 
         <div className="flex flex-col gap-3 mb-4 bg-zinc-900/50 rounded-xl p-3 border border-zinc-800 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">

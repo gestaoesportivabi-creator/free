@@ -27,7 +27,7 @@ export const Hero: React.FC<HeroProps> = ({ goToSignup }) => (
           Seu elenco está pronto para treinar forte hoje?
         </h1>
         <p className="landing-body-medium text-lg md:text-xl text-zinc-400 leading-relaxed max-w-lg">
-          O SCOUT21 responde com carga, sono e bem-estar de cada atleta — não com achismo.
+          Futsal com scout ao vivo na beira da quadra. O SCOUT21 também acompanha carga, sono e bem-estar de cada atleta.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 sm:items-center pt-1">
           <a

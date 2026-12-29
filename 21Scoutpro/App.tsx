@@ -2156,6 +2156,12 @@ export default function App() {
       setCurrentRoute('login');
       return null;
     }
+    if (!isInitializing && players.length > 0) {
+      setActiveTab('dashboard');
+      setCurrentRoute('app');
+      window.history.replaceState({}, '', '/dashboard');
+      return null;
+    }
     return (
       <WelcomeWizard
         user={currentUser}
@@ -2165,12 +2171,12 @@ export default function App() {
         onSkip={() => {
           setActiveTab('dashboard');
           setCurrentRoute('app');
+          window.history.pushState({}, '', '/dashboard');
         }}
-        onFinish={(destination) => {
-          // A carga de dados é disparada pelo efeito que observa currentUser +
-          // activeTab; basta escolher a aba de destino e trocar de rota.
-          setActiveTab(destination === 'dashboard' ? 'dashboard' : 'table');
+        onFinish={() => {
+          setActiveTab('dashboard');
           setCurrentRoute('app');
+          window.history.pushState({}, '', '/dashboard');
         }}
       />
     );
@@ -2633,7 +2639,7 @@ export default function App() {
                 >
                   CENTRAL DE INFORMAÇÕES
                 </h1>
-                <p className="text-zinc-400 text-sm mt-1">Indicadores e status operacional do clube.</p>
+                <p className="text-zinc-400 text-sm mt-1">O que o time precisa ver antes do próximo jogo.</p>
               </header>
 
               <section className="shrink-0">
@@ -2660,7 +2666,8 @@ export default function App() {
               <FirstMatchOnboarding
                 hasTeam={Boolean(overviewTeamSettings.teamName.trim())}
                 playerCount={players.length}
-                matchCount={matches.length}
+                matchCount={Math.max(matches.length, championshipMatches.length)}
+                collectionStarted={matches.some((match) => match.status === 'em_andamento' || match.status === 'encerrado' || (match.postMatchEventCount ?? 0) > 0)}
                 onOpenSettings={() => handleTabChange('settings')}
                 onOpenSquad={() => handleTabChange('team')}
                 onCreateFirstMatch={() => {
@@ -2668,6 +2675,15 @@ export default function App() {
                   window.setTimeout(() => {
                     document.querySelector('[data-testid="dashboard-new-game-open"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
                   }, 50);
+                }}
+                onPrepareCollection={() => {
+                  const next = overviewStats.nextMatch;
+                  if (next?.id) {
+                    stashOpenPrep(championshipPrepOpenRequest(next, matches, championshipMatches));
+                    handleTabChange('table');
+                    return;
+                  }
+                  handleTabChange('table');
                 }}
               />
 
@@ -2698,6 +2714,12 @@ export default function App() {
                   players={players}
                   teamName={overviewTeamSettings.teamName}
                   teamShieldUrl={overviewTeamSettings.teamShieldUrl}
+                  onPrepare={overviewStats.nextMatch?.id ? () => {
+                    const next = overviewStats.nextMatch;
+                    if (!next?.id) return;
+                    stashOpenPrep(championshipPrepOpenRequest(next, matches, championshipMatches));
+                    handleTabChange('table');
+                  } : undefined}
                 />
               </section>
 

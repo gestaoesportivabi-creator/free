@@ -37,7 +37,7 @@ function player(id: string, name: string, jersey: number, position: Player['posi
 }
 
 const PLAYERS: Player[] = [
-  player('p1', 'QA Atleta 1', 1, 'Goleiro'),
+  player('p1', 'Leonardo Ferreira', 1, 'Goleiro'),
   player('p2', 'QA Atleta 2', 2, 'Fixo'),
   player('p3', 'QA Atleta 3', 3, 'Ala'),
   player('p4', 'QA Atleta 4', 4, 'Ala'),

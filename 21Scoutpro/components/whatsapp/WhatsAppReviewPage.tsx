@@ -34,7 +34,7 @@ const AJUDA = 'text-sm leading-relaxed text-zinc-400';
 const ROTULO = 'block text-sm font-medium text-zinc-300';
 const CAMPO =
   'mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-base text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#00f0ff]/50';
-const CHECKBOX = 'h-5 w-5 shrink-0 rounded border-zinc-600 accent-[#00f0ff]';
+const CHECKBOX = 'h-7 w-7 shrink-0 rounded border-zinc-600 accent-[#00f0ff]';
 const CHECK_LABEL = 'flex min-h-[44px] items-center gap-3 text-sm leading-snug text-zinc-100';
 const BOTAO_LANCE =
   'min-h-[44px] w-full sm:w-auto px-4 rounded-lg text-sm font-bold flex items-center justify-center gap-1';
@@ -293,7 +293,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           className="rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"
           data-testid="aviso-sintetico"
         >
-          Exemplo para treinar a revisão. Não é partida real e nada é gravado.
+          Exemplo de treino. Nada é gravado.
         </div>
 
         <label className={ROTULO}>
@@ -334,7 +334,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         <section className={SECAO}>
           <h2 className={TITULO}>Cor do time</h2>
           <p className={AJUDA}>
-            O técnico diz qual cor é a do time dele. Sem isso, nada é publicado.
+            Marque a cor do seu time.
           </p>
           <div className="flex flex-wrap gap-2">
             {jogo.cores.map((cor) => (
@@ -384,8 +384,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         <section className={SECAO}>
           <h2 className={TITULO}>Posse estimada</h2>
           <p className={AJUDA}>
-            Estimativa do vídeo. Campo vazio significa que a posse não foi medida. Sem os dois
-            tempos, a posse fica de fora do scout e não entra como zero.
+            Campo vazio: a posse não foi medida.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className={ROTULO}>
@@ -641,7 +640,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             type="button"
             data-testid="confirmar-revisao"
             onClick={confirmarRevisao}
-            className="min-h-[44px] w-full sm:w-auto px-4 rounded-lg bg-[#00f0ff] text-black font-black uppercase tracking-wider text-sm"
+            className="min-h-14 w-full px-5 rounded-lg bg-[#00f0ff] text-black font-black uppercase tracking-wider text-base"
           >
             Confirmar revisão
           </button>

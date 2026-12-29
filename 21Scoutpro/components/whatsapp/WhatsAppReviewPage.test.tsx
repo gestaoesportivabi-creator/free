@@ -88,7 +88,7 @@ describe('tela de revisão do WhatsApp', () => {
   it('mostra fixture sintética, esconde passe e não trata rastreio como atleta', () => {
     render();
     expect(container.querySelector('[data-testid="aviso-sintetico"]')?.textContent).toMatch(
-      /Não é partida real/i,
+      /Nada é gravado/i,
     );
     expect(container.textContent).not.toMatch(/Joinville|Jaraguá/i);
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
@@ -116,7 +116,7 @@ describe('tela de revisão do WhatsApp', () => {
     expect(posse?.className).toMatch(/min-h-\[44px\]/);
     expect(seletor?.className).toMatch(/min-h-\[44px\]/);
     expect(aceitar?.className).toMatch(/min-h-\[44px\]/);
-    expect(confirmar?.className).toMatch(/min-h-\[44px\]/);
+    expect(confirmar?.className).toMatch(/min-h-14/);
   });
 
   it('edita posse e troca o atleta do lance', () => {

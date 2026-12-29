@@ -100,7 +100,7 @@ export function LiveScoutCourt({
             selected ? 'text-white' : 'text-emerald-100/70'
           }`}
         >
-          {prompt}
+          {hover && !selected ? shotOriginZoneById(hover).label : prompt}
         </p>
         {selected && onClearZone ? (
           <button
@@ -128,7 +128,7 @@ export function LiveScoutCourt({
           {topGoal}
         </p>
       ) : null}
-      <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-full w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
+      <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-[min(100%,448px)] w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
         <svg
           viewBox={landscape ? LANDSCAPE_VIEWBOX : COURT_VIEWBOX}
           preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
@@ -289,16 +289,31 @@ export function LiveScoutCourt({
             </linearGradient>
           </defs>
           </g>
+          {fillFace ? null : (
+          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.62)" fontSize={landscape ? 8 : 8} fontWeight={600} textAnchor="middle">
+            {SHOT_ORIGIN_ZONES.map((zone) => {
+              const anchor = COURT_ZONE_ANCHORS[zone.id];
+              const logical = logicalZone(zone.id);
+              const x = landscape ? anchor.y - 100 : anchor.x;
+              const y = landscape ? 300 - anchor.x : anchor.y + (zone.id === 'CENTRO' ? 16 : 12);
+              return (
+                <text key={`label-${zone.id}`} x={x} y={landscape ? y + 12 : y} dominantBaseline="middle">
+                  {shotOriginZoneById(logical).short}
+                </text>
+              );
+            })}
+          </g>
+          )}
         </svg>
         {(fillFace || landscape) && interactive ? (
           <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
-                selected || landscape ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
+                selected || (landscape && hover) ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
               }`}
             >
-              {prompt}
+              {hover && !selected ? shotOriginZoneById(hover).label : prompt}
             </p>
             {selected && onClearZone ? (
               <button

@@ -121,6 +121,19 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
 
                     <div className="flex flex-col">
                         <label className="text-[10px] text-zinc-500 font-bold uppercase mb-1">Partida</label>
+                        {matches.length > 0 ? (
+                            <button
+                                type="button"
+                                data-testid="ranking-last-match"
+                                onClick={() => {
+                                    const last = [...matches].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+                                    if (last) setMatchFilter(last.id);
+                                }}
+                                className="mb-1 min-h-9 rounded-lg border border-zinc-700 px-2 text-[11px] font-bold uppercase text-zinc-200"
+                            >
+                                Última partida
+                            </button>
+                        ) : null}
                         <select
                             value={matchFilter}
                             onChange={(e) => setMatchFilter(e.target.value)}
@@ -177,8 +190,8 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
                             </div>
                             <div className="text-center">
                                 <p className="text-xs font-bold text-white truncate max-w-[9.5rem]" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</p>
-                                <p className={`text-[10px] font-black ${currentStatConfig?.color} tracking-wider`}>
-                                    {player.value} <span className="opacity-60 text-[8px] uppercase">{currentStatConfig?.label.split(' ')[0]}</span>
+                                <p className={`text-2xl font-black ${currentStatConfig?.color} tracking-wider`}>
+                                    {player.value} <span className="opacity-60 text-xs uppercase">{currentStatConfig?.label.split(' ')[0]}</span>
                                 </p>
                             </div>
                         </div>

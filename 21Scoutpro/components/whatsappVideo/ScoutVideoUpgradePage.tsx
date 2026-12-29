@@ -32,8 +32,7 @@ export const ScoutVideoUpgradePage: React.FC = () => {
           data-testid="scout-video-cobranca-desligada"
           className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-50"
         >
-          A cobrança está desligada. Esta página não pede cartão, não manda Pix e não
-          abre checkout. O robô do WhatsApp também não cobra.
+          Esta página não cobra. Não pedimos cartão nem Pix, e o WhatsApp também não cobra.
         </div>
 
         <section className="space-y-3">
@@ -73,8 +72,7 @@ export const ScoutVideoUpgradePage: React.FC = () => {
         <section className="rounded-2xl border border-zinc-800 bg-black/40 p-5 space-y-4">
           <h2 className="text-lg font-bold">Como seguir</h2>
           <p className="text-sm leading-relaxed text-zinc-400">
-            Fale com a gente no {NUMERO_HUMANO}. Quem marca o plano como pago é o atendimento
-            humano. Esta tela não cobra.
+            Para liberar o plano, fale com a gente no {NUMERO_HUMANO}. Uma pessoa da equipe confirma o pagamento. Esta tela não cobra.
           </p>
           <a
             href={UPGRADE_CTA_HREF}
