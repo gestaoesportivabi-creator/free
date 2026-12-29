@@ -120,15 +120,15 @@ export function LiveScoutCourt({
         ) : null}
       </div>
       ) : null}
-      {fillFace ? (
-        <p
-          data-testid="court-goal-top"
-          className="shrink-0 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
-        >
-          {topGoal}
-        </p>
-      ) : null}
       <div className={`relative overflow-hidden ${landscape ? 'aspect-[452/236] h-full max-h-full w-auto max-w-full' : 'w-full'} ${fillFace ? 'min-h-0 flex-1' : landscape ? '' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
+        {fillFace ? (
+          <p
+            data-testid="court-goal-top"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-[#04140c]/80 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+          >
+            {topGoal}
+          </p>
+        ) : null}
         <svg
           viewBox={landscape ? LANDSCAPE_VIEWBOX : COURT_VIEWBOX}
           preserveAspectRatio={fillFace ? 'none' : 'xMidYMid meet'}
@@ -289,7 +289,8 @@ export function LiveScoutCourt({
             </linearGradient>
           </defs>
           </g>
-          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.78)" fontSize={fillFace ? 7 : landscape ? 8 : 8} fontWeight={700} textAnchor="middle">
+          {fillFace ? null : (
+          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.78)" fontSize={landscape ? 8 : 8} fontWeight={700} textAnchor="middle">
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               const logical = logicalZone(zone.id);
@@ -310,7 +311,30 @@ export function LiveScoutCourt({
               );
             })}
           </g>
+          )}
         </svg>
+        {fillFace ? (
+          <div data-testid="court-zone-labels" className="pointer-events-none absolute inset-0 z-[5]">
+            {SHOT_ORIGIN_ZONES.map((zone) => {
+              const anchor = COURT_ZONE_ANCHORS[zone.id];
+              const logical = logicalZone(zone.id);
+              const left = ((anchor.x + 18) / 236) * 100;
+              const top = ((anchor.y + 26 + (zone.id === 'CENTRO' ? 18 : 10)) / 452) * 100;
+              const wing = zone.id.startsWith('LAT_');
+              return (
+                <span
+                  key={`mobile-label-${zone.id}`}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 text-center text-[11px] font-bold leading-tight text-[#f7f4ea] [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${
+                    wing ? 'w-[4.6rem]' : 'w-[6.4rem]'
+                  }`}
+                  style={{ left: `${left}%`, top: `${top}%` }}
+                >
+                  {shotOriginZoneById(logical).mobile}
+                </span>
+              );
+            })}
+          </div>
+        ) : null}
         {(fillFace || landscape) && interactive ? (
           <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">
             <p
@@ -348,15 +372,15 @@ export function LiveScoutCourt({
             </div>
           </div>
         ) : null}
+        {fillFace ? (
+          <p
+            data-testid="court-goal-bottom"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-[#04140c]/80 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+          >
+            {bottomGoal}
+          </p>
+        ) : null}
       </div>
-      {fillFace ? (
-        <p
-          data-testid="court-goal-bottom"
-          className="shrink-0 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
-        >
-          {bottomGoal}
-        </p>
-      ) : null}
       </div>
       {landscape ? (
         <p

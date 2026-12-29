@@ -95,7 +95,9 @@ describe('tela de revisão do WhatsApp', () => {
     expect(container.querySelector('[data-testid="placar-nosso"]')).toBeNull();
     expect(container.querySelector('[data-testid="tabela-tracks"]')).toBeNull();
     expect(container.querySelector('[data-testid="lista-lances"]')).toBeNull();
-    expect(container.querySelector('[data-testid="confirmar-revisao"]')?.textContent).toMatch(/Confirmar revisão/);
+    expect(container.querySelector('[data-testid="revisao-proximo"]')?.textContent).toMatch(/Seguir para o placar/);
+    expect(container.querySelector('[data-testid="revisao-proximo"]')?.className).toMatch(/bg-\[#00f0ff\]/);
+    expect(container.querySelector('[data-testid="confirmar-revisao"]')?.className).not.toMatch(/bg-\[#00f0ff\]/);
     click('revisao-passo-3');
     expect(container.querySelector('[data-testid="passes-ocultos"]')?.textContent).toMatch(
       /passes do vídeo não entram nesta revisão/i,
@@ -116,13 +118,18 @@ describe('tela de revisão do WhatsApp', () => {
   it('campos e botões têm altura confortável no celular', () => {
     render();
     const seletor = container.querySelector('[data-testid="seletor-jogo"]');
-    const confirmar = container.querySelector('[data-testid="confirmar-revisao"]');
+    const proximo = container.querySelector('[data-testid="revisao-proximo"]');
     expect(seletor?.className).toMatch(/min-h-\[44px\]/);
-    expect(confirmar?.className).toMatch(/min-h-14/);
+    expect(proximo?.className).toMatch(/min-h-14/);
+    expect(proximo?.className).toMatch(/bg-\[#00f0ff\]/);
     click('revisao-passo-2');
     const posse = container.querySelector('[data-testid="posse-com"]');
     expect(posse?.className).toMatch(/min-h-\[44px\]/);
+    expect(container.querySelector('[data-testid="revisao-proximo"]')?.textContent).toMatch(/Seguir para os lances/);
     click('revisao-passo-3');
+    const confirmar = container.querySelector('[data-testid="confirmar-revisao"]');
+    expect(confirmar?.className).toMatch(/min-h-14/);
+    expect(confirmar?.className).toMatch(/bg-\[#00f0ff\]/);
     const aceitar = container.querySelector('[data-testid="aceitar-lance-troca-1"]');
     expect(aceitar?.className).toMatch(/min-h-\[44px\]/);
   });
@@ -149,6 +156,7 @@ describe('tela de revisão do WhatsApp', () => {
 
   it('confirmar sem cor, placar e gol decidido não publica', () => {
     render();
+    click('revisao-passo-3');
     click('confirmar-revisao');
     const resultado = container.querySelector('[data-testid="resultado-proposta"]');
     expect(resultado?.textContent).toMatch(/bloqueada/i);
@@ -175,6 +183,7 @@ describe('tela de revisão do WhatsApp', () => {
     click('aceitar-lance-troca-1');
     click('rejeitar-lance-desarme-1');
     click('rejeitar-lance-gol-1');
+    click('revisao-passo-3');
     click('confirmar-revisao');
 
     expect(container.querySelector('[data-testid="proposta-permitido"]')?.textContent).toMatch(

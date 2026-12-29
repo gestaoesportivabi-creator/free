@@ -16,6 +16,11 @@ function isConcededGoal(event: PostMatchEvent): boolean {
   return event.isOpponentGoal === true || event.subtipo === 'Contra' || event.subtipo === 'Sofrido';
 }
 
+function isTackle(event: PostMatchEvent): boolean {
+  if (event.action === 'tackle') return true;
+  return (event.tipo || '').toLowerCase().includes('desarme');
+}
+
 function actionLabel(event: PostMatchEvent): string {
   if (isConcededGoal(event)) {
     return event.subtipo === 'Contra' ? 'Gol contra' : 'Gol sofrido';
@@ -53,7 +58,9 @@ export function listPostMatchEvents(
         ? shotOriginZoneLabel(zoneId)
         : isConcededGoal(event)
           ? 'Sem região · entra na contagem e fica fora do mapa'
-          : '—',
+          : isTackle(event)
+            ? 'Ficou sem região'
+            : '—',
       assist,
     };
   });

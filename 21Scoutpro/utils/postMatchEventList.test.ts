@@ -52,6 +52,19 @@ describe('lista de lances do pós-jogo', () => {
     expect(rows[0].zone).toBe('Sem região · entra na contagem e fica fora do mapa');
   });
 
+  it('desarme sem zona diz que ficou sem região', () => {
+    const tackle: PostMatchEvent = {
+      ...goal,
+      id: 't1',
+      action: 'tackle',
+      tipo: 'Desarme',
+      subtipo: 'Com bola',
+      shotOriginZone: undefined,
+    };
+    const rows = listPostMatchEvents([tackle]);
+    expect(rows[0].zone).toBe('Ficou sem região');
+  });
+
   it('chute com apelido automático mostra o nome completo do elenco', () => {
     const shot: PostMatchEvent = {
       ...goal,

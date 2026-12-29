@@ -173,7 +173,7 @@ test.describe('coleta mobile 390x844', () => {
     expect(metrics.recentText).toMatch(/Gol/);
     expect(metrics.recentText).toMatch(/QA Atleta 4/);
     expect(metrics.recentText).toMatch(/Área/);
-    expect(metrics.stripBottomGap).toBeGreaterThanOrEqual(8);
+    expect(metrics.stripBottomGap).toBeGreaterThanOrEqual(24);
     expect(metrics.courtNames.length).toBe(5);
     expect(metrics.courtNames.some((item) => item.text.length > 'QA Atleta 1'.length)).toBe(true);
     for (const item of metrics.courtNames) {

@@ -32,17 +32,17 @@ export const COURT = {
 const AREA_SHOULDER_Y = Math.sqrt(COURT.areaRadius ** 2 - (COURT.leftPost - COURT.wing) ** 2);
 
 export const SHOT_ORIGIN_ZONES = [
-  { id: 'AREA_ADV', short: 'Área adv.', label: 'Área adversária' },
-  { id: 'ENTRE_ADV', short: '10 m adv.', label: 'Entre a área e os 10 m, no ataque' },
-  { id: 'LAT_AT_ESQ', short: 'Lat. at. E', label: 'Lateral esquerda de ataque' },
-  { id: 'LAT_AT_DIR', short: 'Lat. at. D', label: 'Lateral direita de ataque' },
-  { id: 'FAIXA_AT', short: 'Faixa at.', label: 'Faixa central de ataque' },
-  { id: 'CENTRO', short: 'Centro', label: 'Círculo central' },
-  { id: 'FAIXA_DF', short: 'Faixa def.', label: 'Faixa central de defesa' },
-  { id: 'LAT_DF_ESQ', short: 'Lat. def. E', label: 'Lateral esquerda de defesa' },
-  { id: 'LAT_DF_DIR', short: 'Lat. def. D', label: 'Lateral direita de defesa' },
-  { id: 'ENTRE_DEF', short: '10 m nosso', label: 'Entre a área e os 10 m, na defesa' },
-  { id: 'AREA_DEF', short: 'Nossa área', label: 'Nossa área' },
+  { id: 'AREA_ADV', short: 'Área adv.', mobile: 'Área adversária', label: 'Área adversária' },
+  { id: 'ENTRE_ADV', short: '10 m adv.', mobile: '10 m do ataque', label: 'Entre a área e os 10 m, no ataque' },
+  { id: 'LAT_AT_ESQ', short: 'Lat. at. E', mobile: 'Lateral ataque E', label: 'Lateral esquerda de ataque' },
+  { id: 'LAT_AT_DIR', short: 'Lat. at. D', mobile: 'Lateral ataque D', label: 'Lateral direita de ataque' },
+  { id: 'FAIXA_AT', short: 'Faixa at.', mobile: 'Faixa de ataque', label: 'Faixa central de ataque' },
+  { id: 'CENTRO', short: 'Centro', mobile: 'Centro', label: 'Círculo central' },
+  { id: 'FAIXA_DF', short: 'Faixa def.', mobile: 'Faixa de defesa', label: 'Faixa central de defesa' },
+  { id: 'LAT_DF_ESQ', short: 'Lat. def. E', mobile: 'Lateral defesa E', label: 'Lateral esquerda de defesa' },
+  { id: 'LAT_DF_DIR', short: 'Lat. def. D', mobile: 'Lateral defesa D', label: 'Lateral direita de defesa' },
+  { id: 'ENTRE_DEF', short: '10 m nosso', mobile: '10 m da defesa', label: 'Entre a área e os 10 m, na defesa' },
+  { id: 'AREA_DEF', short: 'Nossa área', mobile: 'Nossa área', label: 'Nossa área' },
 ] as const;
 
 export type ShotOriginZone = (typeof SHOT_ORIGIN_ZONES)[number]['id'];

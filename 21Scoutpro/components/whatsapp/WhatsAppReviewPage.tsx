@@ -656,17 +656,6 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
         </>
         )}
 
-        {passo < 3 ? (
-          <button
-            type="button"
-            data-testid="revisao-proximo"
-            onClick={() => setPasso((atual) => (atual === 1 ? 2 : 3))}
-            className="min-h-[44px] w-full rounded-lg border border-zinc-700 px-4 text-sm font-bold text-zinc-100"
-          >
-            {passo === 1 ? 'Seguir para o placar' : 'Seguir para os lances'}
-          </button>
-        ) : null}
-
         {bloqueiosPrevios.length > 0 && (
           <div
             className="rounded-xl border border-amber-700/50 bg-amber-950/20 px-4 py-3 space-y-2"
@@ -680,25 +669,6 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
             </ul>
           </div>
         )}
-
-        <div className="flex flex-col sm:flex-row gap-2 pb-4">
-          <button
-            type="button"
-            data-testid="confirmar-revisao"
-            onClick={confirmarRevisao}
-            className="min-h-14 w-full px-5 rounded-lg bg-[#00f0ff] text-black font-black uppercase tracking-wider text-base"
-          >
-            Confirmar revisão
-          </button>
-          <button
-            type="button"
-            data-testid="rejeitar-revisao"
-            onClick={rejeitarRevisao}
-            className="min-h-[44px] w-full sm:w-auto px-4 rounded-lg border border-zinc-700 text-sm font-bold"
-          >
-            Rejeitar análise
-          </button>
-        </div>
 
         {proposta && (
           <section
@@ -729,6 +699,53 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           </section>
         )}
       </main>
+
+      <div
+        className="shrink-0 border-t border-zinc-800 bg-black px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        data-testid="revisao-acoes"
+      >
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">
+          {passo < 3 ? (
+            <button
+              type="button"
+              data-testid="revisao-proximo"
+              onClick={() => setPasso((atual) => (atual === 1 ? 2 : 3))}
+              className="min-h-14 w-full rounded-lg bg-[#00f0ff] px-5 text-base font-black uppercase tracking-wider text-black"
+            >
+              {passo === 1 ? 'Seguir para o placar' : 'Seguir para os lances'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="confirmar-revisao"
+              onClick={confirmarRevisao}
+              className="min-h-14 w-full rounded-lg bg-[#00f0ff] px-5 text-base font-black uppercase tracking-wider text-black"
+            >
+              Confirmar revisão
+            </button>
+          )}
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {passo < 3 ? (
+              <button
+                type="button"
+                data-testid="confirmar-revisao"
+                onClick={confirmarRevisao}
+                className="min-h-[44px] w-full rounded-lg border border-zinc-700 px-4 text-sm font-bold text-zinc-200 sm:w-auto"
+              >
+                Confirmar revisão
+              </button>
+            ) : null}
+            <button
+              type="button"
+              data-testid="rejeitar-revisao"
+              onClick={rejeitarRevisao}
+              className="min-h-[44px] w-full rounded-lg border border-zinc-700 px-4 text-sm font-bold sm:w-auto"
+            >
+              Rejeitar análise
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
