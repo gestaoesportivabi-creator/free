@@ -70,6 +70,7 @@ test.describe('coleta mobile 390x844', () => {
         'event-selector-pass',
         'event-selector-shot',
         'undo-last-event',
+        'recent-event-item',
       ].map((id) => {
         const box = rectOf(`[data-testid="${id}"]`);
         return { id, box, inside: inside(box) };
@@ -96,14 +97,45 @@ test.describe('coleta mobile 390x844', () => {
           const r = el.getBoundingClientRect();
           return { id: el.getAttribute('data-testid'), min: Math.min(r.width, r.height) };
         });
-      const goalsInsideFace = Boolean(
-        faceBox
+      const surface = rectOf('[data-testid="court-playing-surface"]');
+      const labelText = (id: string) => (document.querySelector(`[data-testid="${id}"]`)?.textContent || '').replace(/\s+/g, ' ').trim();
+      const clipped = (id: string) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return true;
+        const r = el.getBoundingClientRect();
+        return r.height < 10 || r.width < 40 || el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+      };
+      const luminance = (color: string) => {
+        const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (!m) return 0;
+        const lin = [m[1], m[2], m[3]].map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      };
+      const contrast = (id: string) => {
+        const el = document.querySelector(`[data-testid="${id}"]`);
+        if (!el) return 0;
+        const style = getComputedStyle(el);
+        const fg = luminance(style.color);
+        const bg = luminance(style.backgroundColor);
+        const lighter = Math.max(fg, bg);
+        const darker = Math.min(fg, bg);
+        return (lighter + 0.05) / (darker + 0.05);
+      };
+      const labelsOutsideDrawing = Boolean(
+        surface
         && goalTop
         && goalBottom
-        && goalTop.top >= faceBox.top - 0.5
-        && goalBottom.bottom <= faceBox.bottom + 0.5
-        && goalTop.bottom <= goalBottom.top,
+        && goalTop.bottom <= surface.top + 0.5
+        && goalBottom.top >= surface.bottom - 0.5
+        && !clipped('court-goal-top')
+        && !clipped('court-goal-bottom')
+        && labelText('court-goal-top') === 'GOL ADVERSÁRIO'
+        && labelText('court-goal-bottom') === 'NOSSO GOL',
       );
+      const recent = document.querySelector('[data-testid="recent-event-item"]');
       return {
         scrollY: window.scrollY,
         scrollHeight: document.documentElement.scrollHeight,
@@ -113,8 +145,15 @@ test.describe('coleta mobile 390x844', () => {
         required,
         actions,
         zones,
-        goalsInsideFace,
+        labelsOutsideDrawing,
         clockInside: inside(clockBox),
+        recentText: (recent?.textContent || '').replace(/\s+/g, ' ').trim(),
+        buttonContrast: {
+          foul: contrast('event-selector-foul'),
+          corner: contrast('event-selector-corner'),
+          pass: contrast('event-selector-pass'),
+          shot: contrast('event-selector-shot'),
+        },
       };
     });
 
@@ -122,7 +161,13 @@ test.describe('coleta mobile 390x844', () => {
     expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.viewport.height + 1);
     expect(metrics.faceBox).toBeTruthy();
     expect(metrics.faceRatio).toBeGreaterThanOrEqual(0.9);
-    expect(metrics.goalsInsideFace).toBe(true);
+    expect(metrics.labelsOutsideDrawing).toBe(true);
+    expect(metrics.recentText).toMatch(/Gol/);
+    expect(metrics.recentText).toMatch(/QA Atleta 4/);
+    expect(metrics.buttonContrast.foul).toBeGreaterThanOrEqual(4.5);
+    expect(metrics.buttonContrast.corner).toBeGreaterThanOrEqual(4.5);
+    expect(metrics.buttonContrast.pass).toBeGreaterThanOrEqual(4.5);
+    expect(metrics.buttonContrast.shot).toBeGreaterThanOrEqual(4.5);
     expect(metrics.clockInside).toBe(true);
     expect(metrics.faceBox!.top).toBeGreaterThanOrEqual(0);
     expect(metrics.faceBox!.bottom).toBeLessThanOrEqual(metrics.viewport.height);
@@ -137,6 +182,11 @@ test.describe('coleta mobile 390x844', () => {
       expect(action.overlapsCourt, action.id).toBe(false);
       expect(action.overlapsClock, action.id).toBe(false);
       expect(action.box!.top, action.id).toBeGreaterThanOrEqual(metrics.faceBox!.bottom - 1);
+    }
+    const goalBottom = await page.getByTestId('court-goal-bottom').evaluate((el) => el.getBoundingClientRect().bottom);
+    for (const id of ['event-selector-foul', 'event-selector-corner', 'event-selector-pass', 'event-selector-shot']) {
+      const top = await page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().top);
+      expect(top, id).toBeGreaterThanOrEqual(goalBottom - 1);
     }
     expect(metrics.zones.length).toBeGreaterThanOrEqual(11);
     for (const zone of metrics.zones) {

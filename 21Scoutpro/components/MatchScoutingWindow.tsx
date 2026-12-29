@@ -4196,7 +4196,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       >
         <span className="tabular-nums leading-none">{displayNum}</span>
         {place === 'court' && (
-          <span className="max-w-full whitespace-normal break-words text-center text-[11px] font-bold leading-tight normal-case text-white lg:max-w-none lg:text-left lg:text-[12px]">{labelName}</span>
+          <span className="max-w-full truncate whitespace-nowrap text-center text-[11px] font-bold leading-tight normal-case text-white lg:max-w-none lg:whitespace-normal lg:break-words lg:text-left lg:text-[12px]">{labelName}</span>
         )}
         {isGk && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-900 text-[9px] ring-1 ring-amber-500/80" aria-hidden>🥅</span>
@@ -4400,12 +4400,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
 
         {/* DADOS DA PARTIDA - placar centralizado e botão sair na mesma box */}
         <div className="bg-zinc-950 border-b border-zinc-800 p-1 sm:p-1.5 shrink-0 max-lg:py-0.5">
-          <div className="mb-0.5 flex items-center justify-between gap-2 sm:mb-1">
+          <div className="mb-0.5 flex items-center justify-between gap-2 max-lg:hidden sm:mb-1">
             {isRealtimePage ? (
               <button
                 type="button"
                 onClick={() => { void handleBackToCalendar(); }}
-                data-testid={showLineupModal ? undefined : 'realtime-back-calendar'}
+                data-testid={showLineupModal || isNarrowViewport ? undefined : 'realtime-back-calendar'}
                 className="flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 hover:text-white font-bold uppercase text-[10px] px-2 py-1 rounded-xl transition-colors sm:gap-2 sm:text-xs sm:px-3 sm:py-2"
               >
                 <ArrowLeft size={16} /> Voltar ao Calendário
@@ -4425,14 +4425,37 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             {/* Placar: nome na mesma linha dos gols (nomes pro lado de fora), gols centralizados, faltas abaixo */}
             <div className="flex flex-col items-center gap-1 w-full">
               {/* Linha 1: Nome (fora) | Gols centralizados | Nome (fora) */}
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 w-full max-w-md">
-                <p className="text-zinc-300 text-xs font-normal uppercase truncate text-right">{teamName.toUpperCase()}</p>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 w-full max-w-md max-lg:max-w-none">
+                <div className="flex min-w-0 items-center justify-end gap-1">
+                  {isRealtimePage ? (
+                    <button
+                      type="button"
+                      onClick={() => { void handleBackToCalendar(); }}
+                      data-testid={showLineupModal || !isNarrowViewport ? undefined : 'realtime-back-calendar'}
+                      className="shrink-0 rounded-full border border-zinc-700 bg-zinc-800 p-1 text-zinc-200 lg:hidden"
+                      title="Voltar ao Calendário"
+                    >
+                      <ArrowLeft size={16} />
+                    </button>
+                  ) : null}
+                  <p className="text-zinc-300 text-xs font-normal uppercase truncate text-right">{teamName.toUpperCase()}</p>
+                </div>
                 <div className="flex items-center justify-center gap-3">
                   <p data-testid="score-us" className="text-[#00f0ff] text-xl font-black font-mono min-w-[1.5rem] text-center sm:text-2xl">{goalsFor}</p>
                   <span className="text-zinc-600 text-lg font-black sm:text-xl">x</span>
                   <p data-testid="score-opponent" className="text-red-400 text-xl font-black font-mono min-w-[1.5rem] text-center sm:text-2xl">{goalsAgainst}</p>
                 </div>
-                <p className="text-zinc-300 text-xs font-normal uppercase truncate text-left">{(match.opponent || 'Adversário').toUpperCase()}</p>
+                <div className="flex min-w-0 items-center justify-between gap-1">
+                  <p className="text-zinc-300 text-xs font-normal uppercase truncate text-left">{(match.opponent || 'Adversário').toUpperCase()}</p>
+                  <button
+                    type="button"
+                    onClick={handleCloseWithSilentSave}
+                    className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 p-1 text-white lg:hidden"
+                    title="Fechar"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
               </div>
               {/* Linha 2: faltas do período selecionado (1T ou 2T) - controlado pelo botão central de tempo */}
               <div className="flex flex-col items-center gap-0.5 w-full max-w-md max-lg:hidden">
@@ -5900,10 +5923,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       disabled={isBlockedByPenalty || isRealtimeActionLocked}
                       className={`flex-1 min-h-[36px] px-2 py-1 sm:min-h-[44px] sm:px-4 sm:py-4 rounded-lg border-2 font-black uppercase text-sm sm:text-base transition-all ${
                         isBlockedByPenalty || isRealtimeActionLocked
-                          ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                          ? 'bg-zinc-900 border-red-300 text-red-100 cursor-not-allowed'
                           : ballPossessionNow === 'sem'
                           ? 'bg-red-500/40 border-red-500 text-white'
-                          : 'bg-zinc-900 border-red-500/30 text-red-500/70 hover:bg-red-500/20 hover:border-red-500 hover:text-red-400'
+                          : 'bg-zinc-900 border-red-500/30 text-red-200 hover:bg-red-500/20 hover:border-red-500 hover:text-red-100'
                       }`}
                     >
                       Sem posse
@@ -5918,7 +5941,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           ? hasSelectedPlayer
                             ? 'bg-green-500/20 text-green-400 border-green-500 hover:bg-green-500/30'
                             : 'bg-zinc-900/80 text-zinc-500 border-zinc-600 opacity-80'
-                          : 'bg-zinc-800 text-zinc-600 cursor-not-allowed border-zinc-700'
+                          : 'bg-zinc-900 text-green-100 cursor-not-allowed border-green-300'
                       }`}
                     >
                       <Goal size={22} />
@@ -5929,10 +5952,10 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                       disabled={isBlockedByPenalty || isRealtimeActionLocked}
                       className={`flex-1 min-h-[36px] px-2 py-1 sm:min-h-[44px] sm:px-4 sm:py-4 rounded-lg border-2 font-black uppercase text-sm sm:text-base transition-all ${
                         isBlockedByPenalty || isRealtimeActionLocked
-                          ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                          ? 'bg-zinc-900 border-cyan-300 text-cyan-100 cursor-not-allowed'
                           : ballPossessionNow === 'com'
                           ? 'bg-[#00f0ff]/40 border-[#00f0ff] text-white'
-                          : 'bg-zinc-900 border-[#00f0ff]/30 text-[#00f0ff]/70 hover:bg-[#00f0ff]/20 hover:border-[#00f0ff] hover:text-[#00f0ff]'
+                          : 'bg-zinc-900 border-[#00f0ff]/30 text-cyan-100 hover:bg-[#00f0ff]/20 hover:border-[#00f0ff] hover:text-[#00f0ff]'
                       }`}
                     >
                       Com posse
@@ -5954,7 +5977,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           disabled={shouldDisableRealtimeEventButtons}
                           className={`min-h-[44px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-bold uppercase text-sm transition-colors ${
                             shouldDisableRealtimeEventButtons
-                              ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                              ? 'bg-zinc-900 border-orange-300 text-orange-100 cursor-not-allowed'
                               : selectedAction === 'foul'
                               ? 'bg-orange-500/30 border-orange-500 text-orange-400'
                               : 'bg-zinc-900 border-orange-500/30 text-orange-500/70 hover:bg-orange-500/20 hover:border-orange-500 hover:text-orange-400'
@@ -5972,8 +5995,8 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           disabled={!isMatchStarted || shouldDisableRealtimeEventButtons}
                           className={`flex-1 min-h-[44px] w-full flex items-center justify-center overflow-visible rounded-lg border-2 px-0.5 font-bold uppercase tracking-tight text-xs leading-none transition-colors sm:px-1 sm:text-sm sm:tracking-normal ${
                             shouldDisableRealtimeEventButtons
-                              ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
-                              : 'bg-cyan-500/10 border-cyan-500/40 text-cyan-500/70 hover:bg-cyan-500/20 hover:border-cyan-500 hover:text-cyan-400 shadow-sm'
+                              ? 'bg-zinc-900 border-cyan-300 text-cyan-100 cursor-not-allowed'
+                              : 'bg-cyan-500/10 border-cyan-500/40 text-cyan-200 hover:bg-cyan-500/20 hover:border-cyan-500 hover:text-cyan-100 shadow-sm'
                           }`}
                         >
                           ESCANTEIO
@@ -6103,9 +6126,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               disabled={shouldDisableRealtimeEventButtons}
                               className={`min-h-[44px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-sm text-white transition-colors ${
                                 shouldDisableRealtimeEventButtons
-                                  ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                  ? 'bg-zinc-900 border-zinc-300 text-white cursor-not-allowed'
                                   : !hasSelectedPlayer
-                                  ? 'bg-zinc-900/70 border-zinc-500 text-zinc-200 opacity-80'
+                                  ? 'bg-zinc-900 border-zinc-300 text-white'
                                   : selectedAction === 'pass'
                                   ? 'bg-zinc-100 border-white text-black'
                                   : 'bg-zinc-800 border-white text-white hover:bg-zinc-700'
@@ -6119,9 +6142,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                               disabled={shouldDisableRealtimeEventButtons}
                               className={`min-h-[44px] flex-1 w-full flex items-center justify-center rounded-lg border-2 font-black uppercase text-sm transition-colors ${
                                 shouldDisableRealtimeEventButtons
-                                  ? 'bg-zinc-900 border-zinc-800 text-zinc-600 cursor-not-allowed'
+                                  ? 'bg-zinc-900 border-red-300 text-red-100 cursor-not-allowed'
                                   : !hasSelectedPlayer
-                                  ? 'bg-zinc-900/70 border-red-400 text-red-200 opacity-80'
+                                  ? 'bg-zinc-900 border-red-300 text-red-100'
                                   : selectedAction === 'shot'
                                   ? 'bg-red-500/40 border-red-400 text-white'
                                   : 'bg-red-950/40 border-red-400 text-red-100 hover:bg-red-500/30'
@@ -6269,7 +6292,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     <button
                       type="button"
                       data-testid="live-more-actions"
-                      className="min-h-[32px] w-full rounded-lg border border-zinc-600 bg-zinc-900 text-xs font-black uppercase text-white sm:hidden"
+                      className="min-h-[24px] w-full rounded-lg border border-zinc-500 bg-zinc-900 text-xs font-black uppercase text-white sm:hidden"
                       onClick={() => setMoreLiveActionsOpen((open) => !open)}
                     >
                       {moreLiveActionsOpen ? 'Esconder outros lances' : 'Mais lances'}
@@ -6408,7 +6431,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         )}
 
         {/* Eventos recentes - Parte inferior da tela */}
-        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 py-1 lg:py-2">
+        <div className="shrink-0 border-t border-zinc-800 bg-zinc-950 px-2 py-0.5 lg:py-2">
           <button
             type="button"
             data-testid="undo-last-event"
@@ -6435,7 +6458,24 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               ))}
             </div>
           )}
-        <div className="max-h-24 overflow-hidden max-lg:hidden">
+        <div data-testid="recent-events-mobile" className="mt-0.5 flex min-h-[20px] items-center gap-2 overflow-hidden lg:hidden">
+          <p className="shrink-0 text-[10px] font-bold uppercase text-zinc-200">Eventos recentes:</p>
+          {lastCommandDisplayLines.length > 0 ? (
+            (() => {
+              const line = lastCommandDisplayLines[lastCommandDisplayLines.length - 1];
+              return (
+                <div data-testid="recent-event-item" className="flex min-w-0 items-center gap-1 truncate text-[11px]">
+                  <span data-testid="recent-event-time" className="shrink-0 font-mono text-zinc-300">{formatTime(line.relativeTime)}</span>
+                  <span data-testid="recent-event-player" className="truncate font-semibold text-white">{line.playerName}</span>
+                  <span data-testid="recent-event-action" className="truncate text-[#00f0ff]">{line.actionText}</span>
+                </div>
+              );
+            })()
+          ) : (
+            <p className="text-[11px] text-zinc-200">Nenhum evento registrado ainda.</p>
+          )}
+        </div>
+        <div className="hidden max-h-24 overflow-hidden lg:block">
           <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-sm w-full">
             <p className="text-zinc-200 font-bold uppercase shrink-0 text-xs">Eventos recentes:</p>
             <div data-testid="recent-events" className="w-full sm:flex-1 flex gap-2 overflow-x-auto overflow-y-hidden min-w-0 pb-0.5">

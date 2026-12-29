@@ -103,6 +103,14 @@ export function LiveScoutCourt({
         ) : null}
       </div>
       ) : null}
+      {fillFace ? (
+        <p
+          data-testid="court-goal-top"
+          className="shrink-0 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+        >
+          {topGoal}
+        </p>
+      ) : null}
       <div className={`relative w-full overflow-hidden ${fillFace ? 'min-h-0 flex-1' : 'max-lg:aspect-[236/452] max-lg:flex-none lg:min-h-0 lg:flex-1'}`} data-testid="live-scout-court-face">
         <svg
           viewBox={COURT_VIEWBOX}
@@ -112,7 +120,7 @@ export function LiveScoutCourt({
           aria-label="Quadra de futsal"
         >
           <rect x={-18} y={-26} width={236} height={452} fill="#04140c" />
-          <rect x={0} y={0} width={200} height={400} fill="#0f7a3a" />
+          <rect data-testid="court-playing-surface" x={0} y={0} width={200} height={400} fill="#0f7a3a" />
           <rect x={0} y={0} width={200} height={400} fill={`url(#${sheenId})`} />
 
           {SHOT_ORIGIN_ZONES.map((zone) => {
@@ -195,6 +203,7 @@ export function LiveScoutCourt({
             <Mark cx={100} cy={300} />
             <Mark cx={100} cy={340} />
           </g>
+          {fillFace ? null : (
           <g
             pointerEvents="none"
             fill="#f7f4ea"
@@ -204,13 +213,14 @@ export function LiveScoutCourt({
             textAnchor="middle"
             data-testid="court-goal-labels"
           >
-            <text x={100} y={fillFace ? -10 : -16} data-testid="court-goal-top">
+            <text x={100} y={-16} data-testid="court-goal-top">
               {topGoal}
             </text>
-            <text x={100} y={fillFace ? 418 : 423} data-testid="court-goal-bottom">
+            <text x={100} y={423} data-testid="court-goal-bottom">
               {bottomGoal}
             </text>
           </g>
+          )}
           {selected ? (
             (() => {
               const drawn = drawnZoneFromCoach(selected.id, sidesInverted);
@@ -294,6 +304,14 @@ export function LiveScoutCourt({
           </div>
         ) : null}
       </div>
+      {fillFace ? (
+        <p
+          data-testid="court-goal-bottom"
+          className="shrink-0 py-0.5 text-center text-[11px] font-bold uppercase leading-none tracking-wide text-[#f7f4ea]"
+        >
+          {bottomGoal}
+        </p>
+      ) : null}
     </div>
   );
 }

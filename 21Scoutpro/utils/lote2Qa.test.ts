@@ -30,7 +30,8 @@ describe('lote 2 — nomes, zona, trave e vídeo', () => {
     expect(windowSource).toMatch(/fillFace=\{isNarrowViewport\}/);
     expect(courtSource).toMatch(/preserveAspectRatio=\{fillFace \? 'none' : 'xMidYMid meet'\}/);
     expect(courtSource).toMatch(/fillFace \? 'min-h-0 flex-1'/);
-    expect(courtSource).toMatch(/fillFace \? -10 : -16/);
+    expect(courtSource).toMatch(/fillFace \? \(/);
+    expect(windowSource).toMatch(/recent-events-mobile/);
     expect(windowSource).toMatch(/slice\(\)\.reverse\(\)/);
     expect(windowSource).toMatch(/beginOurGoal/);
     expect(windowSource).toMatch(/Gol adversário/);
