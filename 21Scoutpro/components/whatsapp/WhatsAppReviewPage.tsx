@@ -305,7 +305,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
       <CabecalhoRevisao onBack={onBack} />
 
       <main
-        className={CONTEUDO}
+        className={`${CONTEUDO} ${passo === 2 ? 'max-sm:space-y-2 max-sm:py-2 max-sm:px-3' : ''}`}
         data-testid="revisao-conteudo"
         style={{ paddingBottom: alturaRodape > 0 ? alturaRodape : undefined }}
       >
@@ -429,12 +429,12 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
 
         {passo === 2 && (
         <>
-        <section className={SECAO}>
+        <section className={`${SECAO} max-sm:p-3 max-sm:space-y-2`}>
           <h2 className={TITULO}>Posse estimada</h2>
-          <p className={AJUDA}>
+          <p className={`${AJUDA} max-sm:hidden`}>
             Campo vazio: a posse não foi medida.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <label className={ROTULO}>
               Segundos com bola
               <input
@@ -464,10 +464,10 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
           </div>
         </section>
 
-        <section className={SECAO}>
+        <section className={`${SECAO} max-sm:p-3 max-sm:space-y-2`}>
           <h2 className={TITULO}>Placar</h2>
-          <p className={AJUDA}>Gol e placar só mudam com a sua confirmação.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <p className={`${AJUDA} max-sm:hidden`}>Gol e placar só mudam com a sua confirmação.</p>
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <label className={ROTULO}>
               Nosso
               <input

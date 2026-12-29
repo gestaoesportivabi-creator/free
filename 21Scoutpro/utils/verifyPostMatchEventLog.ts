@@ -10,10 +10,14 @@ function readEventLog(value: unknown): MatchRecord['postMatchEventLog'] | null {
   if (typeof value === 'string' && value.trim()) {
     try {
       const parsed = JSON.parse(value) as unknown;
-      return Array.isArray(parsed) ? parsed : null;
+      return readEventLog(parsed);
     } catch {
       return null;
     }
+  }
+  if (value && typeof value === 'object') {
+    const record = value as { postMatchEventLog?: unknown; events?: unknown; lances?: unknown };
+    return readEventLog(record.postMatchEventLog ?? record.events ?? record.lances);
   }
   return null;
 }
@@ -78,7 +82,7 @@ export async function verifyPostMatchEventLog(
     fresh = null;
   }
 
-  const serverLog = fresh ? readEventLog(fresh.postMatchEventLog) : null;
+  const serverLog = fresh ? readEventLog(fresh.postMatchEventLog ?? fresh) : null;
   if (!fresh) {
     return { status: 'unavailable', match: saved, reason: 'get_falhou' };
   }

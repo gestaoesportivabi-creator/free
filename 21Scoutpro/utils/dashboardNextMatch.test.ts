@@ -126,6 +126,45 @@ describe('próximo jogo do painel', () => {
     expect(next?.id).toBe('agenda-live');
   });
 
+  it('partida passada que nunca começou fica de fora, e a futura mais próxima entra', () => {
+    const stale = agenda({
+      id: 'agenda-pre',
+      opponent: 'Rival QA Pre 14-12',
+      date: '2026-12-15',
+      time: '20:00',
+      createdAt: '2026-12-14T12:00:00.000Z',
+    });
+    const nextGame = agenda({
+      id: 'agenda-j',
+      opponent: 'Rival QA J 29-12',
+      date: '2026-12-29',
+      time: '21:00',
+      createdAt: '2026-12-29T17:40:00.000Z',
+    });
+    const later = agenda({
+      id: 'agenda-i',
+      opponent: 'Rival QA I 29-12',
+      date: '2026-12-29',
+      time: '23:40',
+      createdAt: '2026-12-29T16:40:00.000Z',
+    });
+    const now = new Date(2026, 11, 29, 17, 50);
+    const next = selectDashboardNextMatch([stale, later, nextGame], [], now);
+    expect(next?.opponent).toBe('Rival QA J 29-12');
+    expect(next?.id).toBe('agenda-j');
+  });
+
+  it('sem partida futura nem em andamento, não escolhe jogo', () => {
+    const stale = agenda({
+      id: 'agenda-pre',
+      opponent: 'Rival QA Pre 14-12',
+      date: '2026-12-15',
+      time: '20:00',
+    });
+    const next = selectDashboardNextMatch([stale], [], new Date(2026, 11, 29, 17, 50));
+    expect(next).toBeNull();
+  });
+
   it('coleta em andamento sem card na agenda não usa o id do jogo como agenda', () => {
     const next = selectDashboardNextMatch(
       [],

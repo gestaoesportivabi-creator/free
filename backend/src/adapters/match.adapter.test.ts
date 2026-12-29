@@ -53,6 +53,11 @@ test('getById mantém o log e deriva os tempos de gol', () => {
   assert.equal(match.teamStats.yellowCards, 0);
 });
 
+test('detalhe sem lances devolve a lista vazia, não omite o campo', () => {
+  const match = transformMatchToFrontend({ ...jogo, postMatchEventLog: null }, [], equipe);
+  assert.deepEqual(match.postMatchEventLog, []);
+});
+
 test('detalhe sem linha de estatísticas ainda devolve o log', () => {
   const match = transformMatchToFrontend(jogo, [], undefined);
   assert.equal(match.id, 'jogo-1');

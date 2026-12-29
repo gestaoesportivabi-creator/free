@@ -336,7 +336,7 @@ export function LiveScoutCourt({
           </div>
         ) : null}
         {(fillFace || landscape) && interactive ? (
-          <div className="pointer-events-none absolute inset-x-1 bottom-1 z-10 flex items-center justify-center gap-1">
+          <div className={`pointer-events-none absolute inset-x-1 z-10 flex items-center justify-center gap-1 ${fillFace ? 'bottom-6' : 'bottom-1'}`}>
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${

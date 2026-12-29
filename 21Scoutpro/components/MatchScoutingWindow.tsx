@@ -4192,7 +4192,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         className={`relative flex shrink-0 items-center justify-center font-black transition-all ${
           place === 'court'
             ? 'min-h-[36px] min-w-0 flex-1 flex-row items-center gap-1 overflow-visible rounded-xl px-1 py-0 text-sm max-md:w-full max-md:flex-none md:min-h-[44px] lg:h-9 lg:w-full lg:flex-none lg:flex-row lg:justify-start lg:gap-1.5 lg:rounded-lg lg:px-1.5 lg:text-xs'
-            : 'h-10 w-10 rounded-full text-sm text-white lg:h-11 lg:w-[calc(50%-0.25rem)] lg:flex-row lg:gap-1.5 lg:px-2'
+            : 'h-10 w-10 min-w-0 max-w-full overflow-hidden rounded-full text-sm text-white lg:h-11 lg:w-auto lg:min-w-[4.5rem] lg:max-w-full lg:flex-row lg:gap-1.5 lg:px-2'
         } ${
           !isMatchStarted && !lockerOpen
             ? 'bg-zinc-800 border-2 border-zinc-700 text-zinc-600 cursor-not-allowed'
@@ -4201,7 +4201,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             : lockerOpen
             ? inLockerSelection
               ? 'bg-emerald-500/30 border-2 border-emerald-400 text-white shadow-[0_0_10px_rgba(52,211,153,0.35)]'
-              : 'bg-zinc-800/50 border-2 border-zinc-600 text-zinc-400 hover:border-zinc-500 hover:bg-zinc-800'
+              : 'bg-zinc-700 border-2 border-white text-white hover:bg-zinc-600'
             : isInactiveLocked
             ? 'bg-zinc-800/90 border-2 border-zinc-700 text-zinc-500 cursor-not-allowed opacity-55'
             : isSelected
@@ -4215,7 +4215,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
       >
         <span className="shrink-0 tabular-nums text-[12px] leading-none">{displayNum}</span>
         {(place === 'court' || place === 'bench') && (
-          <span className={`whitespace-nowrap text-left text-[12px] font-bold leading-tight normal-case text-white lg:text-[12px] ${place === 'bench' ? 'hidden lg:inline' : ''}`}>{labelName}</span>
+          <span className={`min-w-0 truncate text-left text-[12px] font-bold leading-tight normal-case text-white lg:text-[12px] ${place === 'bench' ? 'hidden lg:inline' : ''}`} title={labelName}>{labelName}</span>
         )}
         {isGk && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-900 text-[9px] ring-1 ring-amber-500/80" aria-hidden>🥅</span>

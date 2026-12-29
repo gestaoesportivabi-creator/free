@@ -22,6 +22,7 @@ describe('vercel.json da SPA', () => {
       .find((h) => h.key === 'Content-Security-Policy')?.value;
     assert.ok(csp?.includes("frame-ancestors 'self'"));
     assert.ok(csp?.includes('https://cdn.tailwindcss.com'));
+    assert.ok(csp?.includes('https://vercel.live'));
     const healthRewrite = (cfg.rewrites ?? []).some(
       (r) => r.source === '/health' && r.destination === '/api/index.ts',
     );

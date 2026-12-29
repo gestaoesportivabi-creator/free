@@ -514,24 +514,26 @@ export const ChampionshipTable: React.FC<ChampionshipTableProps> = ({
                             Nenhuma partida futura cadastrada.
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                             {futureMatches.slice(0, 5).map(match => (
-                                <div key={match.id} className="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
-                                    <div className="flex items-center justify-between mb-2">
+                                <div key={match.id} className="min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                                    <div className="mb-2 flex flex-col gap-1">
                                         <span className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
                                             {match.competition || 'Sem competição'}
                                         </span>
-                                        <span className="text-[10px] text-zinc-600 font-semibold uppercase">
+                                        <span className="text-[10px] text-zinc-400 font-semibold uppercase">
                                             {formatMatchDate(match.date)} • {formatTime(match.time)}
                                         </span>
                                     </div>
-                                    <p className="text-sm font-semibold text-white truncate flex items-center gap-2">
+                                    <p className="text-sm font-semibold text-white flex flex-col gap-0.5">
+                                        <span className="flex min-w-0 items-center gap-2">
                                         {teamSettings.shieldUrl ? (
                                             <img src={teamSettings.shieldUrl} alt="" className="w-5 h-5 object-contain flex-shrink-0 rounded" aria-hidden />
                                         ) : null}
-                                        <span>{teamSettings.teamName || match.team || 'Nosso time'}</span>
+                                        <span className="truncate">{teamSettings.teamName || match.team || 'Nosso time'}</span>
+                                        </span>
                                         <span className="text-zinc-500">x</span>
-                                        <span>{match.opponent}</span>
+                                        <span className="break-words">{match.opponent}</span>
                                     </p>
                                     <p className="mt-2 text-[10px] uppercase tracking-wider text-zinc-500">
                                         {match.location || 'Local indefinido'}

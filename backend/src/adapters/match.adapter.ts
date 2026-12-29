@@ -197,8 +197,10 @@ export function transformMatchToFrontend(
   }
   const includeEventLog = options?.includeEventLog !== false;
   const eventLog = readEventLog(jogo.postMatchEventLog);
-  if (includeEventLog && eventLog) {
-    result.postMatchEventLog = eventLog as MatchRecord['postMatchEventLog'];
+  if (includeEventLog) {
+    // getById, create e update sempre devolvem a lista, mesmo vazia.
+    // Sem o campo, a conferência da fita acha que a leitura não trouxe os lances.
+    result.postMatchEventLog = (eventLog ?? []) as MatchRecord['postMatchEventLog'];
   }
   if (eventLog && includeEventLog) {
     result.postMatchEventCount = eventLog.length;

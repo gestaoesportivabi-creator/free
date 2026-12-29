@@ -2678,6 +2678,9 @@ export default function App() {
                     stashOpenPrep(championshipPrepOpenRequest(next, matches, championshipMatches));
                     handleTabChange('table');
                   } : undefined}
+                  onCreate={() => {
+                    document.querySelector('[data-testid="dashboard-new-game-open"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                  }}
                 />
               </section>
 

@@ -25,6 +25,7 @@ interface DashboardNextGameCardProps {
   /** URL do escudo vindo da aba Configurações */
   teamShieldUrl?: string;
   onPrepare?: () => void;
+  onCreate?: () => void;
 }
 
 export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
@@ -32,16 +33,27 @@ export const DashboardNextGameCard: React.FC<DashboardNextGameCardProps> = ({
   teamName,
   teamShieldUrl,
   onPrepare,
+  onCreate,
 }) => {
   if (!nextMatch) {
     return (
-      <div className="rounded-lg border border-white/[0.08] bg-zinc-900/40 p-4 flex flex-col min-h-0">
+      <div className="rounded-lg border border-white/[0.08] bg-zinc-900/40 p-4 flex flex-col min-h-0" data-testid="dashboard-next-game-empty">
         <h3 className="text-[10px] uppercase tracking-[0.3em] text-zinc-400 font-semibold flex items-center gap-2 mb-3 shrink-0">
           <Trophy className="text-zinc-400" size={14} />
           Próximo jogo
         </h3>
-        <div className="flex items-center justify-center py-4">
+        <div className="flex flex-col items-center justify-center gap-3 py-4">
           <p className="text-zinc-400 text-sm text-center">Nenhum jogo agendado no momento.</p>
+          {onCreate ? (
+            <button
+              type="button"
+              data-testid="dashboard-next-game-create"
+              onClick={onCreate}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#00f0ff] px-4 text-sm font-black uppercase tracking-wide text-black hover:bg-[#70f8ff]"
+            >
+              Novo jogo
+            </button>
+          ) : null}
         </div>
       </div>
     );

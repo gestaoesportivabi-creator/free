@@ -5,19 +5,19 @@ import {
   hasCollectedMatchSignals,
 } from './calendarListStatus';
 import { splitChampionshipFixtures } from './championshipMatchBuckets';
+import { parseLocalDateOnly } from './dateUtils';
 
 export type DashboardNextMatch = ChampionshipMatch & { dateTime: Date };
 
 function kickoffAt(date: string | undefined, time: string | undefined): Date | null {
-  const day = String(date || '').trim().slice(0, 10);
-  const [year, month, dayNum] = day.split('-').map(Number);
-  if (!year || !month || !dayNum) return null;
+  const when = parseLocalDateOnly(date);
+  if (Number.isNaN(when.getTime())) return null;
   const clock = String(time || '00:00').slice(0, 5);
   const [hoursRaw, minutesRaw] = clock.split(':').map(Number);
   const hours = Number.isFinite(hoursRaw) ? hoursRaw : 0;
   const minutes = Number.isFinite(minutesRaw) ? minutesRaw : 0;
-  const when = new Date(year, month - 1, dayNum, hours, minutes);
-  return Number.isNaN(when.getTime()) ? null : when;
+  when.setHours(hours, minutes, 0, 0);
+  return when;
 }
 
 function createdAtMs(value: string | undefined): number {
@@ -81,8 +81,8 @@ export function selectDashboardNextMatch(
   for (const item of future) {
     const dateTime = kickoffAt(item.date, item.time);
     if (!dateTime) continue;
-    // Pré-jogo cujo horário já passou não é o próximo, mesmo no dia de hoje.
-    if (dateTime.getTime() <= now.getTime()) continue;
+    // Pré-jogo cujo horário já passou não é o próximo. Horário igual a agora fica.
+    if (dateTime.getTime() < now.getTime()) continue;
     if (candidates.some((candidate) => candidate.id === item.id)) continue;
     candidates.push({
       ...item,
