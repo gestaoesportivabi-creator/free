@@ -85,6 +85,7 @@ import {
 } from './utils/verifyPostMatchEventLog';
 import { isEmptyUnionEventLogError } from './utils/eventLogConflict';
 import { isMatchFinalizedForScout, saveLaterUi } from './utils/matchStatus';
+import { selectDashboardNextMatch } from './utils/dashboardNextMatch';
 import { replaceMatchInList } from './utils/matchListState';
 import type { LineupDraftRecord } from './utils/startingLineupDraft';
 import { rememberMatchDetail } from './utils/matchEventLog';
@@ -442,6 +443,13 @@ export default function App() {
     return undefined;
   };
 
+  // Atualizar a cada minuto para o próximo jogo e a contagem regressiva
+  const [liveNow, setLiveNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setLiveNow(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
   const overviewStats = useMemo(() => {
     const totals = matches.reduce(
       (acc, match) => {
@@ -483,7 +491,7 @@ export default function App() {
     const topScorerName =
       topScorerId ? players.find(player => player.id === topScorerId)?.name || 'Atleta' : '—';
 
-    const now = new Date();
+    const now = liveNow;
     const year = now.getFullYear();
     const injuriesThisYear = players.reduce((acc, player) => {
       const injuries = player.injuryHistory || [];
@@ -499,44 +507,7 @@ export default function App() {
       return acc;
     }, 0);
 
-    const finalizedKeys = new Set(
-      matches
-        .filter(isMatchFinalizedForScout)
-        .map((m) => {
-          const d = String(m.date || '').trim();
-          const o = String(m.opponent || '').trim().toLowerCase();
-          return d && o ? `${d}|${o}` : '';
-        })
-        .filter(Boolean)
-    );
-
-    const upcomingMatches = championshipMatches
-      .map(match => {
-        if (!match.date) return null;
-        const [year, month, day] = String(match.date).split('-').map(Number);
-        if (!year || !month || !day) return null;
-        let hours = 0;
-        let minutes = 0;
-        const timeStr = (match.time || '00:00').slice(0, 5);
-        if (timeStr.includes(':')) {
-          const [h, m] = timeStr.split(':').map(Number);
-          hours = Number.isFinite(h) ? h : 0;
-          minutes = Number.isFinite(m) ? m : 0;
-        }
-        const dateTime = new Date(year, month - 1, day, hours, minutes);
-        if (Number.isNaN(dateTime.getTime())) return null;
-        return { ...match, dateTime };
-      })
-      .filter((match): match is NonNullable<typeof match> & { dateTime: Date } => {
-        if (!match || match.dateTime.getTime() <= now.getTime()) return false;
-        const key = `${String(match.date).trim()}|${String(match.opponent || '').trim().toLowerCase()}`;
-        // QA José: não mostrar como "próximo" rival já FINALIZADO na coleta
-        if (key !== '|' && finalizedKeys.has(key)) return false;
-        return true;
-      })
-      .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime());
-
-    const nextMatch = upcomingMatches[0] ?? null;
+    const nextMatch = selectDashboardNextMatch(championshipMatches, matches, now);
 
     return {
       totalAthletes: players.length,
@@ -550,7 +521,7 @@ export default function App() {
       currentYear: year,
       nextMatch
     };
-  }, [matches, players, championshipMatches]);
+  }, [matches, players, championshipMatches, liveNow]);
 
   /** Só partidas encerradas entram nas abas de Scout / ranking / relatório gerencial */
   const matchesFinalizedForScout = useMemo(
@@ -576,13 +547,6 @@ export default function App() {
       return { ...m, scoreTarget: cm.scoreTarget };
     });
   }, [matchesFinalizedForScout, championshipMatches]);
-
-  // Atualizar a cada minuto para contagem regressiva ao vivo
-  const [liveNow, setLiveNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setLiveNow(new Date()), 60000);
-    return () => clearInterval(t);
-  }, []);
 
   // Nome e escudo do time da aba Configurações (para card Próximo jogo na Visão Geral)
   const [overviewTeamSettings, setOverviewTeamSettings] = useState<{ teamName: string; teamShieldUrl: string }>({ teamName: '', teamShieldUrl: '' });

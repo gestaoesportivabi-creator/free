@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Pencil, X } from 'lucide-react';
 import {
   anotacaoDoJogo,
@@ -27,7 +27,7 @@ interface WhatsAppReviewPageProps {
 const PAGINA =
   'platform-font flex h-[100dvh] max-h-[100dvh] min-h-0 flex-col overflow-hidden bg-black text-zinc-100';
 const CONTEUDO =
-  'min-h-0 flex-1 overflow-y-auto max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 pb-[max(8rem,env(safe-area-inset-bottom))]';
+  'min-h-0 flex-1 overflow-y-auto max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5';
 const SECAO = 'rounded-xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5 space-y-3';
 const TITULO = 'text-xs sm:text-sm font-bold uppercase tracking-[0.14em] text-[#00f0ff]';
 const AJUDA = 'text-sm leading-relaxed text-zinc-400';
@@ -217,6 +217,8 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
   const [proposta, setProposta] = useState<PropostaPublicacao | null>(null);
   const [editandoLance, setEditandoLance] = useState<string | null>(null);
   const [passo, setPasso] = useState<1 | 2 | 3>(1);
+  const rodapeRef = useRef<HTMLDivElement>(null);
+  const [alturaRodape, setAlturaRodape] = useState(0);
 
   const jogo = lista.find((item) => item.id === jogoId) ?? lista[0];
   const coletaExistente = jogo ? jogoTemColeta(jogo.jogoAtual) : false;
@@ -226,6 +228,19 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
     if (!jogo) return null;
     return proporPublicacao(anotacaoDoJogo(jogo), jogo.jogoAtual, revisao, jogo.lances);
   }, [jogo, revisao]);
+
+  useLayoutEffect(() => {
+    const rodape = rodapeRef.current;
+    if (!rodape) {
+      setAlturaRodape(0);
+      return;
+    }
+    const medir = () => setAlturaRodape(Math.ceil(rodape.getBoundingClientRect().height));
+    medir();
+    const observer = new ResizeObserver(medir);
+    observer.observe(rodape);
+    return () => observer.disconnect();
+  }, [passo, jogo?.id, carregando]);
 
   if (pediuCarregamento(carregando)) {
     return <EstadoCarregando onBack={onBack} />;
@@ -289,7 +304,11 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
     <div className={PAGINA} data-testid="whatsapp-review-page">
       <CabecalhoRevisao onBack={onBack} />
 
-      <main className={CONTEUDO} data-testid="revisao-conteudo">
+      <main
+        className={CONTEUDO}
+        data-testid="revisao-conteudo"
+        style={{ paddingBottom: alturaRodape > 0 ? alturaRodape : undefined }}
+      >
         <div
           className="rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3 text-sm text-amber-100"
           data-testid="aviso-sintetico"
@@ -701,6 +720,7 @@ export const WhatsAppReviewPage: React.FC<WhatsAppReviewPageProps> = ({
       </main>
 
       <div
+        ref={rodapeRef}
         className="shrink-0 border-t border-zinc-800 bg-black px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         data-testid="revisao-acoes"
       >

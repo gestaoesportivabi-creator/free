@@ -33,13 +33,28 @@ function actionLabel(event: PostMatchEvent): string {
   return tipo || subtipo || event.action;
 }
 
+/** Chave estável da lista. Lance antigo sem id, ou id repetido, não pode ficar sem chave. */
+export function postMatchEventKeys(
+  events: readonly { id?: string | null }[] | null | undefined
+): string[] {
+  const seen = new Map<string, number>();
+  return (events || []).map((event, index) => {
+    const raw = String(event?.id || '').trim();
+    const base = raw || `lance-${index}`;
+    const count = seen.get(base) || 0;
+    seen.set(base, count + 1);
+    return count === 0 ? base : `${base}-${count}`;
+  });
+}
+
 /** Uma linha por lance da fita, na ordem gravada. */
 export function listPostMatchEvents(
   events: readonly PostMatchEvent[] | null | undefined,
   playerNameById?: Record<string, string>
 ): PostMatchEventRow[] {
   if (!events) return [];
-  return events.map((event) => {
+  const keys = postMatchEventKeys(events);
+  return events.map((event, index) => {
     const zoneId = readShotOriginZone(event.shotOriginZone);
     const named = (event.playerName || '').trim();
     const lookedUp = playerNameById?.[String(event.playerId || '').trim()] || '';
@@ -49,7 +64,7 @@ export function listPostMatchEvents(
       ? (assistLookedUp || assistNamed || '')
       : '';
     return {
-      id: event.id,
+      id: keys[index],
       time: event.time || '—',
       period: event.period || '—',
       player: lookedUp || named || '—',

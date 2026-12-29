@@ -19,6 +19,7 @@ import {
 } from '../utils/matchPeriod';
 import { isPersistedServerMatchId } from '../utils/matchUpsert';
 import { matchNeedsEventLogFetch, omitUnhydratedEventLog } from '../utils/matchListState';
+import { postMatchEventKeys } from '../utils/postMatchEventList';
 import { preservePossessionSeconds, readPossessionSeconds } from '../utils/possessionStats';
 import { readKickoffTime } from '../utils/reopenRealtimeCollection';
 import { athleteRosterLabel, eventAthleteDisplayName } from '../utils/athleteRosterLabel';
@@ -4209,7 +4210,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
             ? 'bg-yellow-500/25 border-2 border-yellow-500 text-yellow-100 hover:bg-yellow-500/35'
             : place === 'court'
             ? 'bg-green-500/15 border-2 border-green-500/70 text-white hover:bg-green-500/25 hover:border-green-400'
-            : 'bg-zinc-800 border-2 border-zinc-300 text-white hover:border-white'
+            : 'bg-zinc-700 border-2 border-white text-white hover:bg-zinc-600'
         }`}
       >
         <span className="shrink-0 tabular-nums text-[12px] leading-none">{displayNum}</span>
@@ -4683,13 +4684,13 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 </thead>
                 <tbody>
                   {eventLogRowsForTable.rows
-                    .map((event) => {
+                    .map((event, index) => {
                       const isEditing = editingEventId === event.id;
                       const draft = isEditing ? editDraft : null;
                       const subtypeOpts = draft ? getSubtypeOptions(draft.type) : [];
                       return (
                         <tr
-                          key={event.id}
+                          key={postMatchEventKeys(eventLogRowsForTable.rows)[index]}
                           data-testid="event-log-row"
                           data-event-id={event.id}
                           data-event-period={event.period}
@@ -6433,6 +6434,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     </div>
 
                     {/* Linha inferior: PÊNALTI, TIRO LIVRE, LATERAL, CARTÃO, CARTÃO ADVERSÁRIO */}
+                    {!isMatchEnded ? (
                     <button
                       type="button"
                       data-testid="live-more-actions"
@@ -6441,8 +6443,9 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     >
                       {moreLiveActionsOpen ? 'Esconder outros lances' : 'Mais lances'}
                     </button>
+                    ) : null}
                     </div>
-                    <div data-testid="live-bottom-actions" className={`fixed inset-x-2 bottom-[6.75rem] z-[105] grid-cols-2 gap-1 rounded-lg border border-zinc-700 bg-black p-1 shadow-lg sm:grid-cols-6 lg:inset-x-auto lg:bottom-24 lg:left-[12.5rem] lg:right-6 ${moreLiveActionsOpen ? 'grid' : 'hidden'}`}>
+                    <div data-testid="live-bottom-actions" className={`fixed inset-x-2 bottom-[6.75rem] z-[105] grid-cols-2 gap-1 rounded-lg border border-zinc-700 bg-black p-1 shadow-lg sm:grid-cols-6 lg:inset-x-auto lg:bottom-24 lg:left-[12.5rem] lg:right-6 ${moreLiveActionsOpen && !isMatchEnded ? 'grid' : 'hidden'}`}>
                       <button
                         onClick={() => {
                           if (shouldDisableRealtimeEventButtons) return;
@@ -7111,14 +7114,15 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                         .filter(e => e.period === '1T')
                         .slice(-10)
                         .reverse()
-                        .flatMap((event) => {
+                        .flatMap((event, index) => {
+                          const eventKey = String(event.id || '').trim() || `lance-${index}`;
                           const lateralZone = event.result && lateralToZoneLabel[event.result] ? lateralToZoneLabel[event.result] : undefined;
                           const zone = event.shotOriginZone ? shotOriginZoneLabel(event.shotOriginZone) : lateralZone;
                           const isPassWithReceiver = event.type === 'pass' && event.passToPlayerId && event.passToPlayerName;
                           if (isPassWithReceiver) {
                             return [
                               <div
-                                key={`${event.id}-passer`}
+                                key={`${eventKey}-passer`}
                                 className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                               >
                                 <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>
@@ -7133,7 +7137,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                                 {zone && <span className="text-zinc-500 ml-1">{zone}</span>}
                               </div>,
                               <div
-                                key={`${event.id}-receiver`}
+                                key={`${eventKey}-receiver`}
                                 className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                               >
                                 <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>
@@ -7145,7 +7149,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                           }
                           return [
                             <div
-                              key={event.id}
+                              key={eventKey}
                               className="flex items-center gap-3 px-3 py-2 bg-zinc-900 rounded-lg text-xs"
                             >
                               <span className="text-zinc-400 font-mono min-w-[50px]">{formatTime(event.time)}</span>

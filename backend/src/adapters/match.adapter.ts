@@ -188,6 +188,9 @@ export function transformMatchToFrontend(
     teamStats,
     status: (jogo.status as MatchRecord['status']) || undefined,
   };
+  if (jogo.createdAt) {
+    result.createdAt = jogo.createdAt instanceof Date ? jogo.createdAt.toISOString() : String(jogo.createdAt);
+  }
   const cp = jogo.collectionPhase;
   if (cp === 0 || cp === 1 || cp === 2) {
     result.collectionPhase = cp as 0 | 1 | 2;

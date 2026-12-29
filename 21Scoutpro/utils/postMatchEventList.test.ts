@@ -77,4 +77,12 @@ describe('lista de lances do pós-jogo', () => {
     const rows = listPostMatchEvents([shot], { p1: 'QA Atleta 2' });
     expect(rows[0].player).toBe('QA Atleta 2');
   });
+
+  it('lance sem id ganha chave própria na lista', () => {
+    const rows = listPostMatchEvents([
+      { ...goal, id: '' },
+      { ...goal, id: '' },
+    ]);
+    expect(rows.map((row) => row.id)).toEqual(['lance-0', 'lance-1']);
+  });
 });

@@ -8,6 +8,7 @@ import { parseLocalDateOnly, formatDateSafe, getTodayLocalYmd, toLocalYmd } from
 import { championshipMatchesApi, timeControlsApi } from '../services/api';
 import { loadMatchWithEventLog } from '../utils/matchEventLog';
 import { matchNeedsEventLogFetch, mergeMatchWithEventLog } from '../utils/matchListState';
+import { postMatchEventKeys } from '../utils/postMatchEventList';
 import { TimeSelectionModal } from './TimeSelectionModal';
 import { MatchTypeModal, MatchType } from './MatchTypeModal';
 import { MatchScoutingWindow } from './MatchScoutingWindow';
@@ -19,6 +20,7 @@ import { buildPrepSelectionSave, prepSelectionSignature, prepSquadIdsFromLineup,
 import { consumeOpenPrep, markExplicitScoutStart, peekOpenPrep, prepReopenTarget } from '../utils/prepReopen';
 import { isMatchFinalizedForScout } from '../utils/matchStatus';
 import { calendarBadgeForSavedMatch, calendarBadgeForScheduled, dropUncollectedFixtureShells, findSavedMatchForAgenda } from '../utils/calendarListStatus';
+import { selectDashboardNextMatch } from '../utils/dashboardNextMatch';
 import { peekOpenMatchAnalysisId, consumeOpenMatchAnalysisId } from '../utils/openMatchAnalysis';
 import {
   isEmailNotVerifiedSaveError,
@@ -496,82 +498,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
 
     // Função para obter o próximo jogo programado
     const getNextScheduledMatch = (): ChampionshipMatch | null => {
-        if (!championshipMatches || championshipMatches.length === 0) return null;
-        
-        const now = new Date();
-        const currentTime = now.getTime();
-        
-        // Filtrar partidas futuras
-        const futureMatches = championshipMatches.filter(match => {
-            if (!match.date || !match.time) return false;
-            
-            try {
-                const matchDateStr = match.date;
-                const matchTimeStr = match.time;
-                
-                // Parsear data (formato YYYY-MM-DD)
-                const [year, month, day] = matchDateStr.split('-').map(Number);
-                
-                // Parsear hora (formato HH:MM)
-                let hours = 0;
-                let minutes = 0;
-                
-                if (matchTimeStr.includes(':')) {
-                    const [h, m] = matchTimeStr.split(':').map(Number);
-                    hours = h || 0;
-                    minutes = m || 0;
-                } else {
-                    try {
-                        const timeDate = new Date(matchTimeStr);
-                        if (!isNaN(timeDate.getTime())) {
-                            hours = timeDate.getHours();
-                            minutes = timeDate.getMinutes();
-                        }
-                    } catch {
-                        hours = 20;
-                        minutes = 0;
-                    }
-                }
-                
-                const matchDateTime = new Date(year, month - 1, day, hours, minutes);
-                const matchTime = matchDateTime.getTime();
-                
-                return matchTime > currentTime;
-            } catch (error) {
-                console.warn('Erro ao processar data/hora da partida:', match, error);
-                return false;
-            }
-        });
-        
-        if (futureMatches.length === 0) return null;
-        
-        // Ordenar por data e hora (mais próxima primeiro)
-        futureMatches.sort((a, b) => {
-            try {
-                const dateA = new Date(a.date);
-                const dateB = new Date(b.date);
-                
-                if (dateA.getTime() !== dateB.getTime()) {
-                    return dateA.getTime() - dateB.getTime();
-                }
-                
-                // Se mesma data, ordenar por hora
-                const timeA = a.time || '00:00';
-                const timeB = b.time || '00:00';
-                
-                const [hA, mA] = timeA.split(':').map(Number);
-                const [hB, mB] = timeB.split(':').map(Number);
-                
-                const timeAValue = (hA || 0) * 60 + (mA || 0);
-                const timeBValue = (hB || 0) * 60 + (mB || 0);
-                
-                return timeAValue - timeBValue;
-            } catch {
-                return 0;
-            }
-        });
-        
-        return futureMatches[0];
+        return selectDashboardNextMatch(championshipMatches, matches || [], new Date());
     };
     
     // Carregamento automático do próximo jogo programado
@@ -3174,8 +3101,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     }
                                     return (
                                         <ul className="space-y-1">
-                                            {goals.map((event) => (
-                                                <li key={event.id} className="text-sm text-white font-bold">
+                                            {goals.map((event, index) => (
+                                                <li key={postMatchEventKeys(goals)[index]} className="text-sm text-white font-bold">
                                                     {names[String(event.playerId || '').trim()] || event.playerName || '—'} · {event.period} {event.time}
                                                 </li>
                                             ))}

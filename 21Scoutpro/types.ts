@@ -36,6 +36,10 @@ export interface ChampionshipMatch {
   competition: string; // Nome da competição
   location?: string; // Mandante/Visitante
   scoreTarget?: string; // Meta de desarmes esperada (texto livre)
+  /** Coleta já vinculada a este card da agenda. */
+  jogoId?: string | null;
+  /** Quando o card foi criado. Desempata dois jogos no mesmo horário. */
+  createdAt?: string;
 }
 
 export interface Championship {
@@ -346,6 +350,8 @@ export interface MatchRecord {
   videoUrl?: string;
   /** Status da partida para exibição e filtros */
   status?: 'encerrado' | 'em_andamento' | 'nao_executado' | 'disponivel';
+  /** Quando a coleta foi criada. Desempata o próximo jogo no mesmo horário. */
+  createdAt?: string;
   /**
    * Fase da coleta ao vivo / pós-jogo (metade em que os novos lances são registrados).
    * 0 = partida ainda não iniciada (só ao vivo, antes da escalação); 1 = 1º tempo; 2 = 2º tempo.

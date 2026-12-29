@@ -26,6 +26,7 @@ function transformChampionshipMatchToFrontend(jogo: any) {
     location: jogo.local || '',
     scoreTarget: jogo.metaPontuacao || '',
     jogoId: jogo.jogoId || null,
+    createdAt: jogo.createdAt instanceof Date ? jogo.createdAt.toISOString() : jogo.createdAt || undefined,
   };
 }
 
