@@ -4191,7 +4191,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
         }
         className={`relative flex shrink-0 items-center justify-center font-black transition-all ${
           place === 'court'
-            ? 'min-h-[36px] min-w-0 flex-1 flex-row items-center gap-1 overflow-visible rounded-xl px-1 py-0 text-sm max-md:w-full max-md:flex-none md:min-h-[44px] lg:h-9 lg:w-full lg:flex-none lg:flex-row lg:justify-start lg:gap-1.5 lg:rounded-lg lg:px-1.5 lg:text-xs'
+            ? `min-h-[36px] min-w-0 flex-1 flex-row items-center gap-1 overflow-visible rounded-xl px-1 py-0 text-sm max-md:w-full max-md:flex-none md:min-h-[44px] lg:w-full lg:flex-none lg:flex-row lg:justify-start lg:gap-1.5 lg:rounded-lg lg:px-1.5 lg:text-xs ${lockerOpen ? 'lg:h-8 lg:min-h-8' : 'lg:h-9'}`
             : 'h-10 w-10 min-w-0 max-w-full overflow-hidden rounded-full text-sm text-white lg:h-11 lg:w-auto lg:min-w-[4.5rem] lg:max-w-full lg:flex-row lg:gap-1.5 lg:px-2'
         } ${
           !isMatchStarted && !lockerOpen
@@ -5010,7 +5010,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                 {selectedPlayer.jerseyNumber != null ? ` (#${selectedPlayer.jerseyNumber})` : ''} em ação
               </p>
             )}
-            {shouldHighlightPlayerPanel && (
+            {shouldHighlightPlayerPanel && !lockerOpen && (
               <p className="mb-1 hidden text-center text-xs font-black text-[#00f0ff] shrink-0 sm:mb-2 sm:block">
                 Selecione um atleta
               </p>
@@ -5043,7 +5043,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
               <p className="text-yellow-300 text-[10px] font-bold uppercase text-center mb-2 shrink-0">Toque no recebedor do passe</p>
             )}
 
-            <div data-testid="player-selector" className="flex flex-col gap-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                <div data-testid="player-selector" className={`flex flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${lockerOpen ? 'gap-1' : 'gap-2'}`}>
               {!isMatchStarted ? (
                 <div className="bg-yellow-500/20 border-2 border-yellow-500 rounded-lg p-2 text-center">
                   <p className="text-yellow-400 text-xs font-bold">Complete a escalação para iniciar</p>
@@ -5065,13 +5065,12 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                     </div>
                   )}
                   {lockerOpen && (
-                    <div className="rounded-lg border border-amber-500/60 bg-amber-500/10 px-2 py-2 text-center mb-2 shrink-0">
-                      <p className="text-amber-200 text-[11px] font-bold">{Math.min(lockerDraftIds.length, 5)} de 5 em quadra · {allSquadPlayers.filter((player) => !lockerDraftIds.includes(String(player.id).trim())).length} no banco</p>
-                      <p className="text-amber-100/90 text-[10px]">Máximo de 1 goleiro</p>
-                      <p className="text-amber-100/80 text-[10px]">Toque nos números e confirme abaixo</p>
+                    <div className="rounded-lg border border-amber-500/60 bg-amber-500/10 px-1.5 py-1 text-center mb-1 shrink-0">
+                      <p className="text-amber-200 text-[10px] font-bold leading-tight">{Math.min(lockerDraftIds.length, 5)}/5 em quadra · {allSquadPlayers.filter((player) => !lockerDraftIds.includes(String(player.id).trim())).length} no banco</p>
+                      <p className="text-amber-100/80 text-[9px] leading-tight">Máx. 1 goleiro · toque e confirme</p>
                     </div>
                   )}
-                <div data-testid="court-athletes" className="shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+                <div data-testid="court-athletes" className={lockerOpen ? 'shrink-0 overflow-y-auto lg:max-h-[min(100%,18rem)]' : 'shrink-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto'}>
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-emerald-300 max-lg:hidden">Em quadra · {courtSquad.length}/5</p>
                   <div className="grid grid-cols-[1.4fr_1fr_1fr] gap-1 md:flex md:gap-1.5 lg:flex-col">
                     {courtSquad.length === 0 ? (
