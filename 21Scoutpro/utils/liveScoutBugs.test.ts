@@ -38,6 +38,8 @@ describe('coleta ao vivo em 390', () => {
     expect(source).not.toMatch(/min-h-\[240px\]/);
     expect(source).toMatch(/data-testid="live-period-controls"/);
     expect(source).toMatch(/data-testid="live-bottom-actions"/);
+    expect(source).toMatch(/data-testid="undo-last-event"/);
+    expect(source).toMatch(/\+ assistência/);
     expect(source).toMatch(/data-testid="clock-end-first-half"/);
     expect(source).toMatch(/data-testid="event-selector-penalty"/);
     expect(source).toMatch(/data-testid="event-selector-card"/);

@@ -76,7 +76,7 @@ export function LiveScoutCourt({
         <div className="flex h-6 items-center justify-center gap-2">
         <p
           data-testid="shot-zone-prompt"
-          className={`max-w-full text-center text-[9px] font-bold uppercase leading-tight tracking-[0.06em] ${
+          className={`max-w-full text-center text-[12px] font-bold uppercase leading-tight tracking-[0.04em] ${
             selected ? 'text-white' : 'text-emerald-100/70'
           }`}
         >
@@ -195,7 +195,7 @@ export function LiveScoutCourt({
           <g
             pointerEvents="none"
             fill="#f7f4ea"
-            fontSize={8}
+            fontSize={12}
             fontWeight={700}
             letterSpacing={1.2}
             textAnchor="middle"
@@ -234,7 +234,7 @@ export function LiveScoutCourt({
             );
             })()
           ) : null}
-          <g pointerEvents="none" fontSize={11} fontWeight={800} textAnchor="middle">
+          <g pointerEvents="none" fontSize={14} fontWeight={800} textAnchor="middle">
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const logical = logicalZone(zone.id);
               const ours = counts?.[logical].ours ?? 0;
