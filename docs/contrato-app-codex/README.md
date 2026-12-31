@@ -18,7 +18,7 @@ Superfície já implementada pelo Codex, a reaproveitar: `GET /api/web-assistant
 |---|---|
 | `INTEGRACAO-CODEX.md` | Documento de integração para o Codex, com pendências. |
 | `openapi.yaml` | OpenAPI 3.1. Fonte da verdade do contrato. |
-| `exemplos/` | JSON de pedido e resposta, inclusive o cenário Concórdia × Itajaí e um lance oficial de falta. |
+| `exemplos/` | JSON de pedido e resposta, inclusive o cenário Concórdia × Itajaí e um lance oficial de falta. `tactical-memory.json` é proposta do aplicativo, pendente de confirmação: o Codex não publicou o corpo dessa rota. |
 | `dependencias-frente-codex.md` | Lista exata do que a frente do Codex precisa entregar. |
 | `sql/` | Expand/rollback revisável de `scout21_dialog_v6`. Não aplicar. |
 
@@ -68,7 +68,7 @@ O contrato unifica o ponto de entrada: o telefone verificado vive em `wa_identit
 
 ## Superfícies
 
-1. **Compatibilidade já implementada pelo Codex** (`/api/web-assistant/status`, `/api/web-assistant/history`, `/api/web-assistant/chat/stream`, `/api/teams/:id/tactical-memory`): sessão JWT do aplicativo. Cliente `scout21-shared.ts`. Persistência `scout21_dialog_v6`.
+1. **Compatibilidade já implementada pelo Codex** (`/api/web-assistant/status`, `/api/web-assistant/history`, `/api/web-assistant/chat/stream`, `/api/teams/:id/tactical-memory`): sessão JWT do aplicativo. Sem HMAC. Cliente `scout21-shared.ts`. Persistência `scout21_dialog_v6`. O corpo de `tactical-memory` ainda não foi publicado; `{success, data:{jogos, treinos}}` é proposta do aplicativo. `status` no laboratório traz campos extras além dos três que o cliente lê. `chat/stream` recusa `Denied` com HTTP 403.
 2. **Extensão v1 pendente** (`{CODEX_SERVICE_URL}/v1`): análise, evento, relatório, treino além da memória tática, revisão, conversa genérica, saúde. Não substitui a superfície 1.
 3. **Serviço oficial do aplicativo** (`{SCOUT21_API_URL}/api/internal/codex/v1`): extensão pendente. O Codex lê identidade, elencos, jogos e assinatura. O aplicativo resolve o tenant. `equipe_id` vindo do telefone ou do navegador não comprova acesso.
 4. **Canal WhatsApp**: o Codex recebe e envia. Cadastro novo chama `createCoach`. Conta existente confirma código de e-mail. `SAIR` remove `wa_identities`. Magic link de 15 min abre o aplicativo na tarefa.

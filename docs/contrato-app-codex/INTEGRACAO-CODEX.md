@@ -77,10 +77,10 @@ Fonte: `docs/contrato-app-codex/openapi.yaml`.
 
 | Operação | Auth | Contrato |
 |---|---|---|
-| `GET /api/web-assistant/status` | Sessão JWT | `data.enabled`, `data.historyEnabled`, `data.provider=codex` |
+| `GET /api/web-assistant/status` | Sessão JWT | Cliente lê `data.enabled`, `data.historyEnabled`, `data.provider=codex`. O laboratório também devolve `userId`, `userName`, `role`, `userType`, `equipeCount`, `youtubeScoutEnabled`, `videoCount` e `lastMatch`. Os extras permanecem. |
 | `GET /api/web-assistant/history?teamId&after` | Sessão JWT | `data.items`, `data.after`, `data.hasMore`. Até 50 turnos, `seq` crescente |
-| `POST /api/web-assistant/chat/stream` | Sessão JWT | Corpo `teamId`, `messageId`, `messages`. SSE com um bloco e `[DONE]`. Header `X-Message-Id` |
-| `GET /api/teams/:id/tactical-memory` | Sessão JWT | Jogos e treinos salvos. Histórico independente da agenda |
+| `POST /api/web-assistant/chat/stream` | Sessão JWT | Corpo `teamId`, `messageId`, `messages`. SSE com um bloco e `[DONE]`. Header `X-Message-Id`. `Denied` (mesmo `messageId` com outro texto ou outra equipe) devolve HTTP 403 no laboratório. |
+| `GET /api/teams/:id/tactical-memory` | Sessão JWT | A rota existe. O JSON de resposta não foi publicado. `{success, data:{jogos, treinos}}` é proposta do aplicativo, pendente de confirmação. |
 
 Turno: `seq`, `source` (`wa`\|`app`), `question`, `answer`, `state`, `game_id`, `created`.
 
@@ -103,7 +103,7 @@ const atualizacoes = await chat.history(pagina.after);
 
 ## Estruturas JSON
 
-Ver `exemplos/web-assistant-status.json`, `web-assistant-history.json`, `web-assistant-chat-pedido.json`, `tactical-memory.json`.
+Ver `exemplos/web-assistant-status.json` (inclui os campos extras do laboratório), `web-assistant-history.json`, `web-assistant-chat-pedido.json`. `exemplos/tactical-memory.json` e o schema `TacticalMemoryEnvelope` são proposta do aplicativo, pendente de confirmação: o Codex não publicou o corpo real dessa rota.
 
 Tabela `scout21_dialog_v6`: `seq`, `owner_id`, `team_id`, `source`, `external_id`, `question`, `answer`, `state`, `game_id`, `created`, único `(owner_id, source, external_id)`.
 
@@ -177,7 +177,7 @@ Análise de vídeo (`recebido`…`falhou`) é extensão pendente.
 
 - HTTP não OK: o cliente `scout21-shared.ts` lança `Assistente Scout21 · HTTP {status}`.
 - Stream sem `[DONE]` ou sem texto: "Resposta incompleta. Consulte o histórico."
-- Mesmo `messageId` com outro texto ou outra equipe: recusa (`Denied`).
+- Mesmo `messageId` com outro texto ou outra equipe: `Denied`. O laboratório responde HTTP 403. O OpenAPI desta rota não trata 409 como comportamento atual.
 - Pergunta fora de 1–255 caracteres, ou com `@`, URL, senha, token, CPF, 9 dígitos, `<>`: recusa.
 - Codex fora: turno `unavailable`; histórico, placar e treinos salvos seguem.
 - Sem equipe selecionada: o cliente recusa antes da rede.
@@ -203,9 +203,7 @@ GET /api/web-assistant/status
 Authorization: Bearer <sessão>
 ```
 
-```json
-{"success":true,"data":{"enabled":true,"historyEnabled":true,"provider":"codex"}}
-```
+O cliente `scout21-shared.ts` lê só `enabled`, `historyEnabled` e `provider`. O laboratório também devolve `userId`, `userName`, `role`, `userType`, `equipeCount`, `youtubeScoutEnabled`, `videoCount` e `lastMatch`. Ver `exemplos/web-assistant-status.json`.
 
 Histórico:
 
@@ -230,7 +228,7 @@ data: {"choices":[{"delta":{"content":"..."}}]}
 data: [DONE]
 ```
 
-Memória tática: `GET /api/teams/22222222-2222-4222-8222-222222222222/tactical-memory` → `exemplos/tactical-memory.json`.
+Memória tática: `GET /api/teams/22222222-2222-4222-8222-222222222222/tactical-memory`. O arquivo `exemplos/tactical-memory.json` é proposta do aplicativo (`{success, data:{jogos, treinos}}`), pendente de confirmação. O Codex não publicou o JSON real.
 
 ## Variáveis de ambiente necessárias, sem valores secretos
 
@@ -272,7 +270,7 @@ Quando o simulador existir, ele deve implementar `scout21-shared.ts`:
 4. Stream termina com `[DONE]`.
 5. Sem sessão, 401. Equipe alheia, recusa.
 6. Codex simulado indisponível: `unavailable`; history continua.
-7. `tactical-memory` não cria `programacoes`.
+7. `tactical-memory` não cria `programacoes`. O corpo `{success, data:{jogos, treinos}}` no simulador é proposta do aplicativo até o Codex publicar o JSON real.
 8. Troca de `teamId` não mistura turnos.
 
 Não chamar Codex real, GPT pago, Hermes, Meta, e-mail real ou Stripe. Não repetir `retest.sh` da VPS a partir deste repositório (consome franquia e depende daquela máquina).
@@ -302,13 +300,13 @@ Cada item diz o que o serviço da VPS precisa disponibilizar e qual funcionalida
 
 1. **URL de homologação alcançável pelo BFF, fora do site publicado.** O serviço isolado precisa de um endpoint de homologação que o backend do app consiga chamar, sem URL pública de produção. Sem isso, o Assistente do dashboard não troca o Hermes pelo Codex.
 
-2. **Manter `GET /api/web-assistant/status` com `enabled`, `historyEnabled` e `provider=codex`.** O botão e o selo do Assistente dependem desse status. `enabled` precisa seguir a saúde do Codex, não credencial Hermes.
+2. **Manter `GET /api/web-assistant/status` com `enabled`, `historyEnabled` e `provider=codex`.** O botão e o selo do Assistente dependem desses três campos, que o cliente `scout21-shared.ts` lê. O laboratório também devolve `userId`, `userName`, `role`, `userType`, `equipeCount`, `youtubeScoutEnabled`, `videoCount` e `lastMatch`; esses extras permanecem. `enabled` precisa seguir a saúde do Codex, não credencial Hermes.
 
 3. **Manter `GET /api/web-assistant/history?teamId&after` com `items`, `after`, `hasMore` e turnos `seq/source/question/answer/state/game_id/created`.** O histórico da tela, a retomada após refresh e a mescla WhatsApp↔app dependem disso.
 
-4. **Manter `POST /api/web-assistant/chat/stream` com `teamId`, `messageId`, SSE e `[DONE]`.** O envio de pergunta no app depende dessa rota e da idempotência de `messageId`.
+4. **Manter `POST /api/web-assistant/chat/stream` com `teamId`, `messageId`, SSE e `[DONE]`.** O envio de pergunta no app depende dessa rota e da idempotência de `messageId`. `Denied` (mesmo id com outro texto ou outra equipe) hoje devolve HTTP 403 no laboratório.
 
-5. **Manter `GET /api/teams/:id/tactical-memory` com jogos e treinos salvos, sem gravar agenda.** A recuperação de treino (`RETOMAR TREINO`) e o contexto de jogos no Assistente dependem disso.
+5. **Publicar o corpo real de `GET /api/teams/:id/tactical-memory`.** A entrega do Codex não trouxe o JSON de resposta. `{success, data:{jogos, treinos}}` é só proposta do aplicativo. A recuperação de treino no app (`RETOMAR TREINO`) e o contexto de jogos no Assistente dependem desse corpo. A rota não deve gravar agenda.
 
 6. **Persistência `scout21_dialog_v6` com `UNIQUE(owner_id, source, external_id)` no ambiente que o BFF for usar.** Sem essa tabela (ou equivalente com a mesma unicidade), repetir `messageId` duplica turno e a conversa WhatsApp/app deixa de ser a mesma.
 

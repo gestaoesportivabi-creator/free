@@ -7,7 +7,7 @@ Documento: `docs/contrato-app-codex/openapi.yaml`
 Integração: `docs/contrato-app-codex/INTEGRACAO-CODEX.md`  
 Branch lida: `cursor/integracao-ciclo-25-12-9cba` @ `562f10fa95ef63a754e194c639c13f5044a93686`
 
-Já implementado pelo Codex, reaproveitar sem reinventar: `GET /api/web-assistant/status`, `GET /api/web-assistant/history?teamId&after`, `POST /api/web-assistant/chat/stream`, `GET /api/teams/:id/tactical-memory`, `scout21_dialog_v6`, `scout21-shared.ts`. Os itens `/v1` abaixo são extensão pendente.
+Já implementado pelo Codex, reaproveitar sem reinventar: `GET /api/web-assistant/status`, `GET /api/web-assistant/history?teamId&after`, `POST /api/web-assistant/chat/stream`, `GET /api/teams/:id/tactical-memory`, `scout21_dialog_v6`, `scout21-shared.ts`. O JSON de `tactical-memory` não foi publicado; `{success, data:{jogos, treinos}}` é proposta do aplicativo. `status` no laboratório traz campos extras além dos três que o cliente lê. `chat/stream` `Denied` devolve 403. Auth dessas rotas: sessão JWT, sem HMAC. Os itens `/v1` abaixo são extensão pendente.
 
 Nada desta lista autoriza escrita no Postgres do preview/produção, merge, deploy, Stripe, Meta real, WhatsApp real, e-mail real, Hermes, Codex pago ou GPT pago. Homologação isolada e simulador.
 
