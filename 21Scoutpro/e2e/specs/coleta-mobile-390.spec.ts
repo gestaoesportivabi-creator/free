@@ -219,4 +219,118 @@ test.describe('coleta mobile 390x844', () => {
     await page.getByTestId('shot-zone-AREA_ADV').click();
     await expect(page.getByTestId('shot-zone-prompt')).toContainText(/área adversária/i);
   });
+
+  test('gol guarda a região selecionada e, sem região, a tela não mostra uma zona valendo', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('scout21_consent_v1', 'denied'));
+    await page.goto('/dev/coleta');
+    const refuse = page.getByRole('button', { name: 'Recusar' });
+    if (await refuse.isVisible().catch(() => false)) await refuse.click();
+    const closeNews = page.getByRole('dialog', { name: /insights de futsal/i }).getByRole('button', { name: 'Fechar' });
+    if (await closeNews.isVisible().catch(() => false)) await closeNews.click();
+    await page.getByTestId('live-scout-court-face').waitFor();
+    await page.getByTestId('clock-continue').click();
+
+    await expect(page.getByTestId('shot-zone-prompt')).toHaveText(/toque a região/i);
+    await page.getByTestId('shot-zone-AREA_ADV').click();
+    await expect(page.getByTestId('shot-zone-prompt')).toContainText(/área adversária/i);
+    await page.locator('[data-testid^="player-button-"]').filter({ hasText: 'QA Atleta 5' }).click();
+    await page.getByTestId('event-selector-goal').click();
+    const author = page.getByText(/autor do gol/i);
+    if (await author.isVisible().catch(() => false)) {
+      await page.locator('[data-testid^="player-button-"]').filter({ hasText: 'QA Atleta 5' }).click();
+    }
+    await expect(page.getByTestId('recent-event-zone')).toContainText(/área adv/i);
+    await expect(page.getByTestId('shot-zone-prompt')).toHaveText(/toque a região/i);
+
+    const noAssist = page.getByRole('button', { name: /sem assistência/i });
+    if (await noAssist.isVisible().catch(() => false)) await noAssist.click();
+    if (await closeNews.isVisible().catch(() => false)) await closeNews.click();
+    const resume = page.getByTestId('clock-continue');
+    if (await resume.isVisible().catch(() => false)) await resume.click();
+    await page.locator('[data-testid^="player-button-"]').filter({ hasText: 'QA Atleta 4' }).click();
+    await page.getByTestId('event-selector-goal').click();
+    await expect(page.getByTestId('recent-event-item')).toContainText(/QA Atleta 4/);
+    await expect(page.getByTestId('recent-event-zone')).toHaveCount(0);
+    await expect(page.getByTestId('shot-zone-prompt')).toHaveText(/toque a região/i);
+  });
+
+  test('botão de eventos fica fora da quadra no 1º e no 2º tempo', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('scout21_consent_v1', 'denied'));
+    await page.goto('/dev/coleta');
+    const refuse = page.getByRole('button', { name: 'Recusar' });
+    if (await refuse.isVisible().catch(() => false)) await refuse.click();
+    const closeNews = page.getByRole('dialog', { name: /insights de futsal/i }).getByRole('button', { name: 'Fechar' });
+    if (await closeNews.isVisible().catch(() => false)) await closeNews.click();
+    await page.getByTestId('live-scout-court-face').waitFor();
+    await page.waitForFunction(() => {
+      const root = document.querySelector('.animate-fade-in');
+      return !root || getComputedStyle(root).transform === 'none';
+    });
+
+    const measure = async () => page.evaluate(() => {
+      const face = document.querySelector('[data-testid="live-scout-court-face"]')!.getBoundingClientRect();
+      const button = document.querySelector('[data-testid="logs-open-mobile"]')!.getBoundingClientRect();
+      const overlaps = button.left < face.right - 1
+        && button.right > face.left + 1
+        && button.top < face.bottom - 1
+        && button.bottom > face.top + 1;
+      const zones = [...document.querySelectorAll('[data-testid^="shot-zone-"]')]
+        .filter((el) => el.getAttribute('data-testid') !== 'shot-zone-prompt')
+        .map((el) => {
+          const rect = el.getBoundingClientRect();
+          return Math.min(rect.width, rect.height);
+        });
+      const labels = [...document.querySelectorAll('[data-testid="court-zone-labels"] span')].map((el) => {
+        const rect = el.getBoundingClientRect();
+        const hit = rect.left < button.right - 1
+          && rect.right > button.left + 1
+          && rect.top < button.bottom - 1
+          && rect.bottom > button.top + 1;
+        return { text: (el.textContent || '').trim(), hit };
+      });
+      return {
+        overlaps,
+        buttonBottom: button.bottom,
+        faceTop: face.top,
+        minZone: Math.min(...zones),
+        labelHits: labels.filter((item) => item.hit).map((item) => item.text),
+        inverted: document.querySelector('[data-testid="live-scout-court"]')?.getAttribute('data-sides-inverted'),
+      };
+    });
+
+    const first = await measure();
+    expect(first.overlaps).toBe(false);
+    expect(first.buttonBottom).toBeLessThanOrEqual(first.faceTop + 1);
+    expect(first.minZone).toBeGreaterThanOrEqual(44);
+    expect(first.labelHits).toEqual([]);
+
+    const dismissNews = async () => {
+      const news = page.getByRole('dialog', { name: /insights de futsal/i });
+      if (await news.isVisible().catch(() => false)) {
+        await news.getByRole('button', { name: 'Fechar' }).click();
+      }
+    };
+    await dismissNews();
+    await page.getByTestId('clock-continue').click();
+    await dismissNews();
+    await page.getByTestId('clock-end-first-half').click();
+    await page.getByTestId('clock-end-first-half-confirm').click();
+    await dismissNews();
+    const resumeHalf = page.getByRole('button', { name: /Retomar após o intervalo/i });
+    if (await resumeHalf.isVisible().catch(() => false)) await resumeHalf.click();
+    else await page.getByTestId('clock-start-second-half').click();
+    await dismissNews();
+    await expect(page.getByTestId('live-scout-court')).toHaveAttribute('data-sides-inverted', 'true');
+    const second = await measure();
+    expect(second.inverted).toBe('true');
+    expect(second.overlaps).toBe(false);
+    expect(second.buttonBottom).toBeLessThanOrEqual(second.faceTop + 1);
+    expect(second.labelHits).toEqual([]);
+    expect(second.minZone).toBeGreaterThanOrEqual(44);
+    await page.getByRole('button', { name: 'Sem posse' }).click();
+    const withoutBall = await measure();
+    expect(withoutBall.overlaps).toBe(false);
+    expect(withoutBall.minZone).toBeGreaterThanOrEqual(44);
+    expect(withoutBall.labelHits).toEqual([]);
+  });
 });

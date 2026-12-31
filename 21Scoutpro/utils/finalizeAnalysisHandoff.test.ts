@@ -14,9 +14,9 @@ const scoutRoute: SoftDashboardRoute = {
 
 describe('Finalizar coleta abre a análise da partida', () => {
   it('com o id da análise a saída vai para Dados do Jogo, não para a visão geral', () => {
-    const next = onSoftNavigateDashboard(scoutRoute, { openAnalysis: true });
+    const next = onSoftNavigateDashboard(scoutRoute, { openAnalysis: true, analysisMatchId: 'jogo-final' });
     expect(next.activeTab).toBe('table');
-    expect(next.pathname).toBe('/dashboard');
+    expect(next.pathname).toBe('/dashboard/partida/jogo-final');
     expect(next.leftRealtime).toBe(true);
   });
 

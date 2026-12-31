@@ -7,7 +7,7 @@ import { getChampionshipCards, getPlayerStatus } from '../utils/championshipCard
 import { parseLocalDateOnly, formatDateSafe, getTodayLocalYmd, toLocalYmd } from '../utils/dateUtils';
 import { championshipMatchesApi, matchesApi, timeControlsApi } from '../services/api';
 import { loadMatchWithEventLog } from '../utils/matchEventLog';
-import { matchNeedsEventLogFetch, mergeMatchWithEventLog } from '../utils/matchListState';
+import { matchNeedsEventLogFetch, mergeMatchWithEventLog, ourGoalsStillPending } from '../utils/matchListState';
 import { postMatchEventKeys } from '../utils/postMatchEventList';
 import { TimeSelectionModal } from './TimeSelectionModal';
 import { MatchTypeModal, MatchType } from './MatchTypeModal';
@@ -149,6 +149,9 @@ interface ScoutTableProps {
     /** Repassados pelo App (ex.: sidebar); reservado para evoluções */
     currentUser?: import('../types').User | null;
     onScoutWindowOpenChange?: (open: boolean) => void;
+    /** Id da análise na URL. Recarregar /dashboard/partida/:id reabre essa partida. */
+    routeAnalysisMatchId?: string | null;
+    onAnalysisRouteChange?: (matchId: string | null) => void;
 }
 
 const emptyPhysiology = { psrMatchDay: null, pseAfterLastTraining: null, sleepMatchDay: null, dorMuscularMatchDay: null };
@@ -204,6 +207,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
   onDeleteMatch,
   onDeleteChampionshipMatch,
   isFreePlan = false,
+  routeAnalysisMatchId = null,
+  onAnalysisRouteChange,
 }) => {
     // Estado para controlar quais partidas estão expandidas
     const [expandedMatches, setExpandedMatches] = useState<Set<string>>(new Set());
@@ -245,7 +250,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
 
     // Após Finalizar coleta em /scout-realtime → abre Análise da Partida
     useEffect(() => {
-        const pendingId = peekOpenMatchAnalysisId();
+        const pendingId = peekOpenMatchAnalysisId() || routeAnalysisMatchId;
         if (!pendingId) return;
         const openAnalysis = (found: MatchRecord) => {
             setSelectedMatch(found);
@@ -257,6 +262,10 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         };
         const found = matchForPendingAnalysis(pendingId, matches, peekFinalizedMatch());
         if (found) {
+            // A rota da partida já aberta não pode fechar a preparação quando a lista atualiza.
+            if (!peekOpenMatchAnalysisId() && selectedMatchIdRef.current === String(pendingId)) {
+                return;
+            }
             openAnalysis(found);
             // Consome depois da pintura. No Strict Mode a montagem descartada cancela o timer e o id continua disponível.
             const timer = window.setTimeout(() => {
@@ -270,6 +279,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         let cancelled = false;
         void matchesApi.getById(pendingId).then((full) => {
             if (cancelled || !full?.id) return;
+            if (!peekOpenMatchAnalysisId() && selectedMatchIdRef.current === String(pendingId)) return;
             openAnalysis(full);
             if (peekOpenMatchAnalysisId() === String(pendingId)) {
                 consumeOpenMatchAnalysisId();
@@ -281,7 +291,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         return () => {
             cancelled = true;
         };
-    }, [matches]);
+    }, [matches, routeAnalysisMatchId]);
     const [preparationExtraTimeMinutes, setPreparationExtraTimeMinutes] = useState<number>(5); // Minutos de acréscimo
     const [showStartScoutConfirmation, setShowStartScoutConfirmation] = useState<boolean>(false); // Modal de confirmação
     const [collectionType, setCollectionType] = useState<'realtime' | 'postmatch' | null>(null); // Tipo de coleta (null = seletor)
@@ -361,6 +371,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const [viewMode, setViewMode] = useState<'calendar' | 'form' | 'analysis'>('calendar');
     const [trialExpiredNotice, setTrialExpiredNotice] = useState(false);
     const [selectedMatch, setSelectedMatch] = useState<MatchRecord | null>(null);
+    const selectedMatchIdRef = useRef<string | null>(null);
+    selectedMatchIdRef.current = selectedMatch?.id != null ? String(selectedMatch.id) : null;
     const [concededZoneOfferOpen, setConcededZoneOfferOpen] = useState(true);
     const [concededZonePickerOpen, setConcededZonePickerOpen] = useState(false);
     useEffect(() => {
@@ -1901,6 +1913,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         if (item.type === 'saved') {
             const m = item as MatchRecord;
             setSelectedMatch(m);
+            // Partida ainda não executada fica no calendário. A rota própria é da análise.
+            onAnalysisRouteChange?.(isMatchNotExecuted(m) ? null : String(m.id));
             setSelectedScheduledMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(m.lineup)));
             setPrepCourtIds((m.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
@@ -2051,7 +2065,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                 }
                 setSelectedMatch((prev) => {
                     if (!prev || String(prev.id) !== id) return prev;
-                    if (Array.isArray(prev.postMatchEventLog)) return prev;
+                    if (Array.isArray(prev.postMatchEventLog) && prev.postMatchEventLog.length > 0) return prev;
                     return mergeMatchWithEventLog(prev, full);
                 });
             })
@@ -2110,6 +2124,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         setShowRealtimePrepForSavedMatch(false);
         setViewMode('calendar');
         setSelectedMatch(null);
+        onAnalysisRouteChange?.(null);
         setSelectedScheduledMatch(null);
         setSelectedPlayersForMatch(new Set());
         setSavedMatchId(null);
@@ -2153,6 +2168,15 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             rpe: 5,
         }]);
     };
+
+    const routeAnalysisRef = useRef<string | null>(routeAnalysisMatchId);
+    useEffect(() => {
+        const previous = routeAnalysisRef.current;
+        routeAnalysisRef.current = routeAnalysisMatchId;
+        if (previous && !routeAnalysisMatchId && viewMode === 'analysis') {
+            handleBackToCalendar();
+        }
+    }, [routeAnalysisMatchId, viewMode]);
 
     const handleSaveTechnicalAnalysis = async () => {
         if (!selectedMatch || !onSave) return;
@@ -3122,7 +3146,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     players.forEach((player) => {
                                         names[String(player.id).trim()] = (player.name || '').trim() || athleteRosterLabel(player).label;
                                     });
-                                    const goalsPending = matchNeedsEventLogFetch(selectedMatch) || eventLogLoading || !Array.isArray(selectedMatch.postMatchEventLog);
+                                    const goalsPending = ourGoalsStillPending(selectedMatch, eventLogLoading);
                                     if (goalsPending) {
                                         return (
                                             <div data-testid="post-match-goals-skeleton" className="space-y-2" aria-busy="true" aria-label="Carregando os gols">
@@ -3253,7 +3277,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                     </button>
                                 </div>
                             </div>
-                    {(eventLogLoading || eventLogLoadError) && (
+                    {(eventLogLoading || eventLogLoadError || ourGoalsStillPending(selectedMatch, eventLogLoading)) && (
                         <div className="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-300 flex items-center justify-between gap-3">
                             <span>{eventLogLoadError ?? 'Carregando lances desta partida.'}</span>
                             {eventLogLoadError && (

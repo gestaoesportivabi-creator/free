@@ -274,6 +274,7 @@ describe('saída da coleta ao vivo (P0 Verify 5)', () => {
         onSoftNavigateDashboard: () => {
           route = onSoftNavigateDashboard(route, {
             openAnalysis: Boolean(peekOpenMatchAnalysisId()),
+            analysisMatchId: peekOpenMatchAnalysisId(),
           });
         },
       });
@@ -282,7 +283,7 @@ describe('saída da coleta ao vivo (P0 Verify 5)', () => {
       expect(shouldClearExplicitStartOnFinalize()).toBe(false);
       expect(assigned).toBeNull();
       expect(pushed).toBeNull();
-      expect(route.pathname).toBe('/dashboard');
+      expect(route.pathname).toBe('/dashboard/partida/jogo-final');
       expect(route.currentRoute).toBe('app');
       expect(route.leftRealtime).toBe(true);
       expect(route.activeTab).toBe('table');
@@ -334,7 +335,7 @@ describe('saída da coleta ao vivo (P0 Verify 5)', () => {
         clockSnapshot,
       });
       expect(kind).toBe('missing-router');
-      expect(assigned).toBe('/dashboard');
+      expect(assigned).toBe('/dashboard/partida/jogo-final');
       expect(pushed).toBeNull();
       expect(hasExplicitScoutStart()).toBe(true);
       expect(clockSnapshot.currentTimeSeconds).toBe(1200);

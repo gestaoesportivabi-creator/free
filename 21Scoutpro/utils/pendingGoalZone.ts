@@ -13,6 +13,8 @@ export function shotOriginZoneForGoal(
   currentZone: ShotOriginZone | null,
   goalStep: string | null
 ): ShotOriginZone | null {
-  if (zoneFrozenForGoal(goalStep)) return frozenZone;
-  return currentZone;
+  // A zona marcada no toque em Gol ganha. Se esse fluxo não congelou a zona,
+  // a região ainda selecionada na quadra entra no gol. Sem região, o gol segue sem zona.
+  if (zoneFrozenForGoal(goalStep)) return frozenZone ?? currentZone;
+  return currentZone ?? frozenZone;
 }

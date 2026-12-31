@@ -63,6 +63,7 @@ import { AthleteProfile } from './components/athlete/AthleteProfile';
 import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
 import { onSoftNavigateDashboard } from './utils/liveScoutExit';
+import { isMatchAnalysisPath, matchAnalysisPath, matchIdFromAnalysisPath } from './utils/matchAnalysisRoute';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
 import { analysisHandoffReady, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
@@ -276,6 +277,7 @@ function isLoginRelatedPath(p: string): boolean {
     p === '/registro' ||
     p === '/register' ||
     p === '/dashboard' ||
+    isMatchAnalysisPath(p) ||
     p === GUIDE_PATH ||
     p === '/dashboard/assistente' ||
     p === REVISAO_WHATSAPP_PATH ||
@@ -382,7 +384,12 @@ export default function App() {
   const [athletePortalError, setAthletePortalError] = useState('');
   const [athleteToday, setAthleteToday] = useState<AthleteTodayData | null>(null);
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => (
+    typeof window !== 'undefined' && matchIdFromAnalysisPath(window.location.pathname) ? 'table' : 'dashboard'
+  ));
+  const [analysisMatchId, setAnalysisMatchId] = useState<string | null>(() => (
+    typeof window === 'undefined' ? null : matchIdFromAnalysisPath(window.location.pathname)
+  ));
   const [guideSearch, setGuideSearch] = useState(() => {
     if (typeof window === 'undefined') return '';
     return isGuidePath() ? window.location.search : '';
@@ -1006,7 +1013,9 @@ export default function App() {
   // Após Finalizar coleta (realtime): abrir Dados do Jogo para a Análise
   useEffect(() => {
     if (isInitializing || !currentUser || currentUser.role === 'Atleta') return;
-    if (!peekOpenMatchAnalysisId()) return;
+    const pendingId = peekOpenMatchAnalysisId() || matchIdFromAnalysisPath(window.location.pathname);
+    if (!pendingId) return;
+    setAnalysisMatchId(pendingId);
     if (activeTab === 'table') return;
     setActiveTab('table');
     const stashed = peekFinalizedMatch();
@@ -1109,6 +1118,7 @@ export default function App() {
         setGuideSearch(isGuidePath() ? window.location.search : '');
       }
       setActiveTab(tab);
+      if (tab !== 'table') setAnalysisMatchId(null);
       const resources = TAB_REQUIRED_RESOURCES[tab] ?? [];
       const missing = resources.filter(r => !loadedResources[r]);
       if (missing.length === 0) return;
@@ -1628,7 +1638,7 @@ export default function App() {
         setWhatsappReviewOpen(true);
       } else if (p === GUIDE_PATH) {
         setCurrentRoute('login');
-      } else if (p === '/dashboard') setCurrentRoute('login');
+      } else if (p === '/dashboard' || isMatchAnalysisPath(p)) setCurrentRoute('login');
       else if (isScoutVideoPath(p)) setCurrentRoute('scoutVideo');
       else if (p === '/' || p === '') setCurrentRoute('landing');
     };
@@ -1811,6 +1821,11 @@ export default function App() {
           }
           setCurrentRoute(p === WELCOME_PATH && !isAthleteRestore ? 'welcome' : 'app');
           if (p === '/dashboard/assistente') setAssistantOpen(true);
+          const analysisId = matchIdFromAnalysisPath(p);
+          if (analysisId) {
+            setAnalysisMatchId(analysisId);
+            setActiveTab('table');
+          }
           if (p === REVISAO_WHATSAPP_PATH) setWhatsappReviewOpen(true);
           setIsInitializing(false);
           restored = true;
@@ -1914,11 +1929,16 @@ export default function App() {
       });
       trackPageView('/');
     } else if (currentRoute === 'app') {
-      const appUrl = buildAppPath(activeTab, assistantOpen, guideSearch, whatsappReviewOpen);
-      window.history.pushState({}, '', appUrl);
+      const appUrl = analysisMatchId && activeTab === 'table' && !assistantOpen && !whatsappReviewOpen
+        ? matchAnalysisPath(analysisMatchId)
+        : buildAppPath(activeTab, assistantOpen, guideSearch, whatsappReviewOpen);
+      const currentUrl = `${window.location.pathname.replace(/\/$/, '') || '/'}${window.location.search}`;
+      const targetUrl = appUrl.replace(/\/(?=\?|$)/, '') || '/';
+      // A mesma rota não pode ganhar outra entrada: senão Voltar fica na análise.
+      if (currentUrl !== targetUrl) window.history.pushState({}, '', appUrl);
       trackPageView(appUrl);
     }
-  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, whatsappReviewOpen, guideSearch]);
+  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, whatsappReviewOpen, guideSearch, analysisMatchId]);
 
   // Voltar/avançar no browser: sincronizar blog com a URL
   useEffect(() => {
@@ -1983,7 +2003,25 @@ export default function App() {
         setBlogSlug(null);
         return;
       }
-      if (path === '/login' || path === '/dashboard' || matchAuthEmailPath(path)) {
+      const analysisId = matchIdFromAnalysisPath(path);
+      if (analysisId) {
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
+        setAnalysisMatchId(analysisId);
+        setActiveTab('table');
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === '/dashboard') {
+        setAnalysisMatchId(null);
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === '/login' || matchAuthEmailPath(path)) {
         setAssistantOpen(false);
         setWhatsappReviewOpen(false);
         setCurrentRoute('login');
@@ -2046,7 +2084,9 @@ export default function App() {
 
   const handoffRealtimeToDashboard = () => {
     const openGameList = consumeOpenGameList();
-    const openAnalysis = Boolean(peekOpenMatchAnalysisId());
+    const analysisId = peekOpenMatchAnalysisId();
+    const openAnalysis = Boolean(analysisId);
+    if (analysisId) setAnalysisMatchId(analysisId);
     const next = onSoftNavigateDashboard(
       {
         pathname: window.location.pathname,
@@ -2054,9 +2094,11 @@ export default function App() {
         leftRealtime,
         activeTab,
       },
-      { openGameList, openAnalysis }
+      { openGameList, openAnalysis, analysisMatchId: analysisId }
     );
-    window.history.pushState({}, '', next.pathname);
+    // Troca /scout-realtime pela análise. Voltar sai da partida, sem reabrir a coleta encerrada.
+    if (window.location.pathname === '/scout-realtime') window.history.replaceState({}, '', next.pathname);
+    else window.history.pushState({}, '', next.pathname);
     try {
       if (!currentUser && localStorage.getItem('token')) {
         const raw = localStorage.getItem('user');
@@ -2531,6 +2573,8 @@ export default function App() {
           isFreePlan={essentialRestricted}
           currentUser={currentUser}
           onScoutWindowOpenChange={setScoutWindowOpen}
+          routeAnalysisMatchId={analysisMatchId}
+          onAnalysisRouteChange={setAnalysisMatchId}
           onPostMatchOpenChange={(open) => setSidebarRetracted(open)}
           onDeleteMatch={handleDeleteMatch}
           onDeleteChampionshipMatch={handleDeleteChampionshipMatch}

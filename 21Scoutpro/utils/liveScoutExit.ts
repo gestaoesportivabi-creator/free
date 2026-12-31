@@ -1,3 +1,4 @@
+import { matchAnalysisPath } from './matchAnalysisRoute';
 import { markKeepSessionAfterFinalize, stashOpenMatchAnalysis } from './openMatchAnalysis';
 import { hasExplicitScoutStart, markExplicitScoutStart } from './prepReopen';
 import { performFinalizeNavigation, type FinalizeNavigationDeps } from './sessionRestore';
@@ -21,11 +22,12 @@ export type LiveScoutScreen = 'dashboard' | 'scout' | 'calendar' | 'login';
  */
 export function onSoftNavigateDashboard(
   _route: SoftDashboardRoute,
-  intent: { openGameList?: boolean; openAnalysis?: boolean } = {}
+  intent: { openGameList?: boolean; openAnalysis?: boolean; analysisMatchId?: string | null } = {}
 ): SoftDashboardRoute {
-  const showCalendar = Boolean(intent.openGameList || intent.openAnalysis);
+  const analysisId = String(intent.analysisMatchId || '').trim();
+  const showCalendar = Boolean(intent.openGameList || intent.openAnalysis || analysisId);
   return {
-    pathname: '/dashboard',
+    pathname: intent.openAnalysis && analysisId ? matchAnalysisPath(analysisId) : '/dashboard',
     currentRoute: 'app',
     leftRealtime: true,
     activeTab: showCalendar ? 'table' : 'dashboard',
@@ -37,7 +39,7 @@ export function screenAfterLiveScoutExit(route: SoftDashboardRoute): LiveScoutSc
   const path = route.pathname.replace(/\/$/, '') || '/';
   if (!route.leftRealtime && path === '/scout-realtime') return 'scout';
   if (route.currentRoute === 'login') return 'login';
-  if (route.leftRealtime && route.currentRoute === 'app' && path === '/dashboard') {
+  if (route.leftRealtime && route.currentRoute === 'app' && (path === '/dashboard' || path.startsWith('/dashboard/partida/'))) {
     return route.activeTab === 'table' ? 'calendar' : 'dashboard';
   }
   return 'scout';
@@ -89,7 +91,10 @@ export function finalizeLiveScoutToDashboard<T>(
   }
 ): ReturnType<typeof performFinalizeNavigation> {
   stashOpenMatchAnalysis(deps.matchId);
-  return exitLiveScoutToDashboard(deps);
+  return exitLiveScoutToDashboard({
+    ...deps,
+    assign: (url) => deps.assign(url === '/dashboard' ? matchAnalysisPath(deps.matchId) : url),
+  });
 }
 
 /**

@@ -100,7 +100,7 @@ export function LiveScoutCourt({
             selected ? 'text-white' : 'text-white'
           }`}
         >
-          {hover && !selected ? shotOriginZoneById(hover).label : prompt}
+          {prompt}
         </p>
         {selected && onClearZone ? (
           <button
@@ -349,10 +349,10 @@ export function LiveScoutCourt({
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
-                selected || (landscape && hover) || fillFace ? 'rounded bg-black/80 px-1.5 py-0.5 text-white' : 'sr-only'
+                selected || fillFace ? 'rounded bg-black/80 px-1.5 py-0.5 text-white' : 'sr-only'
               }`}
             >
-              {hover && !selected ? shotOriginZoneById(hover).label : prompt}
+              {prompt}
             </p>
             {selected && onClearZone ? (
               <button
