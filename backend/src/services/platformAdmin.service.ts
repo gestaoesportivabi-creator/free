@@ -415,7 +415,7 @@ export async function getSystemHealth() {
     database: dbOk ? 'ok' : 'error',
     assistantServiceToken: Boolean(env.ASSISTANT_SERVICE_TOKEN?.trim()),
     coachAdminAuditKey: Boolean(env.COACH_ADMIN_AUDIT_KEY?.trim()),
-    hermesWeb: isHermesWebConfigured(),
+    hermesWeb: false,
     maxRegisteredUsers: env.MAX_REGISTERED_USERS || null,
     nodeEnv: env.NODE_ENV ?? process.env.NODE_ENV ?? 'unknown',
     // E-mail: sem chave configurada os tokens são criados e o envio é silenciosamente
