@@ -42,3 +42,14 @@ describe('status da landing /whatsapp', () => {
     assert.equal(confirmation.conversation_started, false);
   });
 });
+
+it('guided-v8 apenas em produção com chave de lançamento e sem bloqueio explícito', () => {
+  const prod = { VERCEL_ENV: 'production', SCOUT21_WA_RELEASE: 'guided-v8' };
+  assert.equal(readWhatsAppLandingStatus(prod).linkEnabled, true);
+  for (const env of [
+    { VERCEL_ENV: 'production' }, { ...prod, VERCEL_ENV: 'preview' },
+    { ...prod, WHATSAPP_LANDING_STATE: 'maintenance' },
+    { ...prod, WHATSAPP_LANDING_LINK_ENABLED: '0' },
+    { ...prod, WHATSAPP_LANDING_SERVER_AUTH: '0' },
+  ]) assert.equal(readWhatsAppLandingStatus(env).linkEnabled, false);
+});

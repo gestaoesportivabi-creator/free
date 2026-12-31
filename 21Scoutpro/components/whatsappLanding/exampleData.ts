@@ -369,18 +369,18 @@ export const PHONE_DEMO_STEPS = [
 export const HOW_IT_WORKS_STEPS = [
   {
     n: '01',
-    t: 'Envie o jogo.',
-    d: 'Mande o link do jogo pelo WhatsApp. A conversa começa sem formulário longo.',
+    t: 'Abra o WhatsApp.',
+    d: 'Envie a mensagem pronta sem editar. Use um número sem outro atendimento privado neste canal.',
   },
   {
     n: '02',
-    t: 'Receba sua análise.',
-    d: 'Receba o relatório com placar, estatísticas, gráficos, o momento decisivo e a leitura tática.',
+    t: 'Escolha um lance.',
+    d: 'Envie S21 1 para o resumo ou S21 2 para os horários dos três gols.',
   },
   {
     n: '03',
-    t: 'Converse com o Scout21.',
-    d: 'Pergunte sobre o jogo, peça o treino da equipe e continue a conversa no WhatsApp.',
+    t: 'Leve para a quadra.',
+    d: 'Envie S21 3 para o treino, S21 4 para a análise no site ou S21 SAIR para encerrar.',
   },
 ] as const;
 
@@ -475,25 +475,25 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Posso enviar um link do YouTube?',
-    a: 'Sim. A proposta desta página é enviar o link do jogo. O exemplo desta página não abre vídeo nem link externo.',
+    a: 'Ainda não. O menu usa uma partida de exemplo e respostas preparadas. Não envie links ou vídeos.',
   },
   {
     q: 'Posso analisar jogos dos adversários?',
-    a: 'O atendimento pode receber o jogo que você quiser analisar. As condições aparecem no atendimento.',
+    a: 'Nesta versão, só está disponível o jogo de exemplo.',
     pending: true,
   },
   {
     q: 'Preciso ter uma conta?',
-    a: 'O atendimento conduz ao cadastro quando for necessário. As condições aparecem no atendimento.',
+    a: 'Você pode experimentar o menu sem cadastro. A conversa não cria conta.',
     pending: true,
   },
   {
     q: 'Como recebo o relatório?',
-    a: 'Pelo WhatsApp, depois da análise. A prévia desta página mostra placar, estatísticas, gráficos, momentos importantes, minutagem, análise tática, recomendações e exercícios.',
+    a: 'Envie S21 4 para abrir a análise no site. O PDF está disponível como prévia nesta página.',
   },
   {
     q: 'Posso conversar sobre o jogo depois?',
-    a: 'Sim. A conversa continua: você pode perguntar sobre o jogo, o problema tático e o treino.',
+    a: 'O menu aceita os comandos por dez minutos após a última interação. Para voltar, envie a mensagem inicial novamente.',
   },
   {
     q: 'Como funciona a integração com o Scout21?',

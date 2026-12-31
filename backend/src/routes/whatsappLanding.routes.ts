@@ -11,6 +11,7 @@ import {
 const router = Router();
 
 router.get('/status', (_req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
   res.json({ success: true, data: readWhatsAppLandingStatus() });
 });
 

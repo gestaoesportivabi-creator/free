@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { WhatsAppIcon } from '../landing/shared/WhatsAppIcon';
 import { ScreenshotFrame } from '../landing/shared/ScreenshotFrame';
@@ -14,7 +14,6 @@ import {
   readVisualStateFromSearch,
   resolveWhatsAppLandingState,
   type WhatsAppLandingResolved,
-  type WhatsAppLandingUtm,
 } from '../../utils/whatsappLanding';
 import {
   fetchConversationConfirmation,
@@ -57,7 +56,7 @@ export const WhatsAppLandingPage: React.FC = () => {
         typeof window !== 'undefined' ? readVisualStateFromSearch(window.location.search) : null,
     }),
   );
-  const [utm, setUtm] = useState<WhatsAppLandingUtm>({});
+
   const [demoNotice, setDemoNotice] = useState<string | null>(null);
   const [phoneStep, setPhoneStep] = useState(0);
   const [activeQuestion, setActiveQuestion] = useState<(typeof DEMO_QUESTIONS)[number]['id']>(
@@ -68,17 +67,16 @@ export const WhatsAppLandingPage: React.FC = () => {
   const [showFloatingCta, setShowFloatingCta] = useState(false);
   const phoneChatRef = useRef<HTMLDivElement>(null);
 
-  const message = useMemo(() => buildWhatsAppLandingMessage(utm), [utm]);
+  const message = buildWhatsAppLandingMessage();
   const liveHref = buildWhatsAppLandingHref({
     number: resolved.number,
     message,
-    utm,
     linkEnabled: resolved.linkEnabled,
     canOpenRealConversation: resolved.canOpenRealConversation,
   });
 
   useEffect(() => {
-    setUtm(captureWhatsAppLandingUtm(window.location.search));
+    captureWhatsAppLandingUtm(window.location.search);
   }, []);
 
   useEffect(() => {
@@ -267,8 +265,7 @@ export const WhatsAppLandingPage: React.FC = () => {
                 Seu auxiliar técnico de futsal no WhatsApp.
               </h1>
               <p className="landing-body-medium text-xs leading-snug sm:text-base sm:leading-relaxed lg:text-lg text-zinc-400">
-                Envie o link do jogo, receba uma análise tática profissional e converse sobre o
-                desempenho da sua equipe diretamente pelo WhatsApp.
+                Como um time finaliza 35 vezes e perde por 0 × 3? Explore os gols e receba uma sugestão de treino pelo WhatsApp. Nesta versão guiada, usamos uma partida de exemplo.
               </p>
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <a
@@ -331,7 +328,7 @@ export const WhatsAppLandingPage: React.FC = () => {
             <SectionHeading
               eyebrow="Como funciona"
               title="Três passos até a análise"
-              subtitle="Envie o jogo, receba a análise e converse com o Scout21."
+              subtitle="Explore a partida de exemplo com o menu do Scout21."
             />
             <ol className="grid md:grid-cols-3 gap-4">
               {HOW_IT_WORKS_STEPS.map((step) => (
@@ -603,7 +600,7 @@ export const WhatsAppLandingPage: React.FC = () => {
               O próximo jogo pode começar a ser preparado hoje.
             </h2>
             <p className="text-zinc-400">
-              O botão registra o clique. A conversa só inicia de verdade quando o servidor confirmar.
+              Número compartilhado. Envie o texto pronto sem editar e use S21 antes de cada comando. Não envie vídeos nem dados pessoais. Contatos de outros atendimentos privados podem não receber o menu.
             </p>
             <a
               href={liveHref ?? '#cta-demo'}
@@ -612,7 +609,7 @@ export const WhatsAppLandingPage: React.FC = () => {
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold rounded-xl"
             >
               <WhatsAppIcon className="w-5 h-5" />
-              Quero analisar meu jogo pelo WhatsApp
+              Experimentar pelo WhatsApp
             </a>
             {demoNotice ? (
               <div
@@ -655,7 +652,7 @@ export const WhatsAppLandingPage: React.FC = () => {
         >
           <span className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00f0ff] text-black font-semibold py-3.5 shadow-lg">
             <WhatsAppIcon className="w-5 h-5" />
-            Quero analisar meu jogo pelo WhatsApp
+            Experimentar pelo WhatsApp
           </span>
         </a>
       ) : null}

@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "env": { "SCOUT21_WA_RELEASE": "guided-v8" },
   "installCommand": "npm install && cd 21Scoutpro && npm install --production=false && cd ../backend && npm install --production=false && rm -rf node_modules/.prisma && npx prisma generate && cd ../api && npm install",
   "buildCommand": "cd backend && rm -rf node_modules/.prisma && npx prisma generate && cd .. && npm run build",
   "outputDirectory": "21Scoutpro/dist",

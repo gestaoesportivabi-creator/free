@@ -33,6 +33,16 @@ function isState(value: string | undefined): value is WhatsAppLandingState {
 export function readWhatsAppLandingStatus(
   env: NodeJS.ProcessEnv = process.env,
 ): WhatsAppLandingStatus {
+  // Only the explicitly released production deployment serves the guided tour.
+  // Any explicit operator setting takes precedence, including maintenance.
+  const guided = env.VERCEL_ENV === 'production' && env.SCOUT21_WA_RELEASE === 'guided-v8'
+    && !Object.keys(env).some(key => key.startsWith('WHATSAPP_LANDING_'));
+  if (guided) {
+    return {
+      state: 'active', authorized: true, linkEnabled: true, environment: 'production',
+      number: DEFAULT_NUMBER, identifier: DEFAULT_IDENTIFIER, conversationConfirmation: 'unavailable',
+    };
+  }
   const requested = env.WHATSAPP_LANDING_STATE?.trim();
   const authorized = env.WHATSAPP_LANDING_SERVER_AUTH === '1';
   const linkFlag = env.WHATSAPP_LANDING_LINK_ENABLED === '1';
