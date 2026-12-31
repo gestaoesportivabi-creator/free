@@ -43,13 +43,18 @@ describe('status da landing /whatsapp', () => {
   });
 });
 
-it('guided-v8 apenas em produção com chave de lançamento e sem bloqueio explícito', () => {
+it('guided-v8 apenas no domínio oficial e sem bloqueio explícito', () => {
   const prod = { VERCEL_ENV: 'production', SCOUT21_WA_RELEASE: 'guided-v8' };
-  assert.equal(readWhatsAppLandingStatus(prod).linkEnabled, true);
+  const domain = 'scout21.com.br';
+  assert.equal(readWhatsAppLandingStatus(prod, domain).linkEnabled, true);
+  assert.equal(readWhatsAppLandingStatus({}, domain).linkEnabled, true);
+  assert.equal(readWhatsAppLandingStatus(prod, 'scout21.com.br.example.org').linkEnabled, false);
+  assert.equal(readWhatsAppLandingStatus(prod, 'preview.vercel.app').linkEnabled, false);
+  assert.equal(readWhatsAppLandingStatus(prod).linkEnabled, false);
   for (const env of [
-    { VERCEL_ENV: 'production' }, { ...prod, VERCEL_ENV: 'preview' },
+    { ...prod, SCOUT21_WA_RELEASE: 'off' }, { ...prod, VERCEL_ENV: 'preview' },
     { ...prod, WHATSAPP_LANDING_STATE: 'maintenance' },
     { ...prod, WHATSAPP_LANDING_LINK_ENABLED: '0' },
     { ...prod, WHATSAPP_LANDING_SERVER_AUTH: '0' },
-  ]) assert.equal(readWhatsAppLandingStatus(env).linkEnabled, false);
+  ]) assert.equal(readWhatsAppLandingStatus(env, domain).linkEnabled, false);
 });
