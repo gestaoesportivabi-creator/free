@@ -178,7 +178,7 @@ export const WhatsAppLandingPage: React.FC = () => {
 
   return (
     <div
-      className={`landing-page min-h-screen bg-black text-white scroll-pb-32 ${showFloatingCta ? 'pb-32' : 'pb-8'} md:pb-0 md:scroll-pb-0`}
+      className={`landing-page min-h-screen bg-black text-white scroll-pb-40 ${showFloatingCta ? 'pb-40' : 'pb-8'} md:pb-0 md:scroll-pb-0`}
       data-testid="whatsapp-landing"
     >
       <a
@@ -441,7 +441,7 @@ export const WhatsAppLandingPage: React.FC = () => {
               {EXAMPLE_MATCH.goalNote}
             </p>
 
-            <figure className="border border-zinc-800 bg-black overflow-hidden">
+            <figure className="border border-zinc-800 bg-black overflow-hidden scroll-mb-40 md:scroll-mb-0">
               <a
                 href={EXAMPLE_VIDEO.href}
                 target="_blank"
@@ -452,11 +452,14 @@ export const WhatsAppLandingPage: React.FC = () => {
                 <img
                   src={EXAMPLE_VIDEO.thumb}
                   alt={`Thumbnail do vídeo ${EXAMPLE_VIDEO.title}`}
-                  className="w-full max-h-[360px] object-cover"
+                  className="w-full max-h-[220px] md:max-h-[360px] object-cover"
                   loading="lazy"
                 />
               </a>
-              <figcaption className="p-4 text-sm text-zinc-400 space-y-1">
+              <figcaption
+                className="p-4 pb-6 text-sm text-zinc-400 space-y-1 scroll-mb-40 md:scroll-mb-0"
+                data-testid="example-youtube-caption"
+              >
                 <p>{EXAMPLE_VIDEO.credit}</p>
                 <a
                   href={EXAMPLE_VIDEO.href}
