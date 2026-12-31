@@ -1,0 +1,24 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "id": "77777777-7777-4777-8777-777777777777",
+  "analise_id": "66666666-6666-4666-8666-666666666666",
+  "client_event_id": "wa-lance-gol-12839",
+  "tipo": "gol",
+  "post_match_action": "goal",
+  "equipe_id": "22222222-2222-4222-8222-222222222222",
+  "lado": "adversario",
+  "jogador_id": null,
+  "numero_camisa": null,
+  "periodo": "2T",
+  "tempo_video_s": 5319,
+  "tempo_video_rotulo": "1:28:39",
+  "relogio_jogo": "28:39",
+  "evidencia": {
+    "inicio_s": 5314,
+    "fim_s": 5326,
+    "nota": "Gol sofrido. Tempo de vídeo e relógio de jogo são campos distintos."
+  },
+  "revisao": "pendente",
+  "origem": "whatsapp",
+  "estimado": false
+}

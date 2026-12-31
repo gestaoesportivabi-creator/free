@@ -1,0 +1,18 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "id": "55555555-5555-4555-8555-555555555555",
+  "conversa_id": "33333333-3333-4333-8333-333333333333",
+  "client_message_id": "app-msg-20261223-001",
+  "canal_origem": "app",
+  "autor": {
+    "tipo": "tecnico",
+    "user_id": "11111111-1111-4111-8111-111111111111"
+  },
+  "conteudo": "Adapte o treino de 20 minutos para pressão alta, mantendo oito pessoas.",
+  "horario": "2026-12-23T18:12:00.000Z",
+  "estado": "entregue",
+  "seq": 5,
+  "anexos": [],
+  "wamid": null,
+  "fonte_resposta": null
+}

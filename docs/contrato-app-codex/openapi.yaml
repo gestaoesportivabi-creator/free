@@ -1,0 +1,2569 @@
+openapi: 3.1.0
+info:
+  title: Scout 21 — contrato app ↔ Codex
+  version: 1.0.0
+  summary: Fronteira versionada entre o aplicativo Scout 21 e o serviço compartilhado do Codex.
+  description: |
+    Contrato `scout21.app-codex.v1`. O aplicativo é dono dos registros oficiais e
+    da autorização. O Codex é dono do WhatsApp, da conversa persistida, da fila
+    de vídeo, do PDF de análise e da IA. Hermes não entra neste contrato.
+
+    Superfície A — serviço Codex (`/v1`): o BFF do aplicativo chama em nome da conta.
+    Superfície B — serviço oficial do aplicativo (`/api/internal/codex/v1`): o Codex
+    lê identidade, tenant, jogos e assinatura. `equipe_id` informado pelo telefone
+    ou pelo navegador não comprova acesso.
+
+    Nomes de persistência: `users`, `equipes`, `jogos`, `jogadores`, `programacoes`,
+    `email_auth_tokens.magic_link` (15 min), `createCoach`, `wa_identities`,
+    `wa_signup_sessions`, `wa_receipts`. Cadastro web atual faz o mesmo efeito de
+    `createCoach` em `POST /api/auth/register`.
+  contact:
+    name: Scout 21
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Scout21
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+  - url: https://codex.example.invalid/v1
+    description: Serviço compartilhado do Codex (simulador ou integrado)
+  - url: https://app.example.invalid/api/internal/codex/v1
+    description: API oficial do aplicativo, só serviço a serviço
+tags:
+  - name: saude
+    description: Disponibilidade do serviço compartilhado
+  - name: identidade
+    description: Conta, vínculo, equipe ativa e permissões
+  - name: conversa
+    description: Conversa estável entre WhatsApp e aplicativo
+  - name: mensagem
+    description: Mensagens com seq, canal de origem e anexos
+  - name: analise
+    description: Pedido de vídeo, fila, revisão e falha recuperável
+  - name: evento
+    description: Lance com tempo de vídeo, relógio de jogo e revisão
+  - name: relatorio
+    description: Indicadores e PDF protegido
+  - name: treino
+    description: Proposta salva; agenda só depois de confirmação
+  - name: retomada
+    description: Cursor seq e SSE após desconexão
+  - name: app-oficial
+    description: Leituras e createCoach no backend do aplicativo
+  - name: vinculo
+    description: wa_identities, sessão, recibo e SAIR
+security:
+  - servicoBearer: []
+    contratoVersao: []
+    assinaturaHmac: []
+paths:
+  /saude:
+    get:
+      tags: [saude]
+      operationId: obterSaude
+      summary: Saúde do serviço compartilhado
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Serviço alcançável
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            X-Scout21-Contract:
+              $ref: '#/components/headers/Contrato'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saude'
+              examples:
+                simulador:
+                  $ref: '#/components/examples/SaudeSimulador'
+        '400':
+          $ref: '#/components/responses/NaoAutenticado'
+        '503':
+          $ref: '#/components/responses/Indisponivel'
+
+  /identidade:
+    get:
+      tags: [identidade]
+      operationId: obterIdentidade
+      summary: Identidade da conta no contexto do Codex
+      description: |
+        O Codex devolve o vínculo WhatsApp e a equipe ativa já resolvidos.
+        A autorização oficial continua no aplicativo: esta leitura não substitui
+        `GET /api/internal/codex/v1/identidade`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Identidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identidade'
+              examples:
+                vinculada:
+                  $ref: '#/components/examples/IdentidadeVinculada'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+
+  /conversas:
+    get:
+      tags: [conversa]
+      operationId: listarConversas
+      summary: Lista conversas autorizadas da conta
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/EquipeIdQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Página de conversas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaConversas'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+    post:
+      tags: [conversa]
+      operationId: abrirConversa
+      summary: Abre ou recupera a conversa estável da equipe
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbrirConversaPedido'
+      responses:
+        '200':
+          description: Conversa já existente (idempotente)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversa'
+        '201':
+          description: Conversa criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversa'
+              examples:
+                concordia:
+                  $ref: '#/components/examples/ConversaConcordiaItajai'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /conversas/{conversaId}:
+    get:
+      tags: [conversa]
+      operationId: obterConversa
+      summary: Obtém a conversa estável
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+      responses:
+        '200':
+          description: Conversa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversa'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+    patch:
+      tags: [conversa]
+      operationId: atualizarConversa
+      summary: Atualiza assunto, jogo ou encerra o assunto atual
+      description: Encerrar preserva treinos salvos e registros oficiais.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarConversaPedido'
+      responses:
+        '200':
+          description: Conversa atualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversa'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /conversas/{conversaId}/mensagens:
+    get:
+      tags: [mensagem]
+      operationId: listarMensagens
+      summary: Lista mensagens paginadas por seq
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+        - name: depois_de
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+          description: Retoma a partir deste `seq` (exclusive).
+      responses:
+        '200':
+          description: Página ordenada por `seq`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaMensagens'
+              examples:
+                primeira:
+                  $ref: '#/components/examples/PaginaMensagens'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+    post:
+      tags: [mensagem]
+      operationId: enviarMensagem
+      summary: Envia mensagem pelo aplicativo para a conversa compartilhada
+      description: |
+        Não dispara WhatsApp automaticamente. Notificação externa depende de
+        consentimento e das regras do canal, em operação separada do Codex.
+        `fonte_resposta` distingue consulta ao banco (`banco`) de texto gerado (`ia`).
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnviarMensagemPedido'
+            examples:
+              app:
+                $ref: '#/components/examples/MensagemAppPedido'
+      responses:
+        '200':
+          description: Mesma `client_message_id` já gravada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensagem'
+        '201':
+          description: Mensagem aceita
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mensagem'
+              examples:
+                app:
+                  $ref: '#/components/examples/MensagemApp'
+        '402':
+          $ref: '#/components/responses/AssinaturaExpirada'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '429':
+          $ref: '#/components/responses/Limite'
+        '503':
+          $ref: '#/components/responses/Indisponivel'
+
+  /conversas/{conversaId}/eventos:
+    get:
+      tags: [retomada]
+      operationId: retomarEventosConversa
+      summary: Retoma a conversa após desconexão
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+        - name: depois_de
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: Eventos com `seq` maior que `depois_de`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Retomada'
+              examples:
+                aposQueda:
+                  $ref: '#/components/examples/Retomada'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /conversas/{conversaId}/stream:
+    get:
+      tags: [retomada]
+      operationId: streamConversa
+      summary: SSE da conversa; `Last-Event-ID` retoma o `seq`
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/ConversaId'
+        - name: Last-Event-ID
+          in: header
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Fluxo `text/event-stream`. Cada evento leva `id` = `seq`.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '503':
+          $ref: '#/components/responses/Indisponivel'
+
+  /analises:
+    get:
+      tags: [analise]
+      operationId: listarAnalises
+      summary: Lista análises da equipe
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/EquipeIdQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+        - name: estado
+          in: query
+          schema:
+            $ref: '#/components/schemas/AnaliseEstado'
+      responses:
+        '200':
+          description: Página de análises
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaAnalises'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+    post:
+      tags: [analise]
+      operationId: criarAnalise
+      summary: Cria pedido de análise
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriarAnalisePedido'
+      responses:
+        '201':
+          description: Análise recebida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analise'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '429':
+          $ref: '#/components/responses/Limite'
+
+  /analises/{analiseId}:
+    get:
+      tags: [analise]
+      operationId: obterAnalise
+      summary: Recupera o andamento da análise
+      description: Recarregar a página recupera o andamento por este GET.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AnaliseId'
+      responses:
+        '200':
+          description: Análise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analise'
+              examples:
+                revisao:
+                  $ref: '#/components/examples/AnaliseEmRevisao'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+
+  /analises/{analiseId}/eventos:
+    get:
+      tags: [evento]
+      operationId: listarEventosAnalise
+      summary: Lista lances da análise
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AnaliseId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Lances da análise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaEventos'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+
+  /analises/{analiseId}/eventos/{eventoId}:
+    patch:
+      tags: [evento]
+      operationId: revisarEvento
+      summary: Aceita, rejeita ou corrige atleta/tempo de um lance
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AnaliseId'
+        - $ref: '#/components/parameters/EventoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisarEventoPedido'
+      responses:
+        '200':
+          description: Evento revisado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evento'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /analises/{analiseId}/revisao:
+    post:
+      tags: [analise]
+      operationId: confirmarRevisaoAnalise
+      summary: Confirma equipe, uniforme, placar e lances
+      description: |
+        Idempotente. A segunda confirmação devolve o mesmo resultado e não
+        duplica partida nem evento. Publicação oficial (`jogos`,
+        `post_match_event_log`, `lineup`) é do aplicativo, depois desta
+        confirmação. Coleta manual existente não é sobrescrita; conflito
+        volta `409` `coleta_manual_existente`. `clockSnapshot` permanece intacto.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AnaliseId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmarRevisaoPedido'
+      responses:
+        '200':
+          description: Revisão confirmada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analise'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /analises/{analiseId}/falha/recuperar:
+    post:
+      tags: [analise]
+      operationId: recuperarAnalise
+      summary: Nova tentativa quando `falha.recuperavel` é verdadeiro
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/AnaliseId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Análise recolocada na fila
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analise'
+        '409':
+          $ref: '#/components/responses/Conflito'
+        '503':
+          $ref: '#/components/responses/Indisponivel'
+
+  /relatorios/{relatorioId}:
+    get:
+      tags: [relatorio]
+      operationId: obterRelatorio
+      summary: Obtém relatório versionado
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/RelatorioId'
+      responses:
+        '200':
+          description: Relatório
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Relatorio'
+              examples:
+                itajai:
+                  $ref: '#/components/examples/Relatorio'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /relatorios/{relatorioId}/pdf:
+    get:
+      tags: [relatorio]
+      operationId: baixarPdfRelatorio
+      summary: PDF com acesso protegido e URL de vida curta
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/RelatorioId'
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '410':
+          description: Link expirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroEnvelope'
+
+  /treinos:
+    get:
+      tags: [treino]
+      operationId: listarTreinos
+      summary: Lista treinos salvos
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/EquipeIdQuery'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Página de treinos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaTreinos'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+    post:
+      tags: [treino]
+      operationId: salvarTreino
+      summary: Salva proposta. Não cria `programacoes`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalvarTreinoPedido'
+      responses:
+        '201':
+          description: Treino salvo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treino'
+              examples:
+                vinteMin:
+                  $ref: '#/components/examples/Treino20Min'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /treinos/{treinoId}:
+    get:
+      tags: [treino]
+      operationId: obterTreino
+      summary: Obtém treino salvo
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TreinoId'
+      responses:
+        '200':
+          description: Treino
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treino'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+    patch:
+      tags: [treino]
+      operationId: atualizarTreino
+      summary: Atualiza treino com controle de versão
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TreinoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarTreinoPedido'
+      responses:
+        '200':
+          description: Treino atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treino'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /treinos/{treinoId}/agendar:
+    post:
+      tags: [treino]
+      operationId: agendarTreino
+      summary: Pede inclusão na agenda depois de confirmar data, equipe e horário
+      description: |
+        O Codex registra a intenção. A gravação em `programacoes` /
+        `programacoes_dias` é do aplicativo, nas rotas `/api/schedules`.
+        Sem confirmação, `situacao_agendamento` permanece `salvo`.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/TreinoId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgendarTreinoPedido'
+      responses:
+        '200':
+          description: Intenção registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Treino'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /vinculos/whatsapp:
+    get:
+      tags: [vinculo]
+      operationId: obterVinculoWhatsapp
+      summary: Lê wa_identities da conta
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Estado do vínculo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VinculoWhatsapp'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+    delete:
+      tags: [vinculo]
+      operationId: desvincularWhatsapp
+      summary: Equivale a SAIR. Não apaga a conta.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Telefone desvinculado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VinculoWhatsapp'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /sessoes-whatsapp/{phone}:
+    get:
+      tags: [vinculo]
+      operationId: obterSessaoWhatsapp
+      summary: Lê wa_signup_sessions do telefone
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - name: phone
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 20
+      responses:
+        '200':
+          description: Sessão temporária (TTL 10 min)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaSignupSession'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+
+  /recibos/{wamid}:
+    get:
+      tags: [vinculo]
+      operationId: obterReciboWhatsapp
+      summary: Lê wa_receipts pelo wamid
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - name: wamid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Recibo de idempotência
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaReceipt'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '404':
+          $ref: '#/components/responses/NaoEncontrado'
+
+  /api/internal/codex/v1/identidade:
+    get:
+      tags: [app-oficial]
+      operationId: appObterIdentidade
+      servers:
+        - url: https://app.example.invalid
+      summary: Identidade oficial resolvida pelo tenant do aplicativo
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Identidade oficial
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identidade'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /api/internal/codex/v1/equipes/{equipeId}/jogos:
+    get:
+      tags: [app-oficial]
+      operationId: appListarJogos
+      summary: Lista jogos oficiais da equipe
+      servers:
+        - url: https://app.example.invalid
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/EquipeIdPath'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limite'
+      responses:
+        '200':
+          description: Jogos oficiais da equipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaJogosOficiais'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /api/internal/codex/v1/equipes/{equipeId}/elenco:
+    get:
+      tags: [app-oficial]
+      operationId: appListarElenco
+      summary: Lista elenco mínimo da equipe
+      servers:
+        - url: https://app.example.invalid
+      description: Devolve `jogadores.id`, `nome`, `apelido`, `numero_camisa`. Sem data de nascimento.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/EquipeIdPath'
+      responses:
+        '200':
+          description: Elenco mínimo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ElencoMinimo'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /api/internal/codex/v1/createCoach:
+    post:
+      tags: [app-oficial]
+      operationId: appCreateCoach
+      servers:
+        - url: https://app.example.invalid
+      summary: Cadastro transacional oficial. Conta existente não passa por aqui.
+      description: |
+        Mesmo efeito de `POST /api/auth/register` e da função `createCoach` da
+        homologação: `users` (`ESSENCIAL`) + `tecnicos` + `equipes` +
+        `scout_subscriptions` (`trialing`). O Codex grava `wa_identities` depois
+        do sucesso. E-mail já existente responde `409` `email_taken` e segue o
+        fluxo de código de 6 dígitos, sem resetar assinatura.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCoachPedido'
+      responses:
+        '201':
+          description: Conta criada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateCoachResultado'
+              examples:
+                novo:
+                  $ref: '#/components/examples/CreateCoachResultado'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /api/internal/codex/v1/magic-link:
+    post:
+      tags: [app-oficial]
+      operationId: appEmitirMagicLink
+      servers:
+        - url: https://app.example.invalid
+      summary: Pede magic link de 15 min para abrir o aplicativo na tarefa
+      description: |
+        Encaminha o mesmo contrato de `POST /api/auth/magic-link`.
+        `email_auth_tokens.purpose = magic_link`, TTL 15 min, uso único em
+        `POST /api/auth/magic-link/verify`. Esta etapa não envia e-mail real
+        a partir do trabalho do aplicativo; o Codex só dispara quando o canal
+        de e-mail estiver autorizado.
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+        - $ref: '#/components/parameters/ContratoHeader'
+        - $ref: '#/components/parameters/Timestamp'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MagicLinkPedido'
+      responses:
+        '200':
+          description: Pedido aceito (resposta genérica, como o auth atual)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MagicLinkAceito'
+        '400':
+          $ref: '#/components/responses/NaoAutenticado'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+
+components:
+  securitySchemes:
+    servicoBearer:
+      type: http
+      scheme: bearer
+      description: Token de serviço. Distinto de `ASSISTANT_SERVICE_TOKEN`.
+    contratoVersao:
+      type: apiKey
+      in: header
+      name: X-Scout21-Contract
+    assinaturaHmac:
+      type: apiKey
+      in: header
+      name: X-Scout21-Signature
+
+  headers:
+    RequestId:
+      schema:
+        type: string
+        format: uuid
+    Contrato:
+      schema:
+        type: string
+        const: scout21.app-codex.v1
+
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ContratoHeader:
+      name: X-Scout21-Contract
+      in: header
+      required: true
+      schema:
+        type: string
+        const: scout21.app-codex.v1
+    Timestamp:
+      name: X-Scout21-Timestamp
+      in: header
+      required: true
+      schema:
+        type: string
+        description: Unix seconds. Desvio máximo 300 s.
+    UserId:
+      name: X-Scout21-User-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    Limite:
+      name: limite
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    EquipeIdQuery:
+      name: equipe_id
+      in: query
+      schema:
+        type: string
+        format: uuid
+      description: Filtro. O servidor confere se a conta acessa esta equipe.
+    EquipeIdPath:
+      name: equipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ConversaId:
+      name: conversaId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AnaliseId:
+      name: analiseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EventoId:
+      name: eventoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RelatorioId:
+      name: relatorioId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TreinoId:
+      name: treinoId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    NaoAutenticado:
+      description: Token, HMAC ou timestamp inválido
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          example:
+            sucesso: false
+            erro:
+              codigo: nao_autenticado
+              mensagem: Credencial de serviço inválida.
+              recuperavel: false
+              trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+              http: 401
+    SemPermissao:
+      description: Conta autenticada sem acesso à equipe ou ao recurso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          example:
+            sucesso: false
+            erro:
+              codigo: sem_permissao
+              mensagem: Esta conta não acessa o recurso.
+              recuperavel: false
+              trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+              http: 403
+    NaoEncontrado:
+      description: Recurso inexistente ou invisível para a conta
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+    Conflito:
+      description: Versão, idempotência, coleta manual ou estado incompatível
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          examples:
+            idempotencia:
+              $ref: '#/components/examples/ErroIdempotencia'
+    AssinaturaExpirada:
+      description: Escrita bloqueada; leitura do histórico continua
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          example:
+            sucesso: false
+            erro:
+              codigo: assinatura_expirada
+              mensagem: O teste desta conta expirou. O histórico permanece disponível.
+              recuperavel: false
+              trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+              http: 402
+    Limite:
+      description: Franquia, fila ou taxa
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          example:
+            sucesso: false
+            erro:
+              codigo: franquia_esgotada
+              mensagem: A franquia desta conta não cobre um novo pedido agora.
+              recuperavel: true
+              trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+              http: 429
+    Indisponivel:
+      description: Codex, fila ou dependência fora. Histórico já gravado continua legível.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroEnvelope'
+          example:
+            sucesso: false
+            erro:
+              codigo: servico_indisponivel
+              mensagem: O assistente está temporariamente indisponível. Tente de novo.
+              recuperavel: true
+              trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+              http: 503
+
+  schemas:
+    ContratoId:
+      type: string
+      const: scout21.app-codex.v1
+
+    ErroCodigo:
+      type: string
+      enum:
+        - nao_autenticado
+        - contrato_incompativel
+        - sem_permissao
+        - nao_encontrado
+        - assinatura_expirada
+        - email_taken
+        - idempotencia_conflito
+        - conflito_versao
+        - coleta_manual_existente
+        - estado_invalido
+        - franquia_esgotada
+        - fila_cheia
+        - limite_taxa
+        - magic_link_expirado
+        - codigo_email_invalido
+        - sessao_whatsapp_expirada
+        - telefone_desvinculado
+        - video_inacessivel
+        - falha_processamento
+        - servico_indisponivel
+        - validacao
+
+    ErroEnvelope:
+      type: object
+      additionalProperties: false
+      required: [sucesso, erro]
+      properties:
+        sucesso:
+          type: boolean
+          const: false
+        erro:
+          type: object
+          additionalProperties: false
+          required: [codigo, mensagem, recuperavel, trace_id, http]
+          properties:
+            codigo:
+              $ref: '#/components/schemas/ErroCodigo'
+            mensagem:
+              type: string
+            recuperavel:
+              type: boolean
+            trace_id:
+              type: string
+              format: uuid
+            http:
+              type: integer
+
+    Saude:
+      type: object
+      additionalProperties: false
+      required: [contrato, versao_servico, modo, disponivel, hermes, fila]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        versao_servico:
+          type: string
+        modo:
+          type: string
+          enum: [simulador, integrado]
+        disponivel:
+          type: boolean
+        hermes:
+          type: boolean
+          const: false
+        fila:
+          type: object
+          additionalProperties: false
+          required: [cheia, profundidade]
+          properties:
+            cheia:
+              type: boolean
+            profundidade:
+              type: integer
+              minimum: 0
+
+    Papel:
+      type: string
+      enum: [ESSENCIAL, COMPETICAO, PERFORMANCE, ATLETA, ADMINISTRADOR]
+
+    AssinaturaStatus:
+      type: string
+      enum: [trialing, active, past_due, canceled, expired]
+
+    Identidade:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - user_id
+        - email
+        - name
+        - role
+        - user_type
+        - whatsapp
+        - equipes
+        - permissoes
+        - subscription
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        user_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Papel'
+        user_type:
+          type: string
+          enum: [staff, athlete]
+        email_verified_at:
+          type: [string, 'null']
+          format: date-time
+        whatsapp:
+          $ref: '#/components/schemas/VinculoWhatsapp'
+        equipe_ativa_id:
+          type: [string, 'null']
+          format: uuid
+        equipes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipeResumo'
+        permissoes:
+          type: array
+          items:
+            type: string
+        subscription:
+          type: object
+          additionalProperties: false
+          required: [plan, status, is_expired]
+          properties:
+            plan:
+              type: string
+            status:
+              $ref: '#/components/schemas/AssinaturaStatus'
+            trial_ends_at:
+              type: [string, 'null']
+              format: date-time
+            is_expired:
+              type: boolean
+
+    EquipeResumo:
+      type: object
+      additionalProperties: false
+      required: [id, nome]
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        categoria:
+          type: [string, 'null']
+        temporada:
+          type: [string, 'null']
+
+    VinculoWhatsapp:
+      type: object
+      additionalProperties: false
+      required: [vinculado]
+      properties:
+        phone:
+          type: [string, 'null']
+          maxLength: 20
+          description: E.164 sem '+', chave de wa_identities.phone
+        verified_at:
+          type: [string, 'null']
+          format: date-time
+        consent_at:
+          type: [string, 'null']
+          format: date-time
+        vinculado:
+          type: boolean
+        opt_in_versao:
+          type: [string, 'null']
+
+    ConversaEstado:
+      type: string
+      enum: [aberta, encerrada]
+
+    CanalOrigem:
+      type: string
+      enum: [whatsapp, app]
+
+    Conversa:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - id
+        - equipe_id
+        - estado
+        - canal_origem
+        - participantes
+        - ultima_atualizacao
+        - ultimo_seq
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        equipe_id:
+          type: string
+          format: uuid
+        assunto:
+          type: [string, 'null']
+        jogo_id:
+          type: [string, 'null']
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/ConversaEstado'
+        canal_origem:
+          $ref: '#/components/schemas/CanalOrigem'
+        participantes:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [user_id, papel]
+            properties:
+              user_id:
+                type: string
+                format: uuid
+              papel:
+                type: string
+                enum: [tecnico, comissao]
+        ultima_atualizacao:
+          type: string
+          format: date-time
+        ultimo_seq:
+          type: integer
+          minimum: 0
+
+    AbrirConversaPedido:
+      type: object
+      additionalProperties: false
+      required: [equipe_id, canal_origem]
+      properties:
+        equipe_id:
+          type: string
+          format: uuid
+        canal_origem:
+          $ref: '#/components/schemas/CanalOrigem'
+        assunto:
+          type: string
+        jogo_id:
+          type: string
+          format: uuid
+
+    AtualizarConversaPedido:
+      type: object
+      additionalProperties: false
+      properties:
+        assunto:
+          type: string
+        jogo_id:
+          type: [string, 'null']
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/ConversaEstado'
+        equipe_ativa_id:
+          type: string
+          format: uuid
+
+    MensagemEstado:
+      type: string
+      enum: [recebida, processando, entregue, falhou]
+
+    FonteResposta:
+      type: [string, 'null']
+      enum: [banco, ia, null]
+
+    Anexo:
+      type: object
+      additionalProperties: false
+      required: [tipo]
+      properties:
+        tipo:
+          type: string
+          enum: [video, pdf, imagem, audio]
+        media_id:
+          type: [string, 'null']
+        relatorio_id:
+          type: [string, 'null']
+          format: uuid
+        href:
+          type: [string, 'null']
+
+    Mensagem:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - id
+        - conversa_id
+        - canal_origem
+        - autor
+        - conteudo
+        - horario
+        - estado
+        - seq
+        - anexos
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        conversa_id:
+          type: string
+          format: uuid
+        client_message_id:
+          type: [string, 'null']
+        canal_origem:
+          $ref: '#/components/schemas/CanalOrigem'
+        autor:
+          type: object
+          additionalProperties: false
+          required: [tipo]
+          properties:
+            tipo:
+              type: string
+              enum: [tecnico, assistente, sistema]
+            user_id:
+              type: [string, 'null']
+              format: uuid
+        conteudo:
+          type: string
+        horario:
+          type: string
+          format: date-time
+        estado:
+          $ref: '#/components/schemas/MensagemEstado'
+        seq:
+          type: integer
+          minimum: 1
+        anexos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anexo'
+        wamid:
+          type: [string, 'null']
+        fonte_resposta:
+          $ref: '#/components/schemas/FonteResposta'
+
+    EnviarMensagemPedido:
+      type: object
+      additionalProperties: false
+      required: [client_message_id, conteudo]
+      properties:
+        client_message_id:
+          type: string
+          minLength: 8
+          maxLength: 128
+        conteudo:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        anexos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Anexo'
+
+    AnaliseEstado:
+      type: string
+      enum: [recebido, fila, processando, revisao, aprovado, concluido, falhou]
+
+    Analise:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - id
+        - pedido
+        - video
+        - equipe_id
+        - estado
+        - versao
+        - detector_versao
+        - rascunho_pre_cadastro
+        - atualizado_em
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        pedido:
+          type: string
+        video:
+          type: object
+          additionalProperties: false
+          required: [origem]
+          properties:
+            origem:
+              type: string
+              enum: [whatsapp, app, link]
+            media_id:
+              type: [string, 'null']
+            video_id:
+              type: [string, 'null']
+            url:
+              type: [string, 'null']
+            duracao_s:
+              type: [number, 'null']
+        equipe_id:
+          type: [string, 'null']
+          format: uuid
+        jogo_id:
+          type: [string, 'null']
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/AnaliseEstado'
+        versao:
+          type: integer
+          minimum: 1
+        detector_versao:
+          type: string
+          const: scout21.detector.v1
+        falha:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [codigo, recuperavel, mensagem]
+          properties:
+            codigo:
+              $ref: '#/components/schemas/ErroCodigo'
+            recuperavel:
+              type: boolean
+            mensagem:
+              type: string
+        rascunho_pre_cadastro:
+          type: boolean
+        atualizado_em:
+          type: string
+          format: date-time
+
+    CriarAnalisePedido:
+      type: object
+      additionalProperties: false
+      required: [pedido, video, equipe_id]
+      properties:
+        pedido:
+          type: string
+        equipe_id:
+          type: string
+          format: uuid
+        jogo_id:
+          type: string
+          format: uuid
+        conversa_id:
+          type: string
+          format: uuid
+        video:
+          type: object
+          additionalProperties: false
+          required: [origem]
+          properties:
+            origem:
+              type: string
+              enum: [whatsapp, app, link]
+            media_id:
+              type: string
+            url:
+              type: string
+
+    LanceTipo:
+      type: string
+      enum: [troca, desarme, disputa, gol]
+      description: Mesmo vocabulário de 21Scoutpro/utils/whatsappReview.ts
+
+    RevisaoEstado:
+      type: string
+      enum: [pendente, aceito, rejeitado]
+
+    PostMatchAction:
+      type: string
+      enum:
+        - goal
+        - assist
+        - passCorrect
+        - passWrong
+        - passTransicao
+        - passProgressao
+        - shotOn
+        - shotOff
+        - shotZonaChute
+        - shotPost
+        - falta
+        - tackleWithBall
+        - tackleWithoutBall
+        - tackleCounter
+        - save
+        - card
+        - block
+        - corner
+        - freeKick
+        - penalty
+        - lateral
+
+    Evento:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - id
+        - analise_id
+        - client_event_id
+        - tipo
+        - equipe_id
+        - periodo
+        - tempo_video_s
+        - revisao
+        - origem
+        - estimado
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        analise_id:
+          type: string
+          format: uuid
+        client_event_id:
+          type: string
+        tipo:
+          $ref: '#/components/schemas/LanceTipo'
+        post_match_action:
+          oneOf:
+            - $ref: '#/components/schemas/PostMatchAction'
+            - type: 'null'
+        equipe_id:
+          type: string
+          format: uuid
+        lado:
+          type: string
+          enum: [nossa, adversario]
+        jogador_id:
+          type: [string, 'null']
+          format: uuid
+        numero_camisa:
+          type: [integer, 'null']
+        periodo:
+          type: [string, 'null']
+          enum: ['1T', '2T', null]
+        tempo_video_s:
+          type: [number, 'null']
+          description: Tempo do arquivo de vídeo. Distinto do relógio de jogo.
+        tempo_video_rotulo:
+          type: [string, 'null']
+        relogio_jogo:
+          type: [string, 'null']
+          description: Relógio da partida, quando identificado. Não substitui clockSnapshot.
+        evidencia:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            inicio_s:
+              type: number
+            fim_s:
+              type: number
+            nota:
+              type: string
+        revisao:
+          $ref: '#/components/schemas/RevisaoEstado'
+        origem:
+          type: string
+          enum: [whatsapp, app, coleta_manual]
+        estimado:
+          type: boolean
+
+    RevisarEventoPedido:
+      type: object
+      additionalProperties: false
+      required: [revisao, versao_analise]
+      properties:
+        revisao:
+          $ref: '#/components/schemas/RevisaoEstado'
+        versao_analise:
+          type: integer
+        jogador_id:
+          type: [string, 'null']
+          format: uuid
+        numero_camisa:
+          type: [integer, 'null']
+        periodo:
+          type: string
+          enum: ['1T', '2T']
+        relogio_jogo:
+          type: string
+
+    ConfirmarRevisaoPedido:
+      type: object
+      additionalProperties: false
+      required: [versao, equipe_id, cor_confirmada, placar_confirmado]
+      properties:
+        versao:
+          type: integer
+        equipe_id:
+          type: string
+          format: uuid
+        jogo_id:
+          type: [string, 'null']
+          format: uuid
+        cor_confirmada:
+          type: boolean
+        cor_escolhida:
+          type: [string, 'null']
+        placar_confirmado:
+          type: boolean
+        gols_pro:
+          type: [integer, 'null']
+        gols_contra:
+          type: [integer, 'null']
+
+    Relatorio:
+      type: object
+      additionalProperties: false
+      required: [contrato, id, versao, fonte_dados, jogos_considerados, indicadores, pdf]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        versao:
+          type: integer
+        analise_id:
+          type: [string, 'null']
+          format: uuid
+        fonte_dados:
+          type: object
+          additionalProperties: false
+          required: [coleta_manual, video_analisado, ficha_resultado, revisao_humana]
+          properties:
+            coleta_manual:
+              type: boolean
+            video_analisado:
+              type: boolean
+            ficha_resultado:
+              type: boolean
+            revisao_humana:
+              type: boolean
+        jogos_considerados:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [data, adversario, tem_video_analisado, tem_ficha_resultado]
+            properties:
+              jogo_id:
+                type: [string, 'null']
+                format: uuid
+              data:
+                type: string
+                format: date
+              adversario:
+                type: string
+              tem_video_analisado:
+                type: boolean
+              tem_ficha_resultado:
+                type: boolean
+              gols_pro:
+                type: [integer, 'null']
+              gols_contra:
+                type: [integer, 'null']
+        indicadores:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Indicador'
+        pdf:
+          type: object
+          additionalProperties: false
+          required: [href, protegido]
+          properties:
+            href:
+              type: string
+            expira_em:
+              type: [string, 'null']
+              format: date-time
+            protegido:
+              type: boolean
+              const: true
+
+    Indicador:
+      type: object
+      additionalProperties: false
+      required: [valor, medido]
+      properties:
+        valor:
+          type: [number, 'null']
+        medido:
+          type: boolean
+        motivo:
+          type: [string, 'null']
+
+    TreinoAgendamento:
+      type: string
+      enum: [rascunho, salvo, proposto_agenda, agendado, recusado]
+
+    Treino:
+      type: object
+      additionalProperties: false
+      required:
+        - contrato
+        - id
+        - equipe_id
+        - objetivo
+        - duracao_min
+        - participantes
+        - blocos
+        - criterios
+        - situacao_agendamento
+        - versao
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        id:
+          type: string
+          format: uuid
+        conversa_id:
+          type: [string, 'null']
+          format: uuid
+        equipe_id:
+          type: string
+          format: uuid
+        objetivo:
+          type: string
+        duracao_min:
+          type: integer
+          minimum: 1
+        participantes:
+          type: integer
+          minimum: 1
+        blocos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [ordem, titulo, duracao_min]
+            properties:
+              ordem:
+                type: integer
+              titulo:
+                type: string
+              duracao_min:
+                type: integer
+              descricao:
+                type: string
+        criterios:
+          type: array
+          items:
+            type: string
+        lance_origem_id:
+          type: [string, 'null']
+          format: uuid
+        situacao_agendamento:
+          $ref: '#/components/schemas/TreinoAgendamento'
+        programacao_id:
+          type: [string, 'null']
+          format: uuid
+        programacao_dia_id:
+          type: [string, 'null']
+          format: uuid
+        versao:
+          type: integer
+
+    SalvarTreinoPedido:
+      type: object
+      additionalProperties: false
+      required: [equipe_id, objetivo, duracao_min, participantes, blocos]
+      properties:
+        conversa_id:
+          type: string
+          format: uuid
+        equipe_id:
+          type: string
+          format: uuid
+        objetivo:
+          type: string
+        duracao_min:
+          type: integer
+        participantes:
+          type: integer
+        blocos:
+          type: array
+          items:
+            type: object
+        criterios:
+          type: array
+          items:
+            type: string
+        lance_origem_id:
+          type: string
+          format: uuid
+
+    AtualizarTreinoPedido:
+      type: object
+      additionalProperties: false
+      required: [versao]
+      properties:
+        versao:
+          type: integer
+        objetivo:
+          type: string
+        duracao_min:
+          type: integer
+        participantes:
+          type: integer
+        blocos:
+          type: array
+          items:
+            type: object
+        criterios:
+          type: array
+          items:
+            type: string
+
+    AgendarTreinoPedido:
+      type: object
+      additionalProperties: false
+      required: [versao, equipe_id, data, horario, confirmar]
+      properties:
+        versao:
+          type: integer
+        equipe_id:
+          type: string
+          format: uuid
+        data:
+          type: string
+          format: date
+        horario:
+          type: string
+          description: Mesmo formato de programacoes_dias.horario
+        localizacao:
+          type: string
+        confirmar:
+          type: boolean
+          description: Sem true, nada entra em programacoes.
+
+    Retomada:
+      type: object
+      additionalProperties: false
+      required: [contrato, conversa_id, depois_de, eventos, ultimo_seq]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        conversa_id:
+          type: string
+          format: uuid
+        depois_de:
+          type: integer
+        eventos:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [seq, tipo, recurso_id]
+            properties:
+              seq:
+                type: integer
+              tipo:
+                type: string
+                enum: [mensagem, analise, evento, relatorio, treino, conversa]
+              recurso_id:
+                type: string
+                format: uuid
+        ultimo_seq:
+          type: integer
+
+    PaginaConversas:
+      $ref: '#/components/schemas/PaginaBase'
+    PaginaMensagens:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mensagem'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+    PaginaAnalises:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Analise'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+    PaginaEventos:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evento'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+    PaginaTreinos:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Treino'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+    PaginaBase:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversa'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+
+    JogoOficial:
+      type: object
+      additionalProperties: false
+      required: [id, equipe_id, adversario, data, status, collection_phase]
+      properties:
+        id:
+          type: string
+          format: uuid
+        equipe_id:
+          type: string
+          format: uuid
+        adversario:
+          type: string
+        data:
+          type: string
+          format: date
+        campeonato:
+          type: [string, 'null']
+        gols_pro:
+          type: integer
+        gols_contra:
+          type: integer
+        video_url:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [disponivel, nao_executado, em_andamento, encerrado]
+        collection_phase:
+          type: integer
+          enum: [0, 1, 2]
+        tem_coleta_manual:
+          type: boolean
+        is_demo:
+          type: boolean
+
+    PaginaJogosOficiais:
+      type: object
+      additionalProperties: false
+      required: [contrato, itens, limite]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/JogoOficial'
+        proximo_cursor:
+          type: [string, 'null']
+        limite:
+          type: integer
+
+    ElencoMinimo:
+      type: object
+      additionalProperties: false
+      required: [contrato, equipe_id, jogadores]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        equipe_id:
+          type: string
+          format: uuid
+        jogadores:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, nome]
+            properties:
+              id:
+                type: string
+                format: uuid
+              nome:
+                type: string
+              apelido:
+                type: [string, 'null']
+              numero_camisa:
+                type: [integer, 'null']
+
+    CreateCoachPedido:
+      type: object
+      additionalProperties: false
+      required: [name, email, teamName, phone]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        teamName:
+          type: string
+        phone:
+          type: string
+          maxLength: 20
+        password:
+          type: string
+          description: Opcional no fluxo WhatsApp; o aplicativo pode emitir magic link.
+
+    CreateCoachResultado:
+      type: object
+      additionalProperties: false
+      required: [contrato, createCoach]
+      properties:
+        contrato:
+          $ref: '#/components/schemas/ContratoId'
+        createCoach:
+          type: object
+          additionalProperties: false
+          required: [user, tecnico, equipe, subscription]
+          properties:
+            user:
+              type: object
+            tecnico:
+              type: object
+            equipe:
+              type: object
+            subscription:
+              type: object
+            whatsapp_identity:
+              type: object
+
+    MagicLinkPedido:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+        destino:
+          type: string
+          description: Caminho interno, ex. /dashboard/assistente
+        conversa_id:
+          type: string
+          format: uuid
+        analise_id:
+          type: string
+          format: uuid
+        treino_id:
+          type: string
+          format: uuid
+
+    MagicLinkAceito:
+      type: object
+      additionalProperties: false
+      required: [sucesso]
+      properties:
+        sucesso:
+          type: boolean
+        message:
+          type: string
+        purpose:
+          type: string
+          const: magic_link
+        ttl_min:
+          type: integer
+          const: 15
+
+    WaSignupSession:
+      type: object
+      description: Espelho de wa_signup_sessions. Persistência do Codex.
+      additionalProperties: false
+      required: [phone, step, payload, expires]
+      properties:
+        phone:
+          type: string
+          maxLength: 20
+        step:
+          type: string
+        payload:
+          type: object
+        expires:
+          type: string
+          format: date-time
+
+    WaReceipt:
+      type: object
+      description: Espelho de wa_receipts. Idempotência de wamid.
+      additionalProperties: false
+      required: [id, received]
+      properties:
+        id:
+          type: string
+        received:
+          type: string
+          format: date-time
+
+  examples:
+    SaudeSimulador:
+      value:
+        contrato: scout21.app-codex.v1
+        versao_servico: 0.0.0-simulador
+        modo: simulador
+        disponivel: true
+        hermes: false
+        fila:
+          cheia: false
+          profundidade: 0
+    IdentidadeVinculada:
+      value:
+        contrato: scout21.app-codex.v1
+        user_id: 11111111-1111-4111-8111-111111111111
+        email: tecnico.concordia@example.test
+        name: Técnico Concórdia
+        role: ESSENCIAL
+        user_type: staff
+        email_verified_at: '2026-12-20T15:00:00.000Z'
+        whatsapp:
+          phone: '5548999000001'
+          verified_at: '2026-12-20T15:02:00.000Z'
+          consent_at: '2026-12-20T14:58:00.000Z'
+          vinculado: true
+          opt_in_versao: wa-experiencia-7d-1
+        equipe_ativa_id: 22222222-2222-4222-8222-222222222222
+        equipes:
+          - id: 22222222-2222-4222-8222-222222222222
+            nome: Concórdia
+            categoria: Adulto
+            temporada: '2026'
+        permissoes: [conversa.ler, conversa.escrever, analise.revisar, treino.salvar, jogo.ler]
+        subscription:
+          plan: PERFORMANCE
+          status: trialing
+          trial_ends_at: '2027-01-19T15:00:00.000Z'
+          is_expired: false
+    ConversaConcordiaItajai:
+      value:
+        contrato: scout21.app-codex.v1
+        id: 33333333-3333-4333-8333-333333333333
+        equipe_id: 22222222-2222-4222-8222-222222222222
+        assunto: Gol sofrido contra o Itajaí em 1:28:39 do vídeo
+        jogo_id: 44444444-4444-4444-8444-444444444444
+        estado: aberta
+        canal_origem: whatsapp
+        participantes:
+          - user_id: 11111111-1111-4111-8111-111111111111
+            papel: tecnico
+        ultima_atualizacao: '2026-12-23T18:10:00.000Z'
+        ultimo_seq: 4
+    MensagemAppPedido:
+      value:
+        client_message_id: app-msg-20261223-001
+        conteudo: Adapte o treino de 20 minutos para pressão alta, mantendo oito pessoas.
+    MensagemApp:
+      value:
+        contrato: scout21.app-codex.v1
+        id: 55555555-5555-4555-8555-555555555555
+        conversa_id: 33333333-3333-4333-8333-333333333333
+        client_message_id: app-msg-20261223-001
+        canal_origem: app
+        autor:
+          tipo: tecnico
+          user_id: 11111111-1111-4111-8111-111111111111
+        conteudo: Adapte o treino de 20 minutos para pressão alta, mantendo oito pessoas.
+        horario: '2026-12-23T18:12:00.000Z'
+        estado: entregue
+        seq: 5
+        anexos: []
+        wamid: null
+        fonte_resposta: null
+    PaginaMensagens:
+      value:
+        contrato: scout21.app-codex.v1
+        itens:
+          - contrato: scout21.app-codex.v1
+            id: aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+            conversa_id: 33333333-3333-4333-8333-333333333333
+            client_message_id: wamid.HBgMNTU0ODk5MDAwMDAx
+            canal_origem: whatsapp
+            autor:
+              tipo: tecnico
+              user_id: 11111111-1111-4111-8111-111111111111
+            conteudo: Quero entender o gol sofrido contra o Itajaí em 1:28:39 do vídeo.
+            horario: '2026-12-23T18:00:00.000Z'
+            estado: entregue
+            seq: 1
+            anexos:
+              - tipo: video
+                media_id: media-itajai-001
+            wamid: wamid.HBgMNTU0ODk5MDAwMDAx
+            fonte_resposta: null
+        proximo_cursor: null
+        limite: 20
+    AnaliseEmRevisao:
+      value:
+        contrato: scout21.app-codex.v1
+        id: 66666666-6666-4666-8666-666666666666
+        pedido: Analisar o gol sofrido contra o Itajaí
+        video:
+          origem: whatsapp
+          media_id: media-itajai-001
+          video_id: concordia-itajai-2026-11-23
+          url: null
+          duracao_s: 2400
+        equipe_id: 22222222-2222-4222-8222-222222222222
+        jogo_id: 44444444-4444-4444-8444-444444444444
+        estado: revisao
+        versao: 3
+        detector_versao: scout21.detector.v1
+        falha: null
+        rascunho_pre_cadastro: false
+        atualizado_em: '2026-12-23T17:40:00.000Z'
+    Relatorio:
+      value:
+        contrato: scout21.app-codex.v1
+        id: 88888888-8888-4888-8888-888888888888
+        versao: 1
+        analise_id: 66666666-6666-4666-8666-666666666666
+        fonte_dados:
+          coleta_manual: false
+          video_analisado: true
+          ficha_resultado: true
+          revisao_humana: false
+        jogos_considerados:
+          - jogo_id: 44444444-4444-4444-8444-444444444444
+            data: '2026-11-23'
+            adversario: Itajaí
+            tem_video_analisado: true
+            tem_ficha_resultado: true
+            gols_pro: 0
+            gols_contra: 3
+        indicadores:
+          posse_pct:
+            valor: null
+            medido: false
+            motivo: posse só entra quando todas as tracks trouxeram posse_s
+          passes_corretos:
+            valor: null
+            medido: false
+            motivo: passe ausente no detector não é zero
+          gols_contra:
+            valor: 3
+            medido: true
+        pdf:
+          href: /v1/relatorios/88888888-8888-4888-8888-888888888888/pdf
+          expira_em: '2026-12-23T19:10:00.000Z'
+          protegido: true
+    Treino20Min:
+      value:
+        contrato: scout21.app-codex.v1
+        id: 99999999-9999-4999-8999-999999999999
+        conversa_id: 33333333-3333-4333-8333-333333333333
+        equipe_id: 22222222-2222-4222-8222-222222222222
+        objetivo: Reagir ao gol sofrido e proteger o corredor central sob pressão alta
+        duracao_min: 20
+        participantes: 8
+        blocos:
+          - ordem: 1
+            titulo: Ativação
+            duracao_min: 4
+            descricao: Rondo 4x2 em espaço curto
+          - ordem: 2
+            titulo: Saída sob pressão
+            duracao_min: 10
+            descricao: Goleiro + 3 contra 3, alvo no lado contrário
+          - ordem: 3
+            titulo: Jogo condicionado
+            duracao_min: 6
+            descricao: 4x4 com ponto extra se recuperar em 5 s
+        criterios:
+          - Manter 8 participantes
+          - Duração total 20 minutos
+          - Não criar compromisso na agenda ao salvar
+        lance_origem_id: 77777777-7777-4777-8777-777777777777
+        situacao_agendamento: salvo
+        programacao_id: null
+        programacao_dia_id: null
+        versao: 2
+    Retomada:
+      value:
+        contrato: scout21.app-codex.v1
+        conversa_id: 33333333-3333-4333-8333-333333333333
+        depois_de: 4
+        eventos:
+          - seq: 5
+            tipo: mensagem
+            recurso_id: 55555555-5555-4555-8555-555555555555
+          - seq: 6
+            tipo: treino
+            recurso_id: 99999999-9999-4999-8999-999999999999
+        ultimo_seq: 6
+    ErroIdempotencia:
+      value:
+        sucesso: false
+        erro:
+          codigo: idempotencia_conflito
+          mensagem: A mesma Idempotency-Key foi reenviada com corpo diferente.
+          recuperavel: false
+          trace_id: bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb
+          http: 409
+    CreateCoachResultado:
+      value:
+        contrato: scout21.app-codex.v1
+        createCoach:
+          user:
+            id: 11111111-1111-4111-8111-111111111111
+            email: tecnico.concordia@example.test
+            name: Técnico Concórdia
+            role: ESSENCIAL
+          tecnico:
+            id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+          equipe:
+            id: 22222222-2222-4222-8222-222222222222
+            nome: Concórdia
+          subscription:
+            plan: PERFORMANCE
+            status: trialing

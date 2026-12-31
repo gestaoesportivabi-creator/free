@@ -1,0 +1,30 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "itens": [
+    {
+      "contrato": "scout21.app-codex.v1",
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "conversa_id": "33333333-3333-4333-8333-333333333333",
+      "client_message_id": "wamid.HBgMNTU0ODk5MDAwMDAx",
+      "canal_origem": "whatsapp",
+      "autor": {
+        "tipo": "tecnico",
+        "user_id": "11111111-1111-4111-8111-111111111111"
+      },
+      "conteudo": "Quero entender o gol sofrido contra o Itajaí em 1:28:39 do vídeo.",
+      "horario": "2026-12-23T18:00:00.000Z",
+      "estado": "entregue",
+      "seq": 1,
+      "anexos": [
+        {
+          "tipo": "video",
+          "media_id": "media-itajai-001"
+        }
+      ],
+      "wamid": "wamid.HBgMNTU0ODk5MDAwMDAx",
+      "fonte_resposta": null
+    }
+  ],
+  "proximo_cursor": null,
+  "limite": 20
+}
