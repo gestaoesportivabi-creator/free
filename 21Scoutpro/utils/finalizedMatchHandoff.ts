@@ -55,3 +55,18 @@ export function analysisHandoffReady(pendingId: string | null, stashed: MatchRec
   const id = String(pendingId || '').trim();
   return Boolean(id && stashed && String(stashed.id) === id);
 }
+
+/** Partida da análise: a cópia recém-finalizada, ou a lista se essa cópia não existir. */
+export function matchForPendingAnalysis(
+  pendingId: string | null,
+  matches: readonly MatchRecord[] | null | undefined,
+  stashed: MatchRecord | null,
+): MatchRecord | null {
+  const id = String(pendingId || '').trim();
+  if (!id) return null;
+  // A cópia recém-finalizada ganha da lista: a lista ainda pode trazer a partida como disponível e sem lances.
+  if (stashed && String(stashed.id) === id) return { ...stashed, status: 'encerrado' };
+  const found = matches?.find((match) => String(match.id) === id);
+  if (found) return found;
+  return null;
+}

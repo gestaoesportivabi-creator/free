@@ -286,6 +286,7 @@ describe('saída da coleta ao vivo (P0 Verify 5)', () => {
       expect(route.currentRoute).toBe('app');
       expect(route.leftRealtime).toBe(true);
       expect(route.activeTab).toBe('table');
+      expect(route.activeTab).not.toBe('dashboard');
       expect(screenAfterLiveScoutExit(route)).toBe('calendar');
       expect(peekOpenMatchAnalysisId()).toBe('jogo-final');
       expect(localStorage.getItem(OPEN_MATCH_ANALYSIS_KEY)).toBe('jogo-final');

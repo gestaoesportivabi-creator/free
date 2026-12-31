@@ -15,6 +15,11 @@ test.describe('coleta mobile 390x844', () => {
 
     const face = page.getByTestId('live-scout-court-face');
     await expect(face).toBeVisible();
+    // A janela entra com translateY. Medir no meio da animação encolhe a folga da faixa.
+    await page.waitForFunction(() => {
+      const root = document.querySelector('.animate-fade-in');
+      return !root || getComputedStyle(root).transform === 'none';
+    });
     await expect(page.getByTestId('court-goal-top')).toBeVisible();
     await expect(page.getByTestId('court-goal-bottom')).toBeVisible();
     await expect(page.getByTestId('court-clock')).toBeVisible();

@@ -97,7 +97,7 @@ export function LiveScoutCourt({
         <p
           data-testid="shot-zone-prompt"
           className={`max-w-full text-center text-[12px] font-bold uppercase leading-tight tracking-[0.04em] ${
-            selected ? 'text-white' : 'text-emerald-100/70'
+            selected ? 'text-white' : 'text-white'
           }`}
         >
           {hover && !selected ? shotOriginZoneById(hover).label : prompt}
@@ -291,30 +291,33 @@ export function LiveScoutCourt({
               <stop offset="1" stopColor="#000000" stopOpacity="0.18" />
             </linearGradient>
           </defs>
-          </g>
           {fillFace ? null : (
-          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.78)" fontSize={landscape ? 8 : 8} fontWeight={700} textAnchor="middle">
+          <g pointerEvents="none" data-testid="court-zone-labels" fill="rgba(247,244,234,0.92)" fontSize={8} fontWeight={700} textAnchor="middle">
             {SHOT_ORIGIN_ZONES.map((zone) => {
               const anchor = COURT_ZONE_ANCHORS[zone.id];
               const logical = logicalZone(zone.id);
-              const landscapeXNudge =
-                zone.id === 'ENTRE_ADV' ? 18
-                  : zone.id === 'ENTRE_DEF' ? -18
-                    : 0;
-              const x = landscape ? anchor.y - 100 + landscapeXNudge : anchor.x;
-              const landscapeShift =
-                zone.id === 'AREA_DEF' || zone.id === 'AREA_ADV' ? 14
-                  : zone.id === 'ENTRE_DEF' || zone.id === 'ENTRE_ADV' ? -18
-                    : 0;
-              const y = landscape ? 300 - anchor.x + landscapeShift : anchor.y + (zone.id === 'CENTRO' ? 16 : 12);
+              const y =
+                zone.id === 'AREA_DEF' ? anchor.y - 2
+                  : zone.id === 'AREA_ADV' ? anchor.y + 8
+                    : zone.id === 'CENTRO' ? anchor.y + 16
+                      : anchor.y + 12;
+              const x = landscape && zone.id.startsWith('AREA_') ? anchor.x + 28 : anchor.x;
               return (
-                <text key={`label-${zone.id}`} x={x} y={landscape ? y + 12 : y} dominantBaseline="middle">
+                <text
+                  key={`label-${zone.id}`}
+                  data-zone={logical}
+                  x={x}
+                  y={y}
+                  dominantBaseline="middle"
+                  transform={landscape ? `rotate(-90 ${x} ${y})` : undefined}
+                >
                   {shotOriginZoneById(logical).short}
                 </text>
               );
             })}
           </g>
           )}
+          </g>
         </svg>
         {fillFace ? (
           <div data-testid="court-zone-labels" className="pointer-events-none absolute inset-0 z-[5]">
@@ -340,13 +343,13 @@ export function LiveScoutCourt({
         ) : null}
         {(fillFace || landscape) && interactive ? (
           <div
-            className={`pointer-events-none absolute inset-x-1 z-10 flex items-center justify-center gap-1 ${fillFace ? (selected ? '' : 'bottom-6') : 'bottom-1'}`}
+            className={`pointer-events-none absolute inset-x-1 z-10 flex items-center justify-center gap-1 ${fillFace ? (selected ? '' : 'bottom-1') : 'bottom-1'}`}
             style={fillFace && selected ? { bottom: '14%' } : undefined}
           >
             <p
               data-testid="shot-zone-prompt"
               className={`max-w-full truncate text-center text-[11px] font-bold uppercase leading-tight ${
-                selected || (landscape && hover) ? 'rounded bg-black/70 px-1.5 py-0.5 text-white' : 'sr-only'
+                selected || (landscape && hover) || fillFace ? 'rounded bg-black/80 px-1.5 py-0.5 text-white' : 'sr-only'
               }`}
             >
               {hover && !selected ? shotOriginZoneById(hover).label : prompt}

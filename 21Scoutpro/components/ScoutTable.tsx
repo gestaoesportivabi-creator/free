@@ -5,7 +5,7 @@ import { computePlayerPhysiologyForMatch, loadPhysiologySources, type Physiology
 import { calcularIndiceFisico } from '../utils/calcularIndiceFisico';
 import { getChampionshipCards, getPlayerStatus } from '../utils/championshipCards';
 import { parseLocalDateOnly, formatDateSafe, getTodayLocalYmd, toLocalYmd } from '../utils/dateUtils';
-import { championshipMatchesApi, timeControlsApi } from '../services/api';
+import { championshipMatchesApi, matchesApi, timeControlsApi } from '../services/api';
 import { loadMatchWithEventLog } from '../utils/matchEventLog';
 import { matchNeedsEventLogFetch, mergeMatchWithEventLog } from '../utils/matchListState';
 import { postMatchEventKeys } from '../utils/postMatchEventList';
@@ -22,6 +22,7 @@ import { isMatchFinalizedForScout } from '../utils/matchStatus';
 import { calendarBadgeForSavedMatch, calendarBadgeForScheduled, dropUncollectedFixtureShells, findSavedMatchForAgenda } from '../utils/calendarListStatus';
 import { selectDashboardNextMatch } from '../utils/dashboardNextMatch';
 import { peekOpenMatchAnalysisId, consumeOpenMatchAnalysisId } from '../utils/openMatchAnalysis';
+import { consumeFinalizedMatch, matchForPendingAnalysis, peekFinalizedMatch } from '../utils/finalizedMatchHandoff';
 import {
   isEmailNotVerifiedSaveError,
   isTrialExpiredSaveError,
@@ -244,22 +245,42 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
 
     // Após Finalizar coleta em /scout-realtime → abre Análise da Partida
     useEffect(() => {
-        if (!matches?.length) return;
         const pendingId = peekOpenMatchAnalysisId();
         if (!pendingId) return;
-        const found = matches.find((m) => String(m.id) === String(pendingId));
-        if (!found) return;
-        setSelectedMatch(found);
-        setSelectedScheduledMatch(null);
-        setViewMode('analysis');
-        setShowPostMatchSheet(false);
-        setIsCreatingNew(false);
-        setShowRealtimePrepForSavedMatch(false);
-        // Consome depois da pintura. No Strict Mode a montagem descartada cancela o timer e o id continua disponível.
-        const timer = window.setTimeout(() => {
-            if (peekOpenMatchAnalysisId() === String(pendingId)) consumeOpenMatchAnalysisId();
-        }, 0);
-        return () => window.clearTimeout(timer);
+        const openAnalysis = (found: MatchRecord) => {
+            setSelectedMatch(found);
+            setSelectedScheduledMatch(null);
+            setViewMode('analysis');
+            setShowPostMatchSheet(false);
+            setIsCreatingNew(false);
+            setShowRealtimePrepForSavedMatch(false);
+        };
+        const found = matchForPendingAnalysis(pendingId, matches, peekFinalizedMatch());
+        if (found) {
+            openAnalysis(found);
+            // Consome depois da pintura. No Strict Mode a montagem descartada cancela o timer e o id continua disponível.
+            const timer = window.setTimeout(() => {
+                if (peekOpenMatchAnalysisId() === String(pendingId)) {
+                    consumeOpenMatchAnalysisId();
+                    consumeFinalizedMatch();
+                }
+            }, 0);
+            return () => window.clearTimeout(timer);
+        }
+        let cancelled = false;
+        void matchesApi.getById(pendingId).then((full) => {
+            if (cancelled || !full?.id) return;
+            openAnalysis(full);
+            if (peekOpenMatchAnalysisId() === String(pendingId)) {
+                consumeOpenMatchAnalysisId();
+                consumeFinalizedMatch();
+            }
+        }).catch(() => {
+            /* a lista seguinte tenta de novo enquanto o id continuar guardado */
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [matches]);
     const [preparationExtraTimeMinutes, setPreparationExtraTimeMinutes] = useState<number>(5); // Minutos de acréscimo
     const [showStartScoutConfirmation, setShowStartScoutConfirmation] = useState<boolean>(false); // Modal de confirmação
@@ -1727,6 +1748,8 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     // Função para verificar se uma partida não foi executada
     const isMatchNotExecuted = (match: MatchRecord | null): boolean => {
         if (!match) return false;
+        // Coleta finalizada abre a análise, mesmo em 0 a 0 e sem lance.
+        if (isMatchFinalizedForScout(match)) return false;
         
         // Verificar se é uma partida programada que foi salva mas não executada
         // Uma partida não executada tem teamStats zerados ou inexistentes

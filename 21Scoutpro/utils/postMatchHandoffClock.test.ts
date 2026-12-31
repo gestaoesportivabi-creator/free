@@ -3,6 +3,7 @@ import type { MatchRecord } from '../types';
 import {
   analysisHandoffReady,
   consumeFinalizedMatch,
+  matchForPendingAnalysis,
   markMatchesDirty,
   MATCHES_DIRTY_KEY,
   peekFinalizedMatch,
@@ -84,6 +85,13 @@ describe('handoff e relógio do pós-jogo', () => {
 
       markMatchesDirty();
       expect(localStorage.getItem(MATCHES_DIRTY_KEY)).toBeTruthy();
+
+      stashFinalizedMatch(match({ status: 'encerrado' }));
+      expect(matchForPendingAnalysis('jogo-21', [], peekFinalizedMatch())?.id).toBe('jogo-21');
+      expect(matchForPendingAnalysis('jogo-21', [match({ id: 'outra' })], peekFinalizedMatch())?.status).toBe('encerrado');
+      expect(matchForPendingAnalysis('jogo-21', [match()], null)?.id).toBe('jogo-21');
+      expect(matchForPendingAnalysis('jogo-21', [match({ status: 'disponivel', opponent: 'Velha' })], peekFinalizedMatch())?.opponent).toBe('Rival');
+      expect(matchForPendingAnalysis('sumiu', [match()], peekFinalizedMatch())).toBeNull();
     } finally {
       globalThis.localStorage = previousLocal;
       globalThis.sessionStorage = previousSession;

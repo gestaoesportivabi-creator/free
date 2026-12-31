@@ -107,12 +107,27 @@ export function useMatchClock({ mode }: UseMatchClockOptions): UseMatchClockResu
     syncRestoreRef.current = null;
   }, [mode]);
 
+  const runAnchorRef = useRef<{ startedAt: number; baseSeconds: number } | null>(null);
+
   useEffect(() => {
-    if (!snapshot.isRunning || !RUNNING_STATES.has(snapshot.state)) return;
+    if (!snapshot.isRunning || !RUNNING_STATES.has(snapshot.state)) {
+      runAnchorRef.current = null;
+      return;
+    }
+    // Conta pelo tempo decorrido. O intervalo curto só atualiza a tela; o restore do snapshot continua igual.
+    runAnchorRef.current = {
+      startedAt: Date.now(),
+      baseSeconds: clockRef.current.getSnapshot().currentTimeSeconds,
+    };
     const interval = window.setInterval(() => {
-      const nextSnapshot = clockRef.current.tick();
-      applySnapshot(nextSnapshot);
-    }, 1000);
+      const anchor = runAnchorRef.current;
+      if (!anchor) return;
+      const elapsed = Math.floor((Date.now() - anchor.startedAt) / 1000);
+      const current = clockRef.current.getSnapshot().currentTimeSeconds;
+      const delta = anchor.baseSeconds + elapsed - current;
+      if (delta <= 0) return;
+      applySnapshot(clockRef.current.tick(delta));
+    }, 200);
     return () => window.clearInterval(interval);
   }, [applySnapshot, snapshot.isRunning, snapshot.state]);
 

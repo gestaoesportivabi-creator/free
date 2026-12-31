@@ -94,6 +94,33 @@ describe('coleta ao vivo em 390', () => {
     expect(container.querySelector('[data-testid="live-scout-court"]')?.getAttribute('data-sides-inverted')).toBe('true');
   });
 
+  it('no desktop a área ao lado do gol adversário leva o rótulo da área adversária', () => {
+    act(() => {
+      root.render(createElement(LiveScoutCourt, { landscape: true, onSelectZone: () => {} }));
+    });
+    const labels = [...container.querySelectorAll('[data-testid="court-zone-labels"] text')];
+    const labelOf = (zone: string) => labels.find((node) => node.getAttribute('data-zone') === zone);
+    const opponentArea = labelOf('AREA_ADV');
+    const ourArea = labelOf('AREA_DEF');
+    expect(opponentArea?.textContent).toBe('Área adv.');
+    expect(ourArea?.textContent).toBe('Nossa área');
+    // Dentro do grupo girado, a âncora continua a do desenho. A fórmula antiga punha a área adversária em x negativo.
+    expect(Number(opponentArea?.getAttribute('x'))).toBe(128);
+    expect(Number(opponentArea?.getAttribute('y'))).toBe(42);
+    expect(Number(ourArea?.getAttribute('y'))).toBe(368);
+    expect(opponentArea?.getAttribute('transform')).toMatch(/rotate\(-90/);
+
+    act(() => {
+      root.render(createElement(LiveScoutCourt, { landscape: true, sidesInverted: true, onSelectZone: () => {} }));
+    });
+    const inverted = [...container.querySelectorAll('[data-testid="court-zone-labels"] text')];
+    const invertedOpponent = inverted.find((node) => node.getAttribute('data-zone') === 'AREA_ADV');
+    expect(invertedOpponent?.textContent).toBe('Área adv.');
+    expect(Number(invertedOpponent?.getAttribute('y'))).toBe(368);
+    expect(container.querySelector('[data-testid="court-goal-left"]')?.textContent).toBe('GOL ADVERSÁRIO');
+    expect(container.querySelector('[data-testid="court-goal-right"]')?.textContent).toBe('NOSSO GOL');
+  });
+
   it('reabrir a coleta guarda o nome real do time', () => {
     expect(resolveLiveTeamName([{ nome: 'AD Blumenau' }], '')).toBe('AD Blumenau');
     expect(resolveLiveTeamName([], 'AD Blumenau')).toBe('AD Blumenau');

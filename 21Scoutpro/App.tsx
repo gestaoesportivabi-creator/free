@@ -64,7 +64,7 @@ import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
 import { onSoftNavigateDashboard } from './utils/liveScoutExit';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
-import { analysisHandoffReady, consumeFinalizedMatch, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
+import { analysisHandoffReady, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
 import {
   isEmailNotVerifiedSaveError,
@@ -1019,7 +1019,7 @@ export default function App() {
     if (missing.length === 0) return;
     // Não prende a análise em "Carregando os jogos…" enquanto o restante da aba chega.
     void Promise.all(missing.map((r) => Promise.resolve(loadResource(r))));
-  }, [isInitializing, currentUser]);
+  }, [isInitializing, currentUser, leftRealtime]);
 
   // Clean up old schedules (older than 30 days) when schedules have been loaded
   useEffect(() => {
@@ -2068,7 +2068,7 @@ export default function App() {
     } catch {
       /* ignore */
     }
-    const justFinalized = consumeFinalizedMatch();
+    const justFinalized = peekFinalizedMatch();
     if (justFinalized) {
       setMatches((prev) => replaceMatchInList(prev, justFinalized));
     }

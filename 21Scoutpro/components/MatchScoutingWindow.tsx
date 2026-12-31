@@ -4627,7 +4627,7 @@ export const MatchScoutingWindow: React.FC<MatchScoutingWindowProps> = ({
                   <p data-testid="score-opponent" className="text-red-400 text-xl font-black font-mono min-w-[1.5rem] text-center sm:text-2xl">{goalsAgainst}</p>
                 </div>
                 <div className="flex min-w-0 items-center justify-between gap-1">
-                  <p className="text-zinc-300 text-xs font-normal uppercase truncate text-left">{(match.opponent || 'Adversário').toUpperCase()}</p>
+                  <p data-testid="header-opponent-name" className="min-w-0 text-zinc-100 text-[10px] font-semibold uppercase leading-tight text-left break-words sm:text-xs sm:font-normal">{(match.opponent || 'Adversário').toUpperCase()}</p>
                   <button
                     type="button"
                     onClick={handleCloseWithSilentSave}
