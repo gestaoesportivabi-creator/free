@@ -246,7 +246,7 @@ export const WhatsAppLandingPage: React.FC = () => {
       </nav>
 
       <main id="conteudo-whatsapp">
-        <header className="relative pt-20 lg:pt-24 pb-10 lg:pb-12 overflow-hidden">
+        <header className="relative pt-[4.6rem] pb-4 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 overflow-hidden">
           <div
             className="pointer-events-none absolute inset-0"
             aria-hidden
@@ -255,29 +255,29 @@ export const WhatsAppLandingPage: React.FC = () => {
                 'radial-gradient(ellipse 80% 60% at 85% 40%, rgba(0,240,255,0.14) 0%, transparent 55%), linear-gradient(180deg, #000 0%, #09090b 100%)',
             }}
           />
-          <div className="relative max-w-7xl mx-auto px-4 md:px-8 lg:px-10 grid lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-2 gap-6 lg:gap-8 items-center">
-            <div className="space-y-4 lg:space-y-5 max-w-xl">
-              <p className="text-2xl md:text-3xl font-black italic tracking-tight text-[#00f0ff]">SCOUT21</p>
+          <div className="relative max-w-7xl mx-auto px-4 md:px-8 lg:px-10 grid lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-2 gap-3 sm:gap-6 lg:gap-8 items-center">
+            <div className="space-y-2 sm:space-y-4 lg:space-y-5 max-w-xl">
+              <p className="text-lg sm:text-2xl md:text-3xl font-black italic tracking-tight text-[#00f0ff]">SCOUT21</p>
               <p
-                className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs text-amber-50"
+                className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] leading-snug text-amber-50 sm:px-3 sm:py-1 sm:text-xs"
                 data-testid="whatsapp-landing-state"
                 data-state={resolved.state}
               >
                 {ctaAvailabilityCopy(resolved.state)}
               </p>
-              <h1 className="landing-headline text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem] text-white leading-[1.05]">
+              <h1 className="landing-headline text-[1.55rem] sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem] text-white leading-[1.05]">
                 Seu auxiliar técnico de futsal no WhatsApp.
               </h1>
-              <p className="landing-body-medium text-base lg:text-lg text-zinc-400 leading-relaxed">
+              <p className="landing-body-medium text-xs leading-snug sm:text-base sm:leading-relaxed lg:text-lg text-zinc-400">
                 Envie o link do jogo, receba uma análise tática profissional e converse sobre o
                 desempenho da sua equipe diretamente pelo WhatsApp.
               </p>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <a
                   href={liveHref ?? '#cta-demo'}
                   onClick={onCta('hero')}
                   data-testid="whatsapp-cta-hero"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm rounded-lg whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3.5 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold text-sm rounded-lg whitespace-nowrap"
                 >
                   <WhatsAppIcon className="w-4 h-4" />
                   Experimentar pelo WhatsApp
@@ -285,7 +285,7 @@ export const WhatsAppLandingPage: React.FC = () => {
                 <a
                   href="#exemplo"
                   onClick={(e) => scrollToSection(e, '#exemplo')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 border border-zinc-700 text-sm text-zinc-200 rounded-lg hover:border-[#00f0ff] whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3.5 border border-zinc-700 text-sm text-zinc-200 rounded-lg hover:border-[#00f0ff] whitespace-nowrap"
                 >
                   Ver uma análise de exemplo
                   <ArrowRight size={16} />
@@ -295,15 +295,15 @@ export const WhatsAppLandingPage: React.FC = () => {
 
             <div className="flex justify-center lg:justify-end">
               <div
-                className="w-[230px] sm:w-[250px] lg:w-[240px] rounded-[2rem] border border-zinc-700 bg-zinc-950 p-2 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.95)]"
+                className="w-[230px] sm:w-[250px] lg:w-[240px] rounded-[1.6rem] sm:rounded-[2rem] border border-zinc-700 bg-zinc-950 p-1.5 sm:p-2 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.95)]"
                 data-testid="whatsapp-phone-demo"
                 aria-label="Demonstração ilustrativa no celular"
               >
-                <div className="rounded-[1.5rem] bg-[#0b141a] overflow-hidden h-[430px] lg:h-[448px] xl:h-[470px] flex flex-col">
-                  <div className="px-4 py-2.5 bg-[#1f2c34] text-sm font-semibold">Scout21</div>
+                <div className="rounded-[1.25rem] sm:rounded-[1.5rem] bg-[#0b141a] overflow-hidden h-[292px] sm:h-[430px] lg:h-[448px] xl:h-[470px] flex flex-col">
+                  <div className="px-3 py-1.5 sm:px-4 sm:py-2.5 bg-[#1f2c34] text-xs sm:text-sm font-semibold">Scout21</div>
                   <div
                     ref={phoneChatRef}
-                    className="flex-1 p-2.5 space-y-1.5 text-[11px] leading-snug overflow-y-auto"
+                    className="flex-1 p-1.5 space-y-1 text-[10px] leading-tight sm:p-2.5 sm:space-y-1.5 sm:text-[11px] sm:leading-snug overflow-y-auto"
                     data-testid="whatsapp-phone-chat"
                   >
                     {visiblePhoneSteps.map((step, index) => (
@@ -311,15 +311,15 @@ export const WhatsAppLandingPage: React.FC = () => {
                         key={`${step.side}-${index}`}
                         className={
                           step.side === 'out'
-                            ? 'ml-5 rounded-lg rounded-tr-sm bg-[#005c4b] px-2.5 py-1.5'
-                            : 'mr-5 rounded-lg rounded-tl-sm bg-[#1f2c34] px-2.5 py-1.5 text-zinc-100'
+                            ? 'ml-4 sm:ml-5 rounded-lg rounded-tr-sm bg-[#005c4b] px-2 py-1 sm:px-2.5 sm:py-1.5'
+                            : 'mr-4 sm:mr-5 rounded-lg rounded-tl-sm bg-[#1f2c34] px-2 py-1 sm:px-2.5 sm:py-1.5 text-zinc-100'
                         }
                       >
                         {step.text}
                       </div>
                     ))}
                   </div>
-                  <p className="px-3 pb-3 text-[10px] text-zinc-500">
+                  <p className="px-2.5 pb-1.5 sm:px-3 sm:pb-3 text-[9px] sm:text-[10px] text-zinc-500">
                     Demonstração ilustrativa. Sem IA real nesta tela.
                   </p>
                 </div>
