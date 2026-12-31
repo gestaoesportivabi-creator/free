@@ -41,6 +41,11 @@ describe('boot público do magic-link e login', () => {
     expect(shouldBootPublicApp()).toBe(false);
   });
 
+  it('landing comercial /whatsapp entra no shell público', () => {
+    setPath('/whatsapp');
+    expect(shouldBootPublicApp()).toBe(true);
+  });
+
   it('home com token de sessão hidrata o App autenticado', () => {
     localStorage.setItem('token', 'sessao');
     setPath('/');

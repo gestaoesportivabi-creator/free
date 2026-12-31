@@ -32,6 +32,12 @@ describe('seoForPath', () => {
     expect(isKnownAppPath('/dashboard')).toBe(true);
     expect(isKnownAppPath('/nao-existe')).toBe(false);
   });
+
+  it('landing comercial /whatsapp é caminho conhecido e indexável', () => {
+    expect(isKnownAppPath('/whatsapp')).toBe(true);
+    expect(seoForPath('/whatsapp')?.path).toBe('/whatsapp');
+    expect(seoForPath('/whatsapp')?.robots).toMatch(/index/);
+  });
 });
 
 describe('notFoundMeta e blogFallbackMeta', () => {

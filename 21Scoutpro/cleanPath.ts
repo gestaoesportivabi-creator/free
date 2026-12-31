@@ -10,6 +10,7 @@ const KNOWN_ROUTES = [
   '/criar-conta', '/cadastro', '/signup', '/registro', '/register', '/bem-vindo',
   '/login', '/entrar', '/termos', '/termos-de-uso', '/privacidade',
   '/politica-de-privacidade', '/newsletter', '/blog', '/dashboard', '/guia-de-uso',
+  '/whatsapp',
 ];
 
 export function cleanPathname(pathname: string): string {

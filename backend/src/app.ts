@@ -40,6 +40,7 @@ import assistantRoutes from './routes/assistant.routes';
 import webAssistantRoutes from './routes/webAssistant.routes';
 import { billingRouter, stripeWebhookRouter } from './routes/stripe.routes';
 import whatsappVideoRoutes from './routes/whatsappVideo.routes';
+import whatsappLandingRoutes from './routes/whatsappLanding.routes';
 import { startTelegramPolling } from './services/telegram/telegramPolling';
 
 const app: Express = express();
@@ -81,6 +82,8 @@ app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/assistant', assistantRoutes);
 // Rascunho da cobrança do WhatsApp: catálogo e gating em memória. Sem Prisma, sem Stripe.
 app.use('/api/whatsapp-video', whatsappVideoRoutes);
+// Status da landing /whatsapp: só env, sem Prisma, sem webhook, sem envio.
+app.use('/api/whatsapp-landing', whatsappLandingRoutes);
 
 // Pagamento (Stripe): só staff autenticado e SEM requireActiveSubscription —
 // quem está com o teste expirado precisa conseguir assinar.

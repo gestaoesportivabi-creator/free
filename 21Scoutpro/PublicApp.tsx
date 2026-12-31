@@ -30,6 +30,11 @@ const ScoutVideoUpgradePage = lazy(() =>
     default: m.ScoutVideoUpgradePage,
   }))
 );
+const WhatsAppLandingPage = lazy(() =>
+  import('./components/whatsappLanding/WhatsAppLandingPage').then((m) => ({
+    default: m.WhatsAppLandingPage,
+  }))
+);
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -42,6 +47,7 @@ type PublicRoute =
   | 'legal'
   | 'calculator'
   | 'scoutVideo'
+  | 'whatsappLanding'
   | 'notfound';
 
 function normalizePathname(): string {
@@ -73,6 +79,7 @@ function matchAuthEmailPath(p: string): { kind: 'reset-password' | 'magic-link' 
 const SIGNUP_PATHS = ['/criar-conta', '/cadastro', '/signup'];
 const CALCULATOR_PATH = '/calculadoras/jackson-pollock-7-dobras';
 const SCOUT_VIDEO_PATH = '/scout-21-video';
+const WHATSAPP_LANDING_PATH = '/whatsapp';
 
 function isCalculatorPath(p: string): boolean {
   return p === CALCULATOR_PATH || p === '/calculadora/jackson-pollock-7-dobras';
@@ -82,6 +89,10 @@ function isScoutVideoPath(p: string): boolean {
   return p === SCOUT_VIDEO_PATH;
 }
 
+function isWhatsAppLandingPath(p: string): boolean {
+  return p === WHATSAPP_LANDING_PATH;
+}
+
 function getInitialRoute(): PublicRoute {
   const p = normalizePathname();
   if (matchBlogPath(p)) return 'blog';
@@ -89,6 +100,7 @@ function getInitialRoute(): PublicRoute {
   if (SIGNUP_PATHS.includes(p)) return 'signup';
   if (isCalculatorPath(p)) return 'calculator';
   if (isScoutVideoPath(p)) return 'scoutVideo';
+  if (isWhatsAppLandingPath(p)) return 'whatsappLanding';
   if (p === '/login' || matchAuthEmailPath(p)) return 'login';
   if (p === '/' || p === '' || p === '/newsletter') return 'landing';
   return 'notfound';
@@ -166,6 +178,17 @@ export function PublicApp() {
         path: SCOUT_VIDEO_PATH,
       });
       trackPageView(SCOUT_VIDEO_PATH);
+      return;
+    }
+    if (route === 'whatsappLanding') {
+      applyRouteMeta({
+        title: 'Auxiliar técnico de futsal no WhatsApp | SCOUT21',
+        description:
+          'Experimente o Scout21 com um jogo da sua equipe. Análise, relatório e treino a partir da conversa no WhatsApp.',
+        path: WHATSAPP_LANDING_PATH,
+        lang: 'pt-BR',
+      });
+      trackPageView(WHATSAPP_LANDING_PATH);
       return;
     }
     if (route === 'calculator') {
@@ -255,6 +278,8 @@ export function PublicApp() {
       {route === 'calculator' ? <JacksonPollock7Page /> : null}
 
       {route === 'scoutVideo' ? <ScoutVideoUpgradePage /> : null}
+
+      {route === 'whatsappLanding' ? <WhatsAppLandingPage /> : null}
 
       {route === 'notfound' ? (
         <NotFoundPage

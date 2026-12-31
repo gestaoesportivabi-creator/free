@@ -41,6 +41,10 @@ function isScoutVideoPath(p: string): boolean {
   return p === '/scout-21-video';
 }
 
+function isWhatsAppLandingPath(p: string): boolean {
+  return p === '/whatsapp';
+}
+
 /**
  * Paths que devem entrar pelo PublicApp (sem dashboard).
  * Sessão na home → App completo (restaura usuário).
@@ -62,6 +66,7 @@ export function shouldBootPublicApp(): boolean {
   if (SIGNUP_PATHS.includes(p)) return true;
   if (isCalculatorPath(p)) return true;
   if (isScoutVideoPath(p)) return true;
+  if (isWhatsAppLandingPath(p)) return true;
   if (p === '/login' || isAuthEmailPath(p)) return true;
   if (p === '/' || p === '') return true;
   if (p === '/newsletter') return true;

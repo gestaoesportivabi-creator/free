@@ -139,6 +139,7 @@ const KNOWN_EXACT = new Set([
   '/scout-realtime',
   '/calculadoras/jackson-pollock-7-dobras',
   '/calculadora/jackson-pollock-7-dobras',
+  '/whatsapp',
 ]);
 
 export function isBlogPath(pathname: string): boolean {
