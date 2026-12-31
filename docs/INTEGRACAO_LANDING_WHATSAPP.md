@@ -189,7 +189,7 @@ Exemplo experimental anonimizado: Time A 0 × 3 Time B. Time A é o time analisa
 
 O lance em vídeo aparece num quadro neutro, com o texto “lance em vídeo, horário 1:28:39”. Sem link, sem embed e sem crédito externo.
 
-A seção do exemplo traz resumo, linha do tempo dos gols, tabela por equipe e por tempo, desfecho das 35 finalizações, demais análises, plano de treino com o que medir, os 10 lances da reunião e a nota de metodologia. NI aparece como “não identificado”. Em tela estreita, as partes ficam em abas.
+A seção do exemplo traz resumo com 0 × 3, 35 finalizações e 7 de 17 defesas no trecho final; linha do tempo dos gols com horário e placar; tabela por equipe e por tempo; desfecho das 35 finalizações e a distribuição 08:07–45:18, 53:11–1:34:20 e goleiro-linha em 1:23:16; demais análises; plano de treino com o exercício e o que medir; os 10 lances da reunião e a nota de metodologia. NI aparece como “não identificado”. Em 390 e 768 a tabela vira cartão, para “não identificado” caber inteiro. As partes ficam em abas.
 
 Identidade: fundo preto, destaque `#00f0ff`, tipografia da landing atual.
 

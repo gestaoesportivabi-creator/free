@@ -25,46 +25,127 @@ export const EXAMPLE_CLIP = {
   goalAt: '1:28:39',
 } as const;
 
+export const EXAMPLE_SUMMARY_HIGHLIGHTS = [
+  {
+    value: '0 × 3',
+    detail: '0 × 1 no intervalo',
+  },
+  {
+    value: '35',
+    detail: 'finalizações do Time A. 17 defesas confirmadas do goleiro do Time B.',
+  },
+  {
+    value: '7 de 17',
+    detail: 'defesas no trecho final, com 5min45s ou menos no relógio.',
+  },
+] as const;
+
 export const EXAMPLE_SUMMARY = [
-  'Resultado 0 × 3. No intervalo, 0 × 1.',
-  'Finalizações do Time A: 35. O goleiro do Time B fez 17 defesas confirmadas.',
-  'Defesas do goleiro do Time B no trecho final: 7 de 17, com 5min45s ou menos no relógio.',
   'O Time A exigiu pelo menos 17 defesas do goleiro do Time B. O Time B marcou duas vezes em transição.',
   'Rebotes no ataque e cobertura após a perda.',
   '1:17:58 a comissão do Time A orienta o grupo antes da cobrança de falta.',
+  '25:51 B10 abriu o placar em bola parada. Enquanto a diferença era de um gol, o Time A criou 24 das 35 finalizações identificadas. O goleiro do Time B defendeu nove delas.',
+  '1:21:17 um jogador do Time B venceu a disputa e ficou diante do goleiro do Time A. O segundo gol veio antes de o Time A adotar o goleiro-linha (1:22:49).',
+  '1:28:39 o goleiro do Time B marcou por cobertura. A prioridade é definir quem protege a meta assim que o adversário controla a bola.',
 ] as const;
 
 export const GOAL_TIMELINE = [
   {
     title: 'Primeiro gol',
     score: '0 × 1',
-    lines: [
-      '24:36 0 × 0. Saída. O passe aponta para a própria meta.',
-      '25:50 0 × 0. Bola parada. B10 espera do lado de fora.',
-      '25:51 0 × 1. B10 bate de primeira e abre o placar em bola parada.',
-      'Enquanto a diferença era de um gol, o Time A criou 24 das 35 finalizações identificadas. O goleiro do Time B defendeu nove delas.',
+    intro:
+      'Aos 24:37, o goleiro do Time A precisou intervir diante da própria meta. A cobrança perto da área terminou com a batida de B10.',
+    events: [
+      {
+        at: '24:36',
+        score: '0 × 0',
+        label: 'Saída',
+        text: 'O passe aponta para a própria meta. O portador recebe perto da lateral com o adversário avançando. A devolução leva a bola para dentro da área e obriga o goleiro do Time A a agir.',
+        cue: 'Abrir uma linha de passe fora da direção do gol. O apoio precisa falar antes do domínio.',
+      },
+      {
+        at: '25:50',
+        score: '0 × 0',
+        label: 'Bola parada',
+        text: 'B10 espera do lado de fora. A defesa se concentra junto à linha da meta. O toque curto desloca a bola para o pé esquerdo de B10, com espaço para finalizar.',
+        cue: 'Combinar quem sai no toque e quem protege o poste. O primeiro passo deve acompanhar a bola rolada.',
+      },
+      {
+        at: '25:51',
+        score: '0 × 1',
+        label: 'B10',
+        text: 'B10 bate de primeira. A bola passa pela defesa antes que ela cubra o ângulo. A repetição em 26:20 mostra a distância entre o cobrador e B10.',
+        cue: 'A comissão do Time A volta ao lance em 51:45. Para o treino, começar no recuo e só depois repetir a defesa da cobrança.',
+      },
     ],
   },
   {
     title: 'Segundo gol',
     score: '0 × 2',
-    lines: [
-      '1:21:12 disputa no meio.',
-      '1:21:14 bola nas costas.',
-      '1:21:17 finalização. Um jogador do Time B venceu a disputa e ficou diante do goleiro do Time A.',
-      'O segundo gol veio com o goleiro do Time A ainda em quadra, antes do goleiro-linha anunciado em 1:22:49. Problema de cobertura em profundidade.',
+    intro:
+      'Um jogador do Time B fez o segundo gol com o goleiro do Time A ainda em quadra. O problema aqui foi a cobertura em profundidade.',
+    events: [
+      {
+        at: '1:21:12',
+        score: '0 × 1',
+        label: 'Disputa no meio',
+        text: 'O Time B avança junto à lateral mais distante da câmera. A linha do Time A tenta impedir a progressão perto do círculo central.',
+        cue: '',
+      },
+      {
+        at: '1:21:14',
+        score: '0 × 1',
+        label: 'Bola nas costas',
+        text: 'O jogador do Time B ganha a frente na disputa. A bola corre para o espaço entre a marcação e a área. Quem volta fica atrás do atacante.',
+        cue: '',
+      },
+      {
+        at: '1:21:17',
+        score: '0 × 2',
+        label: 'Finalização',
+        text: 'O goleiro do Time A sai para reduzir o ângulo. O jogador do Time B leva a bola para a esquerda e finaliza por baixo. A narração confirma o autor em 1:21:58.',
+        cue: '',
+      },
     ],
+    coverTitle: 'O que cobrar do defensor da cobertura',
+    cover:
+      'Quando o companheiro entra no duelo, o segundo defensor recua em diagonal para proteger a rota até o gol. Se os dois atacam a bola na mesma altura, o adversário pode eliminar a dupla com um toque.',
+    coverCue:
+      '1:21:40 rever a repetição e pausar antes da arrancada. Quem consegue ver a bola e o corredor livre ao mesmo tempo?',
   },
   {
     title: 'Terceiro gol',
     score: '0 × 3',
-    lines: [
-      '1:28:34 chute pressionado. A2 bate.',
-      '1:28:36 o goleiro do Time B joga rápido.',
-      '1:28:39 cobertura tardia. O goleiro do Time B marcou por cobertura.',
-      'A prioridade é definir quem protege a meta assim que o adversário controla a bola.',
-      '1:31:12 em outra bola longa, há um jogador do Time A de volta na direção da meta.',
+    intro:
+      'Cinco segundos entre o chute do Time A e o gol do goleiro do Time B. O Time A ocupava a quadra de ataque. O goleiro do Time B conseguiu finalizar antes de a cobertura voltar à meta.',
+    events: [
+      {
+        at: '1:28:34',
+        score: '0 × 2',
+        label: 'Chute pressionado',
+        text: 'A2 bate com um adversário à frente. A bola chega ao goleiro do Time B. O último toque antes da recuperação não foi identificado.',
+        cue: '',
+      },
+      {
+        at: '1:28:36',
+        score: '0 × 2',
+        label: 'O goleiro do Time B joga rápido',
+        text: 'O goleiro do Time B bate da própria área. Na hora do chute, o goleiro-linha ainda volta pela região central.',
+        cue: '',
+      },
+      {
+        at: '1:28:39',
+        score: '0 × 3',
+        label: 'Cobertura tardia',
+        text: 'A bola passa por cima da recomposição. Um jogador do Time A alcança a região da meta quando o lance já está decidido. A prioridade é definir quem protege a meta assim que o adversário controla a bola.',
+        cue: '',
+      },
     ],
+    coverTitle: 'Uma resposta para repetir',
+    cover:
+      '1:31:12 em outra bola longa, há um jogador do Time A de volta na direção da meta para controlar a trajetória.',
+    coverCue:
+      'Se o quinto jogador preparar o chute, o apoio mais recuado já inicia a volta. O mais próximo da bola tenta atrasar a reposição sem cometer falta.',
   },
 ] as const;
 
@@ -95,31 +176,38 @@ export const SHOT_OUTCOMES = [
   { label: 'Desfecho incerto', value: '4', detail: 'Fora da contagem no alvo.' },
 ] as const;
 
+export const SHOT_WINDOWS = [
+  { label: '1º tempo', range: '08:07–45:18' },
+  { label: '2º tempo', range: '53:11–1:34:20' },
+  { label: 'Goleiro-linha', range: '1:23:16' },
+] as const;
+
 export const SHOT_NOTES = [
-  '1º tempo: 08:07 a 45:18. 2º tempo: 53:11 a 1:34:20. Goleiro-linha a partir de 1:23:16.',
-  '31:08 o goleiro do Time B defende e o Time A ataca a sobra em 31:10.',
-  '1:33:47 o pivô do Time A obriga o goleiro do Time B a espalmar. Na tentativa de A2 em 1:34:06, o goleiro ainda consegue fechar a meta com a perna.',
+  '31:08 o goleiro do Time B defende e o Time A ataca a sobra em 31:10. Vale repetir a chegada de um segundo jogador enquanto o primeiro ainda se prepara para bater.',
+  '1:33:47 o pivô do Time A obriga o goleiro do Time B a espalmar. Na tentativa de A2 em 1:34:06, o goleiro ainda consegue fechar a meta com a perna. A chegada do lado oposto precisa acompanhar o chute.',
 ] as const;
 
 export const OTHER_ANALYSES = [
   {
     title: 'Quatro caminhos',
     lines: [
-      '31:08 atacar a sobra. Duas defesas em uma jogada.',
-      '34:02 trocar o lado. A4.',
-      '59:04 trazer para o meio. Pivô do Time A.',
-      '1:05:42 vencer o duelo. Pivô do Time A.',
+      'Com a bola, o pivô do Time A foi referência por dentro e também saiu para receber na ala. O apoio de quem vinha de trás mudou a finalização.',
+      '31:08 atacar a sobra. Duas defesas em uma jogada. O goleiro do Time B cai para defender e precisa intervir de novo em 31:10. A segunda chegada acontece antes de a defesa reorganizar a área.',
+      '34:02 trocar o lado. A4. A bola chega ao fundo e atravessa a área. A4 aparece no lado oposto. O defensor bloqueia e cede escanteio.',
+      '59:04 trazer para o meio. Pivô do Time A. A2 muda o lado em 58:53. O pivô recebe aberto, corta para dentro e obriga o goleiro do Time B a espalmar. Quem vem de trás deve atacar a sobra.',
+      '1:05:42 vencer o duelo. Pivô do Time A. O pivô usa a pedalada para abrir a linha do chute cruzado e bate para fora. O ala oposto pode dar ao pivô a alternativa do passe rasteiro.',
     ],
   },
   {
     title: 'Bola parada',
     lines: [
-      '1:18:07 atacar o segundo poste. A comissão do Time A pede que A5 chegue do lado oposto.',
-      '1:18:14 olhar a passagem.',
-      '1:18:24 usar A4 como alternativa.',
-      '1:19:13 o pivô do Time A rola.',
-      '1:19:15 um jogador do Time A bloqueia. A2 escolhe bater direto.',
-      '1:19:26 outra decisão. A leitura aponta a chegada de A5.',
+      'Com o Time A em desvantagem por 1 a 0, a comissão preparou uma chegada no segundo poste e uma opção de segurança.',
+      '1:18:07 atacar o segundo poste. A comissão do Time A pede que A5 chegue do lado oposto para desviar.',
+      '1:18:14 olhar a passagem. O cobrador precisa reconhecer se a defesa deixou espaço para a bola atravessar.',
+      '1:18:24 usar A4 como alternativa. Se o adversário recuar demais, a opção aparece por fora.',
+      '1:19:13 o pivô do Time A rola. O movimento começa com o toque do pivô. A defesa já se prepara para avançar sobre a bola.',
+      '1:19:15 um jogador do Time B bloqueia o chute de A2. A2 escolhe bater direto. O defensor fica na trajetória e impede o chute de chegar ao gol.',
+      '1:19:26 outra decisão. A leitura aponta a chegada de A5. Testar o passe para desvio com a mesma movimentação inicial.',
     ],
   },
   {
@@ -131,6 +219,8 @@ export const OTHER_ANALYSES = [
       'Placar do trecho: 0 × 1. O goleiro do Time B marcou por cobertura.',
       'Finalizações por cinco minutos: 1º tempo 3,5 chutes e 1,5 no alvo; 2º tempo até a troca 4,6 e 1,4; 5min45s finais 7,0 e 6,1.',
       'Oito tentativas: 1:23:35 defesa; 1:24:04 defesa; 1:25:53 defesa; 1:28:34 incerto; 1:29:57 defesa; 1:31:37 defesa; 1:33:47 defesa; 1:34:06 defesa.',
+      '1:23:35 a bola passa de uma ala à outra e força o goleiro do Time B a fechar por baixo. Em 1:24:04 ele precisa se deslocar de novo. O objetivo é achar quem chega antes da recomposição do goleiro.',
+      'As taxas usam o tempo de quadra. O trecho final inclui faltas e reposições, além dos ataques em 5 contra 4. A duração curta e a mudança do placar limitam a comparação.',
     ],
   },
   {
@@ -139,29 +229,51 @@ export const OTHER_ANALYSES = [
       'Defesas confirmadas do goleiro do Time A: 4. Uma no primeiro tempo e três no segundo.',
       'Antecipações em destaque: 2, aos 23:26 e 1:06:14.',
       'Chutes do goleiro do Time A: 3. Dois defendidos e um com desfecho incerto.',
-      'Horários citados: 36:08, 1:04:10, 1:06:14, 41:34, 42:24, 24:37.',
+      '36:08 chegada de trás. O goleiro do Time A avança livre e força o goleiro do Time B a espalmar. Volta a exigir defesa em 42:24, depois de um chute bloqueado.',
+      '1:04:10 base pronta. O goleiro do Time A já está de frente para o chute forte. A posição reduz o deslocamento necessário para defender.',
+      '1:06:14 leitura de espaço. O lançamento passa pela última linha. O goleiro do Time A sai para afastar de cabeça, antes que o atacante possa dominar.',
+      '41:34 a comissão do Time A pede que o goleiro abra mais na saída. Ao se abrir, o goleiro oferece uma opção lateral e dificulta que o mesmo adversário bloqueie dois passes. Comparar com o recuo em 24:37.',
     ],
   },
   {
     title: 'Leitura tática',
     lines: [
-      '40:33 pressionar em qualquer altura.',
-      '41:04 fechar por dentro.',
-      '52:04 evitar que o passe supere a linha.',
-      '13:34 bloco mais baixo.',
-      '1:02:10 referência no pivô do Time A. Leitura de 3x1 nesse ataque. O vídeo não permite fixar um sistema para o jogo inteiro.',
-      '1:32:46 reação do Time B. A comissão do Time B pede para fechar a diagonal.',
+      'O Time A alternou alturas de pressão e usou o pivô como referência. O trecho final mostra como a diagonal incomodou o Time B.',
+      '40:33 pressionar em qualquer altura. A comissão do Time A pede que o primeiro defensor tire tempo de quem tem a bola. Em 40:45, orienta a condução para o lado menos confortável.',
+      '41:04 fechar por dentro. O companheiro do lado oposto deve encurtar a distância até o centro, sem perder de vista o jogador aberto.',
+      '52:04 evitar que o passe supere a linha. No intervalo, o treinador retoma a pressão sobre a bola como forma de reduzir as quebras de linha.',
+      '13:34 bloco mais baixo. O Time A espera na própria metade e protege a área. Em 1:21:10, a primeira disputa já ocorre perto do meio.',
+      '1:02:10 referência no pivô do Time A. O pivô segura, devolve e libera o lado direito. É uma leitura de 3x1 nesse ataque. O vídeo não permite fixar um sistema para o jogo inteiro.',
+      '1:32:46 reação do Time B. A comissão do Time B pede para fechar a diagonal. O ataque do Time A já havia obrigado o goleiro do Time B a se deslocar em 1:23:35 e 1:24:04.',
     ],
   },
 ] as const;
 
 export const SIX_PLAYERS = [
-  { role: 'Pivô do Time A', note: 'Apoiar e finalizar. 59:04 e 1:33:47.' },
-  { role: 'A2', note: 'Mudar o lado e participar como quinto homem. 58:53 e 1:34:06.' },
-  { role: 'A3', note: 'Atacar a partir da ala. 1:08:13 e 1:25:53. Aparece na relação de reservas em 05:49.' },
-  { role: 'A4', note: 'Chegar no lado oposto. 34:02 e 1:13:54.' },
-  { role: 'A5', note: 'Ocupar o segundo poste. 10:53 e 1:19:26.' },
-  { role: 'Goleiro do Time A', note: 'Defender o espaço e dar apoio. 1:04:10 e 1:06:14.' },
+  {
+    role: 'Pivô do Time A',
+    note: 'Apoiar e finalizar. 59:04 corta para dentro e exige defesa do goleiro do Time B. 1:33:47 chega de frente e força o goleiro a espalmar.',
+  },
+  {
+    role: 'A2',
+    note: 'Mudar o lado e participar como quinto homem. 58:53 inverte a bola antes da jogada do pivô. 1:34:06 bate cruzado e o goleiro do Time B defende com a perna.',
+  },
+  {
+    role: 'A3',
+    note: 'Atacar a partir da ala. 1:08:13 avança pela esquerda e obriga o goleiro do Time B a defender. 1:25:53 cobra a falta de frente e exige nova defesa. Aparece na relação de reservas em 05:49.',
+  },
+  {
+    role: 'A4',
+    note: 'Chegar no lado oposto. 34:02 recebe do fundo e ganha o escanteio. 1:13:54 cobra direto e a bola passa perto da meta.',
+  },
+  {
+    role: 'A5',
+    note: 'Ocupar o segundo poste. 10:53 chega na trajetória da bola junto à meta. 1:19:26 a leitura destaca a chegada na falta.',
+  },
+  {
+    role: 'Goleiro do Time A',
+    note: 'Defender o espaço e dar apoio. 1:04:10 defende a batida forte do Time B. 1:06:14 antecipa o lançamento e afasta de cabeça.',
+  },
 ] as const;
 
 export const SHOT_AUTHORSHIP = [
@@ -175,27 +287,36 @@ export const SHOT_AUTHORSHIP = [
   { role: 'Time A', shots: '35', onTarget: '17', wide: '9', blocked: '5', uncertain: '4' },
 ] as const;
 
+export const TRAINING_NOTE =
+  'As durações, repetições e medidas abaixo são sugestões de treino.';
+
 export const TRAINING_PLAN = [
   {
     n: '1',
     title: 'Proteger o gol na saída.',
     when: '24:37',
     dose: '3 séries de 3 min.',
-    measure: 'Saídas controladas e devoluções em direção à própria meta a cada dez tentativas.',
+    exercise:
+      'Três jogadores e goleiro contra dois pressionantes. Iniciar na lateral. O goleiro se abre fora da linha da meta e um companheiro oferece passe por dentro. Se a defesa recuperar, pode finalizar imediatamente.',
+    measure: 'Contar saídas controladas e devoluções em direção à própria meta a cada dez tentativas.',
   },
   {
     n: '2',
     title: 'Criar o desvio no segundo poste.',
     when: '1:19:15',
     dose: '12 cobranças.',
-    measure: 'Cobranças no alvo e rebotes que geram outro chute.',
+    exercise:
+      'Alternar uma defesa que avança no chute e outra que protege o fundo. O cobrador decide entre bater, servir a chegada no segundo poste ou devolver ao apoio. Manter um jogador pronto para a sobra.',
+    measure: 'Registrar quantas cobranças chegam ao alvo e quantos rebotes geram outro chute.',
   },
   {
     n: '3',
     title: 'Atacar com cinco e cobrir a volta.',
     when: '1:28:34',
     dose: '4 séries de 90 s.',
-    measure: 'Chutes cedidos à meta desprotegida nos cinco segundos seguintes à perda.',
+    exercise:
+      'Cinco atacantes enfrentam quatro defensores e goleiro. Antes da batida, combinar quem protege a meta se o goleiro-linha chutar. Após a recuperação, liberar a tentativa longa e exigir a volta imediata.',
+    measure: 'Contar chutes cedidos à meta desprotegida nos cinco segundos seguintes à perda.',
   },
 ] as const;
 
@@ -205,7 +326,7 @@ export const MEETING_PLAYS = [
   { at: '31:08', title: 'Segunda bola.', question: 'Quem acompanha o chute e chega à sobra em 31:10?' },
   { at: '34:02', title: 'Lado oposto.', question: 'Como repetir a chegada de A4 com mais espaço?' },
   { at: '59:04', title: 'Duelo do pivô do Time A.', question: 'Onde o segundo atacante deve ficar quando o pivô corta para dentro?' },
-  { at: '1:19:15', title: 'Falta ensaiada.', question: 'O que o cobrador enxerga antes da saída do bloqueio?' },
+  { at: '1:19:15', title: 'Falta ensaiada.', question: 'O que o cobrador enxerga antes da saída do jogador do Time B?' },
   { at: '1:21:17', title: 'Profundidade.', question: 'Quem poderia cobrir a corrida do jogador do Time B após a disputa?' },
   { at: '1:23:35', title: 'Goleiro-linha.', question: 'O que fez a defesa se deslocar de um lado ao outro?' },
   { at: '1:28:39', title: 'Retorno.', question: 'Quem inicia a volta quando A2 arma o chute?' },
@@ -213,9 +334,9 @@ export const MEETING_PLAYS = [
 ] as const;
 
 export const METHODOLOGY = [
-  'Fonte única da transmissão. Revisão de sequências, áudio e placar. A planilha inclui 144 registros. Uma jogada pode gerar mais de um registro.',
+  'Fonte única da transmissão. Revisão de sequências, áudio e placar. A planilha inclui 144 registros de jogo, escalação e contexto. Uma jogada pode gerar mais de um registro.',
   'Cada chute entra uma vez. Repetições, saídas do goleiro sem chute e tentativas interrompidas foram excluídas. Os números são mínimos observados. Tempos e leituras do relógio são aproximados.',
-  'NI aparece como não identificado.',
+  'NI aparece como não identificado. Apenas o placar representa um total fechado.',
 ] as const;
 
 export const PHONE_DEMO_STEPS = [

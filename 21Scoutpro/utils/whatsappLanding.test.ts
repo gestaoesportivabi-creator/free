@@ -24,7 +24,10 @@ import {
   EXAMPLE_MATCH,
   FAQ_ITEMS,
   MEETING_PLAYS,
+  OTHER_ANALYSES,
   PHONE_DEMO_STEPS,
+  TRAINING_NOTE,
+  TRAINING_PLAN,
 } from '../components/whatsappLanding/exampleData';
 
 afterEach(() => {
@@ -201,5 +204,10 @@ describe('analytics e FAQ', () => {
     expect(MEETING_PLAYS).toHaveLength(10);
     expect(PHONE_DEMO_STEPS).toHaveLength(6);
     expect(PHONE_DEMO_STEPS[0].text).toBe('Envio do link do jogo.');
+    const analyses = OTHER_ANALYSES.flatMap((block) => block.lines).join(' ');
+    expect(analyses).toContain('um jogador do Time B bloqueia o chute de A2');
+    expect(analyses).not.toContain('um jogador do Time A bloqueia');
+    expect(TRAINING_NOTE).toMatch(/sugestões de treino/);
+    expect(TRAINING_PLAN.every((item) => item.exercise.length > 40 && item.measure.length > 20)).toBe(true);
   });
 });
