@@ -67,11 +67,22 @@ describe('assistente — histórico local por usuário', () => {
   it('histórico vazio do servidor não apaga o cache da conta', () => {
     const cached = [{ id: 'c1', role: 'user' as const, content: 'fica no cache', createdAt: 1 }];
     expect(resolveAssistantHistory([], cached).map((m) => m.content)).toEqual(['fica no cache']);
-    expect(
-      resolveAssistantHistory(
-        [{ id: 's1', role: 'assistant', content: 'veio do servidor', createdAt: 2 }],
-        cached
-      ).map((m) => m.content)
-    ).toEqual(['veio do servidor']);
+  });
+
+  it('histórico parcial do servidor não apaga turnos já guardados no cache', () => {
+    const cached = [
+      { id: 'turn-1-q', role: 'user' as const, content: 'Por que sofremos o gol do Itajaí em 1:28:39?', createdAt: 1, seq: 1 },
+      { id: 'turn-1-a', role: 'assistant' as const, content: 'O gol do Itajaí em 1:28:39 saiu após perda no corredor central.', createdAt: 1, seq: 1 },
+    ];
+    const partial = [
+      { id: 'turn-1-q', role: 'user' as const, content: 'Mostre o elenco.', createdAt: 2, seq: 1 },
+      { id: 'turn-1-a', role: 'assistant' as const, content: 'Simulador Scout21: Mostre o elenco.', createdAt: 2, seq: 1 },
+    ];
+    expect(resolveAssistantHistory(partial, cached).map((m) => m.content)).toEqual([
+      'Por que sofremos o gol do Itajaí em 1:28:39?',
+      'O gol do Itajaí em 1:28:39 saiu após perda no corredor central.',
+      'Mostre o elenco.',
+      'Simulador Scout21: Mostre o elenco.',
+    ]);
   });
 });

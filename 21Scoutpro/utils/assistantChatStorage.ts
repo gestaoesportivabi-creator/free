@@ -52,16 +52,45 @@ function cacheKey(userId: string, teamId: string) {
   return `${CACHE_PREFIX}${userId}:${teamId}`;
 }
 
+function sameTurnMessage(cached: AssistantChatMessage, server: AssistantChatMessage): boolean {
+  if (cached.role !== server.role || cached.content !== server.content) return false;
+  if (cached.seq != null && server.seq != null) return cached.seq === server.seq;
+  return true;
+}
+
 /**
  * No preview serverless o histórico do simulador não sobrevive a reload ou a outra instância.
  * Lista vazia do servidor não substitui o cache local da conta.
+ * Histórico parcial também não apaga turnos que já estavam no cache.
  */
 export function resolveAssistantHistory(
   serverMessages: AssistantChatMessage[],
   cachedMessages: AssistantChatMessage[]
 ): AssistantChatMessage[] {
-  if (serverMessages.length > 0) return serverMessages;
-  return cachedMessages;
+  if (serverMessages.length === 0) return cachedMessages;
+  if (cachedMessages.length === 0) return serverMessages;
+
+  const merged = [...cachedMessages];
+  const used = new Set<number>();
+
+  for (const serverMessage of serverMessages) {
+    const index = merged.findIndex(
+      (cached, i) => !used.has(i) && sameTurnMessage(cached, serverMessage)
+    );
+    if (index >= 0) {
+      used.add(index);
+      merged[index] = {
+        ...merged[index],
+        seq: serverMessage.seq ?? merged[index].seq,
+        source: serverMessage.source ?? merged[index].source,
+        state: serverMessage.state ?? merged[index].state,
+      };
+      continue;
+    }
+    merged.push(serverMessage);
+  }
+
+  return merged.slice(-MAX_MESSAGES);
 }
 
 /** Cache local por conta e equipe. Não apaga a conversa antiga em scout21-assistant-chat:. */
