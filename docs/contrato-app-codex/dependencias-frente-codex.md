@@ -64,7 +64,7 @@ O simulador precisa devolver os mesmos schemas, erros e estados. `GET /v1/saude.
 36. Receber vídeo ou link, enfileirar, processar, identificar lances, guardar evidência.
 37. Estados da análise: `recebido` → `fila` → `processando` → `revisao` → `aprovado` → `concluido`, ou `falhou` com `falha.recuperavel`.
 38. Recarregar a página recupera o estado por `GET /v1/analises/{id}`.
-39. Evento com `tipo` (`troca` \| `desarme` \| `disputa` \| `gol`), `equipe_id`, `jogador_id` opcional, `periodo` (`1T` \| `2T`), `tempo_video_s` distinto de `relogio_jogo`, evidência e `revisao` (`pendente` \| `aceito` \| `rejeitado`).
+39. Evento com `equipe_id`, `jogador_id` opcional, `periodo` (`1T` \| `2T`), `tempo_video_s` distinto de `relogio_jogo`, evidência e `revisao` (`pendente` \| `aceito` \| `rejeitado`). Lance da revisão WhatsApp usa `tipo` (`troca` \| `desarme` \| `disputa` \| `gol`). Lance oficial usa `post_match_action` (`PostMatchAction`: passe, falta, cartão, finalização e o restante). O schema exige um dos dois.
 40. Entrega do detector compatível com `scout21.detector.v1`. Passe ausente ou `null` não é zero. Posse só quando medida.
 41. Casar atleta por `jogadores.numero_camisa`. Sem número, fica pendente. Sem inferência por rosto.
 42. Confirmar revisão duas vezes não duplica partida nem evento. O aplicativo publica no oficial; o Codex não escreve `jogos` por conta própria nesta fronteira.

@@ -15,7 +15,7 @@ O navegador nunca fala com o Codex. O BFF do aplicativo (`/api/web-assistant/*` 
 | Arquivo | Papel |
 |---|---|
 | `openapi.yaml` | OpenAPI 3.1. Fonte da verdade do contrato. |
-| `exemplos/` | JSON de pedido e resposta, inclusive o cenário Concórdia × Itajaí. |
+| `exemplos/` | JSON de pedido e resposta, inclusive o cenário Concórdia × Itajaí e um lance oficial de falta. |
 | `dependencias-frente-codex.md` | Lista exata do que a frente do Codex precisa entregar. |
 
 ## Nomes que o contrato respeita
@@ -42,6 +42,7 @@ Partida e agenda, já no Prisma:
 - Agenda: `programacoes` e `programacoes_dias`
 - Detector: `scout21.detector.v1` em `backend/contracts/detector-entrega.v1.schema.json`
 - Revisão já existente: `LanceTipo` `troca` \| `desarme` \| `disputa` \| `gol`; `LanceStatus` / `RevisaoStatus` `pendente` \| `aceito` \| `rejeitado`; rota `/dashboard/revisao-whatsapp`
+- Lance oficial da fita: `PostMatchAction` (`goal`, `passCorrect`, `falta`, `card`, `shotOn` e o restante). `Evento` aceita `tipo` da revisão, `post_match_action` da fita, ou os dois.
 
 Homologação WhatsApp (ainda fora do Prisma desta branch; o Codex persiste):
 
@@ -68,6 +69,8 @@ O contrato unifica o ponto de entrada: o telefone verificado vive em `wa_identit
 3. **Canal WhatsApp**: o Codex recebe e envia. Cadastro novo chama `createCoach`. Conta existente confirma código de e-mail. `SAIR` remove `wa_identities`. Magic link de 15 min abre o aplicativo na tarefa.
 
 ## Autenticação entre serviços
+
+A fonte da verdade é `openapi.yaml` (`info.description` e `components.securitySchemes.assinaturaHmac`). Resumo:
 
 Cabeçalhos obrigatórios em toda chamada serviço a serviço:
 

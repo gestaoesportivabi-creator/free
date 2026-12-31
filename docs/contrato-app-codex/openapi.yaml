@@ -17,6 +17,24 @@ info:
     `email_auth_tokens.magic_link` (15 min), `createCoach`, `wa_identities`,
     `wa_signup_sessions`, `wa_receipts`. Cadastro web atual faz o mesmo efeito de
     `createCoach` em `POST /api/auth/register`.
+
+    Autenticação entre serviços (obrigatória, exceto `GET /saude`):
+    `Authorization: Bearer <token de serviço>`,
+    `X-Scout21-Contract: scout21.app-codex.v1`,
+    `X-Scout21-Timestamp` (unix seconds),
+    `X-Scout21-Signature` (HMAC-SHA256 hex),
+    `X-Request-Id` (UUID).
+    `X-Scout21-User-Id` entra quando a operação é em nome de uma conta.
+    `Idempotency-Key` entra em POST/PUT/PATCH que criam ou confirmam.
+    String canônica da assinatura: `{timestamp}.{method}.{path}.{sha256(body)}`.
+    `method` em maiúsculas. `path` é o caminho da URL, com query quando houver.
+    Corpo vazio usa o SHA-256 da string vazia.
+    Desvio máximo de `X-Scout21-Timestamp`: 300 s.
+
+    Evento: `LanceTipo` (`troca` \| `desarme` \| `disputa` \| `gol`) permanece
+    para a tela `/dashboard/revisao-whatsapp`. Lance oficial da fita usa
+    `post_match_action` (`PostMatchAction`: passe, falta, cartão, finalização
+    e o restante). O schema exige `tipo` ou `post_match_action`.
   contact:
     name: Scout 21
   license:
@@ -993,15 +1011,27 @@ components:
     servicoBearer:
       type: http
       scheme: bearer
-      description: Token de serviço. Distinto de `ASSISTANT_SERVICE_TOKEN`.
+      description: |
+        Cabeçalho `Authorization: Bearer <token de serviço>`.
+        Distinto de `ASSISTANT_SERVICE_TOKEN`. Obrigatório nas chamadas serviço a serviço.
     contratoVersao:
       type: apiKey
       in: header
       name: X-Scout21-Contract
+      description: Obrigatório. Valor `scout21.app-codex.v1`.
     assinaturaHmac:
       type: apiKey
       in: header
       name: X-Scout21-Signature
+      description: |
+        HMAC-SHA256 hex da string canônica `{timestamp}.{method}.{path}.{sha256(body)}`.
+        `timestamp` é o valor de `X-Scout21-Timestamp` (unix seconds).
+        `method` em maiúsculas. `path` é o caminho da URL, com query quando houver.
+        `sha256(body)` é o hex do corpo bruto; corpo vazio usa o hash da string vazia.
+        Desvio máximo do timestamp: 300 s.
+        Cabeçalhos obrigatórios junto desta assinatura: `Authorization`,
+        `X-Scout21-Contract`, `X-Scout21-Timestamp`, `X-Request-Id`.
+        `X-Scout21-User-Id` quando a operação é em nome de uma conta.
 
   headers:
     RequestId:
@@ -1032,9 +1062,9 @@ components:
       name: X-Scout21-Timestamp
       in: header
       required: true
+      description: Unix seconds. Desvio máximo 300 s. Entra na string canônica `{timestamp}.{method}.{path}.{sha256(body)}`.
       schema:
         type: string
-        description: Unix seconds. Desvio máximo 300 s.
     UserId:
       name: X-Scout21-User-Id
       in: header
@@ -1683,7 +1713,7 @@ components:
     LanceTipo:
       type: string
       enum: [troca, desarme, disputa, gol]
-      description: Mesmo vocabulário de 21Scoutpro/utils/whatsappReview.ts
+      description: Vocabulário da tela `/dashboard/revisao-whatsapp` (`21Scoutpro/utils/whatsappReview.ts`). Não cobre passe, falta, cartão nem finalização.
 
     RevisaoEstado:
       type: string
@@ -1722,13 +1752,21 @@ components:
         - id
         - analise_id
         - client_event_id
-        - tipo
         - equipe_id
         - periodo
         - tempo_video_s
         - revisao
         - origem
         - estimado
+      anyOf:
+        - required: [tipo]
+          properties:
+            tipo:
+              $ref: '#/components/schemas/LanceTipo'
+        - required: [post_match_action]
+          properties:
+            post_match_action:
+              $ref: '#/components/schemas/PostMatchAction'
       properties:
         contrato:
           $ref: '#/components/schemas/ContratoId'
@@ -1741,8 +1779,12 @@ components:
         client_event_id:
           type: string
         tipo:
-          $ref: '#/components/schemas/LanceTipo'
+          description: Preenchido na revisão WhatsApp. Lance oficial pode omitir e usar só `post_match_action`.
+          oneOf:
+            - $ref: '#/components/schemas/LanceTipo'
+            - type: 'null'
         post_match_action:
+          description: Vocabulário da fita oficial `jogos.post_match_event_log`. Cobre passe, falta, cartão, finalização e o restante.
           oneOf:
             - $ref: '#/components/schemas/PostMatchAction'
             - type: 'null'
@@ -2273,14 +2315,74 @@ components:
           properties:
             user:
               type: object
+              additionalProperties: false
+              required: [id, email, name, role, email_verified_at]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                email:
+                  type: string
+                name:
+                  type: string
+                role:
+                  type: string
+                  const: ESSENCIAL
+                email_verified_at:
+                  type: [string, 'null']
+                  format: date-time
             tecnico:
               type: object
+              additionalProperties: false
+              required: [id, user_id]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                user_id:
+                  type: string
+                  format: uuid
             equipe:
               type: object
+              additionalProperties: false
+              required: [id, nome, temporada]
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                nome:
+                  type: string
+                temporada:
+                  type: string
             subscription:
               type: object
+              additionalProperties: false
+              required: [plan, status, trial_ends_at]
+              properties:
+                plan:
+                  type: string
+                status:
+                  $ref: '#/components/schemas/AssinaturaStatus'
+                trial_ends_at:
+                  type: string
+                  format: date-time
             whatsapp_identity:
               type: object
+              additionalProperties: false
+              required: [phone, user_id, verified_at, consent_at]
+              properties:
+                phone:
+                  type: string
+                  maxLength: 20
+                user_id:
+                  type: string
+                  format: uuid
+                verified_at:
+                  type: [string, 'null']
+                  format: date-time
+                consent_at:
+                  type: [string, 'null']
+                  format: date-time
 
     MagicLinkPedido:
       type: object
@@ -2453,7 +2555,7 @@ components:
           media_id: media-itajai-001
           video_id: concordia-itajai-2026-11-23
           url: null
-          duracao_s: 2400
+          duracao_s: 5400
         equipe_id: 22222222-2222-4222-8222-222222222222
         jogo_id: 44444444-4444-4444-8444-444444444444
         estado: revisao
@@ -2559,11 +2661,20 @@ components:
             email: tecnico.concordia@example.test
             name: Técnico Concórdia
             role: ESSENCIAL
+            email_verified_at: '2026-12-20T15:00:00.000Z'
           tecnico:
             id: cccccccc-cccc-4ccc-8ccc-cccccccccccc
+            user_id: 11111111-1111-4111-8111-111111111111
           equipe:
             id: 22222222-2222-4222-8222-222222222222
             nome: Concórdia
+            temporada: '2026'
           subscription:
             plan: PERFORMANCE
             status: trialing
+            trial_ends_at: '2027-01-19T15:00:00.000Z'
+          whatsapp_identity:
+            phone: '5548999000001'
+            user_id: 11111111-1111-4111-8111-111111111111
+            verified_at: '2026-12-20T15:02:00.000Z'
+            consent_at: '2026-12-20T14:58:00.000Z'
