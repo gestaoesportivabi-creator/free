@@ -4,7 +4,7 @@
 
 import prisma from '../config/database';
 import { env } from '../config/env';
-import { isHermesWebConfigured } from '../services/webAssistant.service';
+import { isSharedAssistantEnabled } from '../services/sharedAssistant.simulator';
 import { isEmailSendingEnabled } from '../services/email/resend.client';
 import {
   getLastMatchSummary,
@@ -113,7 +113,7 @@ export async function getPlatformOverview() {
       webCallsLast24h: webAuditLast24h,
       callsByDay: assistantCallsByDay,
     },
-    webAssistantEnabled: isHermesWebConfigured(),
+    webAssistantEnabled: isSharedAssistantEnabled(),
     registrationsByDay,
   };
 }

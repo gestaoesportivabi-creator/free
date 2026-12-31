@@ -5,8 +5,10 @@ import { webAssistantController } from '../src/controllers/webAssistant.controll
 import {
   buildSessionSystemPrompt,
   checkRateLimit,
-  isHermesWebConfigured,
 } from '../src/services/webAssistant.service';
+import {
+  resetSharedAssistantStore,
+} from '../src/services/sharedAssistant.simulator';
 
 function mockRes() {
   return {
@@ -24,10 +26,9 @@ function mockRes() {
 }
 
 describe('assistente web — modelo, prompt e limite', () => {
-  it('sem URL/chave o assistente web fica desligado neste ambiente de teste', () => {
-    if (!process.env.HERMES_WEB_API_URL || !process.env.HERMES_WEB_API_KEY) {
-      assert.equal(isHermesWebConfigured(), false);
-    }
+  it('o assistente web não depende de credencial Hermes', async () => {
+    const { isSharedAssistantEnabled } = await import('../src/services/sharedAssistant.simulator');
+    assert.equal(isSharedAssistantEnabled(), true);
   });
 
   it('o prompt da sessão carrega userId e equipes e não mistura outro tenant', () => {
@@ -66,17 +67,17 @@ describe('assistente web — modelo, prompt e limite', () => {
 });
 
 describe('POST /web-assistant/chat/stream sem Hermes', () => {
-  it('assistente não configurado responde 503 e não chama o proxy', async () => {
-    if (isHermesWebConfigured()) return;
-
+  it('sem teamId e messageId a rota recusa e não chama Hermes', async () => {
+    resetSharedAssistantStore();
     const req = {
       user: { id: 'u-1', email: 'coach@example.com', name: 'Coach', role_id: 'ESSENCIAL' },
       tenantInfo: { tecnico_id: 'tec-1', equipe_ids: ['eq-1'] },
       body: { messages: [{ role: 'user', content: 'oi' }] },
+      header: () => undefined,
     } as unknown as Request;
     const res = mockRes();
     await webAssistantController.chatStream(req, res as unknown as Response);
-    assert.equal(res.statusCode, 503);
+    assert.equal(res.statusCode, 400);
     assert.equal((res.body as { success: boolean }).success, false);
   });
 });

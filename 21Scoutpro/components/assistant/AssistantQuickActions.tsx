@@ -14,8 +14,7 @@ const ADMIN_ACTIONS = [
   { label: 'Atividade', message: 'Mostre atividade recente do assistente web e Telegram.' },
   {
     label: 'YouTube Scout',
-    message:
-      'YouTube Scout PRO: para testar scout de video, preciso de conta de tecnico com equipe OU informar o adversario junto com o link.',
+    message: 'Como funciona o envio de vídeo para análise?',
   },
   { label: 'Menu admin', message: 'Mostre o menu completo administrativo da plataforma.' },
 ];
@@ -26,8 +25,7 @@ const STAFF_ACTIONS = [
   { label: 'Adversário', message: 'Quem é o próximo adversário? Dê um panorama tático e estatístico.' },
   {
     label: 'YouTube Scout',
-    message:
-      'Quero usar o YouTube Scout PRO: cole aqui um link do YouTube (meu time ou adversário) para salvar e extrair scout com escalação, gols e insights táticos. Se eu ainda não enviei o link, explique como funciona.',
+    message: 'Como funciona o envio de vídeo para análise?',
   },
   { label: 'Menu', message: 'Mostre o menu completo do assistente Scout21, incluindo YouTube Scout PRO.' },
 ];

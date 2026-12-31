@@ -39,7 +39,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
   }
 
   const youtubePrompt =
-    'Quero usar o YouTube Scout PRO: explique como colar um link do YouTube para extrair scout do meu time ou de um adversário.';
+    'Como funciona o envio de vídeo para análise? Esta conversa aceita só texto.';
 
   return (
     <div className="px-1 py-2 space-y-3">

@@ -1,6 +1,7 @@
 import type { AssistantChatMessage } from '../services/assistantChatApi';
 
 const PREFIX = 'scout21-assistant-chat:';
+const CACHE_PREFIX = 'scout21-assistant-cache:';
 const MAX_MESSAGES = 80;
 
 function storageKey(userId: string) {
@@ -44,5 +45,33 @@ export function clearAssistantChatHistory(userId: string): void {
     localStorage.removeItem(storageKey(userId));
   } catch {
     /* ignore */
+  }
+}
+
+function cacheKey(userId: string, teamId: string) {
+  return `${CACHE_PREFIX}${userId}:${teamId}`;
+}
+
+/** Cache local por conta e equipe. Não apaga a conversa antiga em scout21-assistant-chat:. */
+export function loadAssistantServerCache(userId: string, teamId: string): AssistantChatMessage[] {
+  try {
+    const raw = localStorage.getItem(cacheKey(userId, teamId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as AssistantChatMessage[];
+    return Array.isArray(parsed) ? parsed.slice(-MAX_MESSAGES) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveAssistantServerCache(
+  userId: string,
+  teamId: string,
+  messages: AssistantChatMessage[]
+): void {
+  try {
+    localStorage.setItem(cacheKey(userId, teamId), JSON.stringify(messages.slice(-MAX_MESSAGES)));
+  } catch {
+    /* quota / private mode */
   }
 }

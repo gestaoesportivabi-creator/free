@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   clearAssistantChatHistory,
   loadAssistantChatHistory,
+  loadAssistantServerCache,
   saveAssistantChatHistory,
+  saveAssistantServerCache,
 } from './assistantChatStorage';
 
 describe('assistente — histórico local por usuário', () => {
@@ -52,5 +54,12 @@ describe('assistente — histórico local por usuário', () => {
     expect(loaded).toHaveLength(80);
     expect(loaded[0].content).toBe('m10');
     expect(loaded[79].content).toBe('m89');
+  });
+
+  it('cache do servidor não apaga a conversa antiga do navegador', () => {
+    saveAssistantChatHistory('u-1', [{ id: 'old', role: 'user', content: 'conversa antiga', createdAt: 1 }]);
+    saveAssistantServerCache('u-1', 'team-1', [{ id: 'new', role: 'user', content: 'turno oficial', createdAt: 2 }]);
+    expect(loadAssistantChatHistory('u-1').map((m) => m.content)).toEqual(['conversa antiga']);
+    expect(loadAssistantServerCache('u-1', 'team-1').map((m) => m.content)).toEqual(['turno oficial']);
   });
 });

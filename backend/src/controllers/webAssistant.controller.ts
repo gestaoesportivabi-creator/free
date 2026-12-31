@@ -1,17 +1,35 @@
 /**
- * Web Assistant controller — JWT auth, tenant-scoped chat
+ * Web Assistant controller — JWT auth, tenant-scoped chat.
+ * Rotas de compatibilidade atendidas pelo simulador. Sem Hermes.
  */
 
 import { Request, Response } from 'express';
 import { getLastMatchSummary } from '../services/insights/coachInsights.service';
 import { listVideoRegistry } from '../services/insights/coachOpponents.service';
+import { checkRateLimit } from '../services/webAssistant.service';
 import {
-  checkRateLimit,
-  isHermesWebConfigured,
-  streamChatToHermes,
-  type ChatMessage,
-} from '../services/webAssistant.service';
+  askSimulator,
+  assertTeamAccess,
+  extractQuestion,
+  isSharedAssistantEnabled,
+  listHistory,
+  SharedAssistantDenied,
+  SharedAssistantInvalid,
+  validateMessageId,
+  validateQuestion,
+  writeSseAnswer,
+} from '../services/sharedAssistant.simulator';
 import { logAssistantAudit, webSessionKey } from '../utils/assistantAudit.helper';
+
+function sendKnownError(res: Response, err: unknown) {
+  if (err instanceof SharedAssistantDenied) {
+    return res.status(403).json({ success: false, error: err.message });
+  }
+  if (err instanceof SharedAssistantInvalid) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+  return null;
+}
 
 export const webAssistantController = {
   async status(req: Request, res: Response) {
@@ -51,7 +69,9 @@ export const webAssistantController = {
       success: true,
       data: {
         userId: user.id,
-        enabled: isHermesWebConfigured(),
+        enabled: isSharedAssistantEnabled(),
+        historyEnabled: true,
+        provider: 'codex',
         userName: user.name,
         role: user.role_id,
         userType: user.user_type ?? 'staff',
@@ -63,16 +83,21 @@ export const webAssistantController = {
     });
   },
 
+  async history(req: Request, res: Response) {
+    try {
+      const teamId = String(req.query.teamId ?? '');
+      const after = Number.parseInt(String(req.query.after ?? '0'), 10) || 0;
+      assertTeamAccess(teamId, req.tenantInfo?.equipe_ids);
+      const data = listHistory(req.user!.id, teamId, after);
+      return res.json({ success: true, data });
+    } catch (err) {
+      return sendKnownError(res, err) ?? res.status(500).json({ success: false, error: 'Falha ao ler o histórico.' });
+    }
+  },
+
   async chatStream(req: Request, res: Response) {
     const user = req.user!;
     const tenant = req.tenantInfo!;
-
-    if (!isHermesWebConfigured()) {
-      return res.status(503).json({
-        success: false,
-        error: 'Assistente web não configurado. Contate o administrador.',
-      });
-    }
 
     if (!checkRateLimit(user.id)) {
       return res.status(429).json({
@@ -81,45 +106,47 @@ export const webAssistantController = {
       });
     }
 
-    const { messages } = req.body as { messages?: ChatMessage[] };
-    if (!Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ success: false, error: 'messages é obrigatório' });
-    }
+    try {
+      const teamId = String((req.body as { teamId?: string }).teamId ?? '');
+      const messageId = String(
+        (req.body as { messageId?: string }).messageId ?? req.header('Idempotency-Key') ?? ''
+      );
+      assertTeamAccess(teamId, tenant?.equipe_ids);
+      validateMessageId(messageId);
+      const question = extractQuestion((req.body as { messages?: unknown }).messages);
+      validateQuestion(question);
 
-    const sanitized: ChatMessage[] = messages
-      .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .slice(-12)
-      .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }));
-
-    if (sanitized.length === 0) {
-      return res.status(400).json({ success: false, error: 'Nenhuma mensagem válida' });
-    }
-
-    const lastUserMsg = [...sanitized].reverse().find((m) => m.role === 'user')?.content ?? null;
-
-    res.on('finish', () => {
-      if (res.statusCode >= 500) return;
-      void logAssistantAudit({
-        sessionKey: webSessionKey(user.id),
-        userId: user.id,
-        userName: user.name,
-        endpoint: '/web-assistant/chat/stream',
-        method: 'POST',
-        question: lastUserMsg,
-        statusCode: res.statusCode,
+      const { turn } = askSimulator({
+        ownerId: user.id,
+        teamId,
+        messageId,
+        question,
       });
-    });
 
-    await streamChatToHermes(
-      {
-        userId: user.id,
-        role: user.role_id,
-        name: user.name,
-        tenantInfo: tenant,
-        messages: sanitized,
-      },
-      res
-    );
-    return undefined;
+      res.on('finish', () => {
+        if (res.statusCode >= 500) return;
+        void logAssistantAudit({
+          sessionKey: webSessionKey(user.id),
+          userId: user.id,
+          userName: user.name,
+          endpoint: '/web-assistant/chat/stream',
+          method: 'POST',
+          question,
+          statusCode: res.statusCode,
+        });
+      });
+
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.setHeader('X-Message-Id', messageId);
+      res.flushHeaders?.();
+      res.write(writeSseAnswer(turn.answer ?? ''));
+      res.end();
+      return undefined;
+    } catch (err) {
+      return sendKnownError(res, err) ?? res.status(500).json({ success: false, error: 'Falha ao enviar a pergunta.' });
+    }
   },
 };

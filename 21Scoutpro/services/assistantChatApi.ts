@@ -1,19 +1,26 @@
 /**
  * Web Assistant API client (dashboard chat)
+ * Usa o adaptador scout21-shared. Sem Hermes.
  */
 
 import { getApiUrl } from '../config';
+import { sharedAssistant, type Turn } from './scout21-shared';
 
 export type AssistantChatMessage = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   createdAt: number;
+  seq?: number;
+  source?: 'app' | 'wa';
+  state?: Turn['state'];
 };
 
 export type WebAssistantStatus = {
   userId: string;
   enabled: boolean;
+  historyEnabled?: boolean;
+  provider?: string;
   userName: string;
   role: string;
   userType: 'staff' | 'athlete';
@@ -48,12 +55,57 @@ async function authHeaders(): Promise<HeadersInit> {
   };
 }
 
+async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = {
+    ...(await authHeaders()),
+    ...(init.headers ?? {}),
+  };
+  return fetch(url, { ...init, headers });
+}
+
+export function turnsToMessages(turns: Turn[]): AssistantChatMessage[] {
+  const messages: AssistantChatMessage[] = [];
+  for (const turn of turns) {
+    const createdAt = Date.parse(turn.created) || Date.now();
+    messages.push({
+      id: `turn-${turn.seq}-q`,
+      role: 'user',
+      content: turn.question,
+      createdAt,
+      seq: turn.seq,
+      source: turn.source,
+      state: turn.state,
+    });
+    if (turn.state === 'pending') {
+      messages.push({
+        id: `turn-${turn.seq}-a`,
+        role: 'assistant',
+        content: 'Resposta em andamento.',
+        createdAt,
+        seq: turn.seq,
+        source: turn.source,
+        state: turn.state,
+      });
+      continue;
+    }
+    if (turn.answer) {
+      messages.push({
+        id: `turn-${turn.seq}-a`,
+        role: 'assistant',
+        content: turn.answer,
+        createdAt,
+        seq: turn.seq,
+        source: turn.source,
+        state: turn.state,
+      });
+    }
+  }
+  return messages;
+}
+
 export async function fetchWebAssistantStatus(): Promise<WebAssistantStatus | null> {
   try {
-    const res = await fetch(`${getApiUrl()}/web-assistant/status`, {
-      headers: await authHeaders(),
-      cache: 'no-store',
-    });
+    const res = await authFetch(`${getApiUrl()}/web-assistant/status`);
     if (!res.ok) return null;
     const json = await res.json();
     return json.data ?? null;
@@ -62,57 +114,34 @@ export async function fetchWebAssistantStatus(): Promise<WebAssistantStatus | nu
   }
 }
 
-export async function streamWebAssistantChat(
-  messages: { role: 'user' | 'assistant'; content: string }[],
-  onDelta: (text: string) => void,
+export async function fetchWebAssistantHistory(teamId: string, after = 0): Promise<{
+  items: Turn[];
+  after: number;
+  hasMore: boolean;
+}> {
+  const chat = sharedAssistant(getApiUrl(), teamId, authFetch);
+  return chat.history(after);
+}
+
+export async function askWebAssistant(
+  teamId: string,
+  content: string,
+  messageId: string,
   signal?: AbortSignal
-): Promise<void> {
-  const res = await fetch(`${getApiUrl()}/web-assistant/chat/stream`, {
-    method: 'POST',
-    headers: await authHeaders(),
-    body: JSON.stringify({ messages }),
-    signal,
-  });
-
-  if (!res.ok) {
-    let msg = 'Não foi possível falar com o assistente.';
-    try {
-      const json = await res.json();
-      if (json.error) msg = json.error;
-    } catch {
-      /* ignore */
-    }
-    throw new AssistantRequestError(res.status, msg);
+): Promise<string> {
+  try {
+    const chat = sharedAssistant(getApiUrl(), teamId, authFetch);
+    return await chat.ask(content, messageId, signal);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Não foi possível falar com o assistente.';
+    const match = message.match(/HTTP (\d+)/);
+    throw new AssistantRequestError(match ? Number(match[1]) : 0, message);
   }
+}
 
-  if (!res.body) throw new Error('Resposta vazia do assistente');
-
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('data:')) continue;
-      const data = trimmed.slice(5).trim();
-      if (data === '[DONE]') continue;
-      try {
-        const parsed = JSON.parse(data) as {
-          choices?: Array<{ delta?: { content?: string } }>;
-        };
-        const delta = parsed.choices?.[0]?.delta?.content;
-        if (delta) onDelta(delta);
-      } catch {
-        /* ignore partial JSON */
-      }
-    }
+export function newAssistantMessageId(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
   }
+  return `app_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }

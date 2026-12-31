@@ -1121,6 +1121,7 @@ export default function App() {
     setAssistantOpen(true);
     window.history.pushState({}, '', '/dashboard/assistente');
     trackPageView('/dashboard/assistente');
+    void loadTeams();
   };
 
   const closeAssistant = () => {
@@ -2763,7 +2764,7 @@ export default function App() {
 
   // Assistente web — tela cheia (sem sidebar)
   if (currentRoute === 'app' && currentUser && assistantOpen) {
-    return <AssistantChatPage onBack={closeAssistant} />;
+    return <AssistantChatPage onBack={closeAssistant} teams={teams} />;
   }
 
   // Revisão do scout vindo do WhatsApp — tela cheia, só staff
