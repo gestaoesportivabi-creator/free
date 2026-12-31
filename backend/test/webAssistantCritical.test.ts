@@ -67,6 +67,16 @@ describe('assistente web — modelo, prompt e limite', () => {
 });
 
 describe('POST /web-assistant/chat/stream sem Hermes', () => {
+  it('a rota do simulador não grava auditoria no banco', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const { dirname, join } = await import('node:path');
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../src/controllers/webAssistant.controller.ts'), 'utf8');
+    assert.equal(source.includes('logAssistantAudit'), false);
+    assert.equal(source.includes('coachAssistantAudit'), false);
+  });
+
   it('sem teamId e messageId a rota recusa e não chama Hermes', async () => {
     resetSharedAssistantStore();
     const req = {

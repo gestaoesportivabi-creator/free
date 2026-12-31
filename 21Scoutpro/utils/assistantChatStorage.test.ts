@@ -7,6 +7,7 @@ import {
   loadAssistantChatHistory,
   loadAssistantServerCache,
   saveAssistantChatHistory,
+  resolveAssistantHistory,
   saveAssistantServerCache,
 } from './assistantChatStorage';
 
@@ -61,5 +62,16 @@ describe('assistente — histórico local por usuário', () => {
     saveAssistantServerCache('u-1', 'team-1', [{ id: 'new', role: 'user', content: 'turno oficial', createdAt: 2 }]);
     expect(loadAssistantChatHistory('u-1').map((m) => m.content)).toEqual(['conversa antiga']);
     expect(loadAssistantServerCache('u-1', 'team-1').map((m) => m.content)).toEqual(['turno oficial']);
+  });
+
+  it('histórico vazio do servidor não apaga o cache da conta', () => {
+    const cached = [{ id: 'c1', role: 'user' as const, content: 'fica no cache', createdAt: 1 }];
+    expect(resolveAssistantHistory([], cached).map((m) => m.content)).toEqual(['fica no cache']);
+    expect(
+      resolveAssistantHistory(
+        [{ id: 's1', role: 'assistant', content: 'veio do servidor', createdAt: 2 }],
+        cached
+      ).map((m) => m.content)
+    ).toEqual(['veio do servidor']);
   });
 });

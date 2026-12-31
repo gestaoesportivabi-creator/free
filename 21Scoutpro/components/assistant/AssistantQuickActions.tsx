@@ -46,14 +46,14 @@ export const AssistantQuickActions: React.FC<AssistantQuickActionsProps> = ({
   const actions = isAthlete ? ATHLETE_ACTIONS : isAdmin ? ADMIN_ACTIONS : STAFF_ACTIONS;
 
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 px-3 sm:px-4 scrollbar-none">
+    <div className="flex flex-wrap gap-2 pb-2 px-3 sm:px-4">
       {actions.map((action) => (
         <button
           key={action.label}
           type="button"
           disabled={disabled}
           onClick={() => onSelect(action.message)}
-          className={`shrink-0 min-h-[44px] px-4 py-2 rounded-full border text-sm disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#00f0ff]/50 ${
+          className={`shrink-0 min-h-[44px] px-3 sm:px-4 py-2 rounded-full border text-sm whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#00f0ff]/50 ${
             action.label === 'YouTube Scout'
               ? 'border-[#00f0ff]/50 bg-[#00f0ff]/15 text-[#00f0ff] font-semibold'
               : 'border-[#00f0ff]/30 bg-[#00f0ff]/5 text-[#00f0ff] hover:bg-[#00f0ff]/15'

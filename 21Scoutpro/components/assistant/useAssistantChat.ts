@@ -13,9 +13,10 @@ import {
 } from '../../utils/assistantAvailability';
 import {
   loadAssistantServerCache,
+  resolveAssistantHistory,
   saveAssistantServerCache,
 } from '../../utils/assistantChatStorage';
-import { normalizeMessageYoutubeUrls } from '../../utils/youtubeDetect';
+import { containsYouTubeUrl, normalizeMessageYoutubeUrls } from '../../utils/youtubeDetect';
 
 export function useAssistantChat(options?: {
   isAdmin?: boolean;
@@ -35,17 +36,16 @@ export function useAssistantChat(options?: {
   const afterRef = useRef(0);
   const sendingRef = useRef(false);
 
-  const applyTurns = useCallback(
-    (turns: Parameters<typeof turnsToMessages>[0]) => {
-      const next = turnsToMessages(turns);
+  const persistMessages = useCallback(
+    (next: AssistantChatMessage[]) => {
       setMessages(next);
-      if (userId && teamId) saveAssistantServerCache(userId, teamId, next);
+      if (userId && teamId && next.length > 0) saveAssistantServerCache(userId, teamId, next);
     },
     [userId, teamId]
   );
 
   const reloadHistory = useCallback(async () => {
-    if (!userId || !teamId) return;
+    if (!userId || !teamId) return [] as AssistantChatMessage[];
     const items: Parameters<typeof turnsToMessages>[0] = [];
     let after = 0;
     let hasMore = true;
@@ -56,8 +56,12 @@ export function useAssistantChat(options?: {
       hasMore = page.hasMore && page.items.length > 0;
     }
     afterRef.current = after;
-    applyTurns(items);
-  }, [userId, teamId, applyTurns]);
+    const serverMessages = turnsToMessages(items);
+    const cached = loadAssistantServerCache(userId, teamId);
+    const next = resolveAssistantHistory(serverMessages, cached);
+    persistMessages(next);
+    return next;
+  }, [userId, teamId, persistMessages]);
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -72,7 +76,7 @@ export function useAssistantChat(options?: {
     let cancelled = false;
     reloadHistory()
       .catch(() => {
-        /* cache local permanece; histórico oficial volta na próxima consulta */
+        /* cache local permanece quando o simulador da instância volta vazio */
       })
       .finally(() => {
         if (!cancelled) setHistoryLoaded(true);
@@ -87,6 +91,10 @@ export function useAssistantChat(options?: {
     async (text: string) => {
       const trimmed = normalizeMessageYoutubeUrls(text.trim());
       if (!trimmed || streaming || sendingRef.current || !teamId) return;
+      if (containsYouTubeUrl(trimmed) || /https?:\/\//i.test(trimmed)) {
+        setError('Esta conversa aceita só texto. Links não são enviados.');
+        return;
+      }
 
       sendingRef.current = true;
       setError(null);
@@ -99,9 +107,18 @@ export function useAssistantChat(options?: {
       const messageId = newAssistantMessageId();
 
       try {
-        await askWebAssistant(teamId, trimmed, messageId, abortRef.current.signal);
+        const answer = await askWebAssistant(teamId, trimmed, messageId, abortRef.current.signal);
         setStreamingPhase('streaming');
-        await reloadHistory();
+        const loaded = await reloadHistory();
+        const alreadyThere = loaded.some((m) => m.role === 'user' && m.content === trimmed);
+        if (!alreadyThere) {
+          const now = Date.now();
+          persistMessages([
+            ...loaded,
+            { id: `${messageId}-q`, role: 'user', content: trimmed, createdAt: now },
+            { id: `${messageId}-a`, role: 'assistant', content: answer, createdAt: now },
+          ]);
+        }
         setAvailability('online');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro ao enviar mensagem';
@@ -121,7 +138,7 @@ export function useAssistantChat(options?: {
         setStreamingHint(null);
       }
     },
-    [streaming, teamId, reloadHistory]
+    [streaming, teamId, reloadHistory, persistMessages]
   );
 
   const acknowledgeError = useCallback(() => {

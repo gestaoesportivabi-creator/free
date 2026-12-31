@@ -52,6 +52,18 @@ function cacheKey(userId: string, teamId: string) {
   return `${CACHE_PREFIX}${userId}:${teamId}`;
 }
 
+/**
+ * No preview serverless o histórico do simulador não sobrevive a reload ou a outra instância.
+ * Lista vazia do servidor não substitui o cache local da conta.
+ */
+export function resolveAssistantHistory(
+  serverMessages: AssistantChatMessage[],
+  cachedMessages: AssistantChatMessage[]
+): AssistantChatMessage[] {
+  if (serverMessages.length > 0) return serverMessages;
+  return cachedMessages;
+}
+
 /** Cache local por conta e equipe. Não apaga a conversa antiga em scout21-assistant-chat:. */
 export function loadAssistantServerCache(userId: string, teamId: string): AssistantChatMessage[] {
   try {

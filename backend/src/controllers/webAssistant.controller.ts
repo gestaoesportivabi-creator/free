@@ -1,6 +1,9 @@
 /**
  * Web Assistant controller — JWT auth, tenant-scoped chat.
  * Rotas de compatibilidade atendidas pelo simulador. Sem Hermes.
+ * Sem gravação em coach_assistant_audit: o preview compartilha o Postgres da produção.
+ * O histórico do simulador fica na memória da instância. No preview serverless
+ * ele não é histórico oficial entre reloads; o app preserva o cache local.
  */
 
 import { Request, Response } from 'express';
@@ -19,7 +22,6 @@ import {
   validateQuestion,
   writeSseAnswer,
 } from '../services/sharedAssistant.simulator';
-import { logAssistantAudit, webSessionKey } from '../utils/assistantAudit.helper';
 
 function sendKnownError(res: Response, err: unknown) {
   if (err instanceof SharedAssistantDenied) {
@@ -121,19 +123,6 @@ export const webAssistantController = {
         teamId,
         messageId,
         question,
-      });
-
-      res.on('finish', () => {
-        if (res.statusCode >= 500) return;
-        void logAssistantAudit({
-          sessionKey: webSessionKey(user.id),
-          userId: user.id,
-          userName: user.name,
-          endpoint: '/web-assistant/chat/stream',
-          method: 'POST',
-          question,
-          statusCode: res.statusCode,
-        });
       });
 
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
