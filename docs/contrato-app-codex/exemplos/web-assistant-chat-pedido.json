@@ -1,0 +1,10 @@
+{
+  "teamId": "22222222-2222-4222-8222-222222222222",
+  "messageId": "app_msg_20261123_001",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Adapte o treino de 20 minutos para pressão alta."
+    }
+  ]
+}

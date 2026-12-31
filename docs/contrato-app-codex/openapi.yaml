@@ -8,7 +8,19 @@ info:
     da autorização. O Codex é dono do WhatsApp, da conversa persistida, da fila
     de vídeo, do PDF de análise e da IA. Hermes não entra neste contrato.
 
-    Superfície A — serviço Codex (`/v1`): o BFF do aplicativo chama em nome da conta.
+    Superfície implementada pelo Codex (homologação isolada; reaproveitar estes nomes):
+    `GET /api/web-assistant/status`,
+    `GET /api/web-assistant/history?teamId&after`,
+    `POST /api/web-assistant/chat/stream`,
+    `GET /api/teams/:id/tactical-memory`,
+    tabela `scout21_dialog_v6` com `UNIQUE(owner_id, source, external_id)`,
+    cliente `scout21-shared.ts`.
+    Auth desta superfície: sessão JWT do aplicativo. Sem HMAC.
+
+    Extensão v1 pendente para o Codex: análise, evento, relatório, treino além
+    de `tactical-memory`, revisão, `/v1/*` de conversa genérica, vínculo HTTP
+    e leituras `/api/internal/codex/v1/*`. Não reinventar o que já existe.
+
     Superfície B — serviço oficial do aplicativo (`/api/internal/codex/v1`): o Codex
     lê identidade, tenant, jogos e assinatura. `equipe_id` informado pelo telefone
     ou pelo navegador não comprova acesso.
@@ -43,10 +55,16 @@ info:
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 servers:
   - url: https://codex.example.invalid/v1
-    description: Serviço compartilhado do Codex (simulador ou integrado)
+    description: Extensão v1 pendente. Serviço compartilhado proposto, ainda não entregue nestas rotas.
+  - url: https://app.example.invalid/api
+    description: BFF do aplicativo. Superfície já implementada pelo Codex em homologação.
   - url: https://app.example.invalid/api/internal/codex/v1
-    description: API oficial do aplicativo, só serviço a serviço
+    description: API oficial do aplicativo, só serviço a serviço. Extensão pendente.
 tags:
+  - name: web-assistant
+    description: Rotas de compatibilidade já implementadas. Substituem o Hermes.
+  - name: tactical-memory
+    description: Jogos e treinos salvos. Já implementado em homologação.
   - name: saude
     description: Disponibilidade do serviço compartilhado
   - name: identidade
@@ -74,11 +92,170 @@ security:
     contratoVersao: []
     assinaturaHmac: []
 paths:
+  /web-assistant/status:
+    servers:
+      - url: https://app.example.invalid/api
+    get:
+      tags: [web-assistant]
+      operationId: webAssistantStatus
+      summary: Estado do assistente compartilhado
+      description: |
+        Implementado pelo Codex. Sessão de comissão autenticada.
+        `enabled` reflete a saúde do Codex, não a presença de credencial Hermes.
+        `historyEnabled` indica acesso ao histórico. `provider` é `codex`.
+      security:
+        - sessaoApp: []
+      parameters:
+        - $ref: '#/components/parameters/RequestIdOptional'
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAssistantStatusEnvelope'
+              examples:
+                homolog:
+                  $ref: '#/components/examples/WebAssistantStatus'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /web-assistant/history:
+    servers:
+      - url: https://app.example.invalid/api
+    get:
+      tags: [web-assistant]
+      operationId: webAssistantHistory
+      summary: Histórico de turnos da equipe
+      description: |
+        Implementado pelo Codex. `seq > after`, ordem crescente, até 50 turnos.
+        Mesclar por `seq`. Reconsultar após envio, ao voltar à aba e enquanto houver `pending`.
+        `after` de retorno: `seq-1` do primeiro pending, senão o último `seq`.
+      security:
+        - sessaoApp: []
+      parameters:
+        - $ref: '#/components/parameters/RequestIdOptional'
+        - name: teamId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: after
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: Página de turnos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebAssistantHistoryEnvelope'
+              examples:
+                pagina:
+                  $ref: '#/components/examples/WebAssistantHistory'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
+  /web-assistant/chat/stream:
+    servers:
+      - url: https://app.example.invalid/api
+    post:
+      tags: [web-assistant]
+      operationId: webAssistantChatStream
+      summary: Pergunta idempotente com SSE
+      description: |
+        Implementado pelo Codex. Corpo `teamId`, `messageId`, `messages`.
+        Só a última mensagem `role=user` entra como pergunta (1 a 255 caracteres).
+        `messageId` ou `Idempotency-Key`: `[-a-zA-Z0-9_]{8,80}`.
+        Mesmo id e mesmo texto devolve a resposta anterior.
+        Mesmo id com outro texto ou outra equipe é recusado.
+        SSE: um `data: {"choices":[{"delta":{"content":"..."}}]}` e `data: [DONE]`.
+        Header de resposta `X-Message-Id`. Sem vídeo, anexo ou URL nesta rota.
+      security:
+        - sessaoApp: []
+      parameters:
+        - $ref: '#/components/parameters/RequestIdOptional'
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebAssistantChatPedido'
+            examples:
+              pergunta:
+                $ref: '#/components/examples/WebAssistantChatPedido'
+      responses:
+        '200':
+          description: SSE com conteúdo completo e `[DONE]`
+          headers:
+            X-Message-Id:
+              schema:
+                type: string
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                data: {"choices":[{"delta":{"content":"O gol do Itajaí em 1:28:39 saiu após perda no corredor central."}}]}
+
+                data: [DONE]
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+        '409':
+          $ref: '#/components/responses/Conflito'
+
+  /teams/{id}/tactical-memory:
+    servers:
+      - url: https://app.example.invalid/api
+    get:
+      tags: [tactical-memory]
+      operationId: teamTacticalMemory
+      summary: Jogos e treinos salvos da equipe
+      description: |
+        Implementado pelo Codex. Histórico conversacional independente do agendamento.
+        `SALVAR TREINO` não altera `programacoes`.
+      security:
+        - sessaoApp: []
+      parameters:
+        - $ref: '#/components/parameters/RequestIdOptional'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Memória tática
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TacticalMemoryEnvelope'
+              examples:
+                concordia:
+                  $ref: '#/components/examples/TacticalMemory'
+        '401':
+          $ref: '#/components/responses/NaoAutenticado'
+        '403':
+          $ref: '#/components/responses/SemPermissao'
+
   /saude:
     get:
       tags: [saude]
       operationId: obterSaude
-      summary: Saúde do serviço compartilhado
+      summary: Extensão v1 pendente. Saúde do serviço /v1
       security: []
       parameters:
         - $ref: '#/components/parameters/RequestId'
@@ -106,7 +283,7 @@ paths:
     get:
       tags: [identidade]
       operationId: obterIdentidade
-      summary: Identidade da conta no contexto do Codex
+      summary: Extensão v1 pendente. Identidade da conta no contexto do Codex
       description: |
         O Codex devolve o vínculo WhatsApp e a equipe ativa já resolvidos.
         A autorização oficial continua no aplicativo: esta leitura não substitui
@@ -137,7 +314,7 @@ paths:
     get:
       tags: [conversa]
       operationId: listarConversas
-      summary: Lista conversas autorizadas da conta
+      summary: Extensão v1 pendente. Lista conversas autorizadas da conta
       parameters:
         - $ref: '#/components/parameters/RequestId'
         - $ref: '#/components/parameters/ContratoHeader'
@@ -387,7 +564,7 @@ paths:
     get:
       tags: [analise]
       operationId: listarAnalises
-      summary: Lista análises da equipe
+      summary: Extensão v1 pendente. Lista análises da equipe
       parameters:
         - $ref: '#/components/parameters/RequestId'
         - $ref: '#/components/parameters/ContratoHeader'
@@ -634,7 +811,7 @@ paths:
     get:
       tags: [treino]
       operationId: listarTreinos
-      summary: Lista treinos salvos
+      summary: Extensão v1 pendente. Lista treinos salvos
       parameters:
         - $ref: '#/components/parameters/RequestId'
         - $ref: '#/components/parameters/ContratoHeader'
@@ -1008,12 +1185,20 @@ paths:
 
 components:
   securitySchemes:
+    sessaoApp:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Sessão do aplicativo. O BFF já autentica o técnico.
+        A tela não recebe chave de IA, telefone nem acesso à VPS.
+        Superfície implementada: `/api/web-assistant/*` e `/api/teams/:id/tactical-memory`.
     servicoBearer:
       type: http
       scheme: bearer
       description: |
         Cabeçalho `Authorization: Bearer <token de serviço>`.
-        Distinto de `ASSISTANT_SERVICE_TOKEN`. Obrigatório nas chamadas serviço a serviço.
+        Distinto de `ASSISTANT_SERVICE_TOKEN`. Extensão v1 pendente para chamadas serviço a serviço.
     contratoVersao:
       type: apiKey
       in: header
@@ -1048,6 +1233,13 @@ components:
       name: X-Request-Id
       in: header
       required: true
+      schema:
+        type: string
+        format: uuid
+    RequestIdOptional:
+      name: X-Request-Id
+      in: header
+      required: false
       schema:
         type: string
         format: uuid
@@ -1288,6 +1480,160 @@ components:
               format: uuid
             http:
               type: integer
+
+    Turn:
+      type: object
+      description: Forma pública do turno. Persistência em scout21_dialog_v6.
+      additionalProperties: false
+      required: [seq, source, question, answer, state, game_id, created]
+      properties:
+        seq:
+          type: integer
+          minimum: 1
+        source:
+          type: string
+          enum: [app, wa]
+        question:
+          type: string
+        answer:
+          type: [string, 'null']
+        state:
+          type: string
+          enum: [pending, done, unavailable, cancelled]
+        game_id:
+          type: [string, 'null']
+        created:
+          type: string
+          format: date-time
+
+    WebAssistantStatus:
+      type: object
+      additionalProperties: false
+      required: [enabled, historyEnabled, provider]
+      properties:
+        enabled:
+          type: boolean
+        historyEnabled:
+          type: boolean
+        provider:
+          type: string
+          const: codex
+
+    WebAssistantStatusEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/WebAssistantStatus'
+
+    WebAssistantHistory:
+      type: object
+      additionalProperties: false
+      required: [items, hasMore, after]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Turn'
+        hasMore:
+          type: boolean
+        after:
+          type: integer
+          minimum: 0
+
+    WebAssistantHistoryEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/WebAssistantHistory'
+
+    WebAssistantChatPedido:
+      type: object
+      additionalProperties: false
+      required: [teamId, messageId, messages]
+      properties:
+        teamId:
+          type: string
+        messageId:
+          type: string
+          pattern: '[-a-zA-Z0-9_]{8,80}'
+        messages:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [role, content]
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+
+    TacticalMemory:
+      type: object
+      additionalProperties: false
+      required: [jogos, treinos]
+      properties:
+        jogos:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        treinos:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    TacticalMemoryEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/TacticalMemory'
+
+    Scout21DialogV6:
+      type: object
+      description: Espelho de scout21_dialog_v6. UNIQUE(owner_id, source, external_id). Não aplicar schema.sql de homologação.
+      additionalProperties: false
+      required: [seq, owner_id, team_id, source, external_id, question, state, created]
+      properties:
+        seq:
+          type: integer
+        owner_id:
+          type: string
+        team_id:
+          type: string
+        source:
+          type: string
+          enum: [app, wa]
+        external_id:
+          type: string
+        question:
+          type: string
+        answer:
+          type: [string, 'null']
+        state:
+          type: string
+          enum: [pending, done, unavailable, cancelled]
+        game_id:
+          type: [string, 'null']
+        created:
+          type: string
+          format: date-time
 
     Saude:
       type: object
@@ -2450,6 +2796,56 @@ components:
           format: date-time
 
   examples:
+    WebAssistantStatus:
+      value:
+        success: true
+        data:
+          enabled: true
+          historyEnabled: true
+          provider: codex
+    WebAssistantHistory:
+      value:
+        success: true
+        data:
+          items:
+            - seq: 1
+              source: wa
+              question: Por que sofremos o gol do Itajaí em 1:28:39?
+              answer: Perda no corredor central e linha alta.
+              state: done
+              game_id: '44444444-4444-4444-8444-444444444444'
+              created: '2026-11-23T18:00:00.000Z'
+            - seq: 2
+              source: app
+              question: Adapte o treino de 20 minutos para pressão alta.
+              answer: null
+              state: pending
+              game_id: '44444444-4444-4444-8444-444444444444'
+              created: '2026-11-23T18:12:00.000Z'
+          hasMore: false
+          after: 1
+    WebAssistantChatPedido:
+      value:
+        teamId: '22222222-2222-4222-8222-222222222222'
+        messageId: app_msg_20261123_001
+        messages:
+          - role: user
+            content: Adapte o treino de 20 minutos para pressão alta.
+    TacticalMemory:
+      value:
+        success: true
+        data:
+          jogos:
+            - id: '44444444-4444-4444-8444-444444444444'
+              adversario: Itajaí
+              data: '2026-11-23'
+              gols_pro: 0
+              gols_contra: 3
+          treinos:
+            - objetivo: Reagir ao gol sofrido sob pressão alta
+              duracao_min: 20
+              participantes: 8
+              agendado: false
     SaudeSimulador:
       value:
         contrato: scout21.app-codex.v1

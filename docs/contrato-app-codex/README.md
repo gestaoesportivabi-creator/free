@@ -3,20 +3,24 @@
 Versão do documento: `1.0.0`  
 Versão do contrato: `scout21.app-codex.v1`  
 Branch de referência: `cursor/integracao-ciclo-25-12-9cba`  
-HEAD lido: `4b6259b41afe106aa1efb53142b41b55ae3e0f6d`  
-Estado: proposta compartilhável. Ainda não implementada.
+HEAD de partida da reconciliação: `562f10fa95ef63a754e194c639c13f5044a93686`  
+Estado: contrato reconciliado com a entrega do Codex. Telas ainda não implementadas.
 
 Este diretório é a fronteira entre a frente do aplicativo Scout 21 e a frente do Codex. O aplicativo continua dono dos registros oficiais e das regras de acesso. O Codex fica com o canal WhatsApp, o processamento, a fila, o PDF de análise e a inteligência compartilhada. Não há segundo serviço de IA, outra fila de vídeo nem cadastro paralelo no aplicativo.
 
-O navegador nunca fala com o Codex. O BFF do aplicativo (`/api/web-assistant/*` e rotas futuras do dashboard) é o único cliente desta API a partir da sessão do técnico.
+O navegador nunca fala com o Codex. O BFF do aplicativo (`/api/web-assistant/*`) é o único cliente desta API a partir da sessão do técnico.
+
+Superfície já implementada pelo Codex, a reaproveitar: `GET /api/web-assistant/status`, `GET /api/web-assistant/history?teamId&after`, `POST /api/web-assistant/chat/stream`, `GET /api/teams/:id/tactical-memory`, tabela `scout21_dialog_v6`, cliente `scout21-shared.ts`. Análise, evento, relatório, treino além da memória tática e revisão ficam como extensão v1 pendente.
 
 ## Arquivos
 
 | Arquivo | Papel |
 |---|---|
+| `INTEGRACAO-CODEX.md` | Documento de integração para o Codex, com pendências. |
 | `openapi.yaml` | OpenAPI 3.1. Fonte da verdade do contrato. |
 | `exemplos/` | JSON de pedido e resposta, inclusive o cenário Concórdia × Itajaí e um lance oficial de falta. |
 | `dependencias-frente-codex.md` | Lista exata do que a frente do Codex precisa entregar. |
+| `sql/` | Expand/rollback revisável de `scout21_dialog_v6`. Não aplicar. |
 
 ## Nomes que o contrato respeita
 
@@ -64,13 +68,16 @@ O contrato unifica o ponto de entrada: o telefone verificado vive em `wa_identit
 
 ## Superfícies
 
-1. **Serviço Codex** (`{CODEX_SERVICE_URL}/v1`): conversa, mensagem, análise, evento, relatório, treino, saúde, retomada. O aplicativo chama com token de serviço.
-2. **Serviço oficial do aplicativo** (`{SCOUT21_API_URL}/api/internal/codex/v1`): o Codex lê identidade, elencos, jogos e assinatura. O aplicativo resolve o tenant. `equipe_id` vindo do telefone ou do navegador não comprova acesso.
-3. **Canal WhatsApp**: o Codex recebe e envia. Cadastro novo chama `createCoach`. Conta existente confirma código de e-mail. `SAIR` remove `wa_identities`. Magic link de 15 min abre o aplicativo na tarefa.
+1. **Compatibilidade já implementada pelo Codex** (`/api/web-assistant/status`, `/api/web-assistant/history`, `/api/web-assistant/chat/stream`, `/api/teams/:id/tactical-memory`): sessão JWT do aplicativo. Cliente `scout21-shared.ts`. Persistência `scout21_dialog_v6`.
+2. **Extensão v1 pendente** (`{CODEX_SERVICE_URL}/v1`): análise, evento, relatório, treino além da memória tática, revisão, conversa genérica, saúde. Não substitui a superfície 1.
+3. **Serviço oficial do aplicativo** (`{SCOUT21_API_URL}/api/internal/codex/v1`): extensão pendente. O Codex lê identidade, elencos, jogos e assinatura. O aplicativo resolve o tenant. `equipe_id` vindo do telefone ou do navegador não comprova acesso.
+4. **Canal WhatsApp**: o Codex recebe e envia. Cadastro novo chama `createCoach`. Conta existente confirma código de e-mail. `SAIR` remove `wa_identities`. Magic link de 15 min abre o aplicativo na tarefa.
 
-## Autenticação entre serviços
+## Autenticação
 
-A fonte da verdade é `openapi.yaml` (`info.description` e `components.securitySchemes.assinaturaHmac`). Resumo:
+Superfície implementada: sessão do aplicativo (`Authorization: Bearer` JWT). Sem HMAC no browser.
+
+Extensão v1 pendente, serviço a serviço. A fonte da verdade é `openapi.yaml` (`info.description` e `components.securitySchemes.assinaturaHmac`). Resumo:
 
 Cabeçalhos obrigatórios em toda chamada serviço a serviço:
 
@@ -155,7 +162,7 @@ Acesso ao aplicativo:
 
 ## O que esta entrega não faz
 
-Não implementa tela, simulador, rota, migração nem SQL. Não escreve no Postgres do preview/produção. Não chama Hermes, Codex, GPT, Stripe, Meta, WhatsApp real ou e-mail real.
+Não implementa tela, simulador nem rota. Não aplica `schema.sql` nem o SQL revisável de `sql/`. Não escreve no Postgres do preview/produção. Não chama Hermes, Codex, GPT, Stripe, Meta, WhatsApp real ou e-mail real.
 
 ## Como validar o arquivo
 

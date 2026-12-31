@@ -1,16 +1,19 @@
 # Dependências da frente do Codex
 
-Lista para compartilhar com a frente do Codex. O aplicativo só avança nas telas depois que estes itens existirem no serviço compartilhado, no simulador fiel a `openapi.yaml`, ou nos dois.
+Lista para compartilhar com a frente do Codex. O aplicativo só avança nas telas depois da revisão de `INTEGRACAO-CODEX.md`.
 
 Contrato: `scout21.app-codex.v1`  
 Documento: `docs/contrato-app-codex/openapi.yaml`  
-Branch lida: `cursor/integracao-ciclo-25-12-9cba` @ `4b6259b41afe106aa1efb53142b41b55ae3e0f6d`
+Integração: `docs/contrato-app-codex/INTEGRACAO-CODEX.md`  
+Branch lida: `cursor/integracao-ciclo-25-12-9cba` @ `562f10fa95ef63a754e194c639c13f5044a93686`
+
+Já implementado pelo Codex, reaproveitar sem reinventar: `GET /api/web-assistant/status`, `GET /api/web-assistant/history?teamId&after`, `POST /api/web-assistant/chat/stream`, `GET /api/teams/:id/tactical-memory`, `scout21_dialog_v6`, `scout21-shared.ts`. Os itens `/v1` abaixo são extensão pendente.
 
 Nada desta lista autoriza escrita no Postgres do preview/produção, merge, deploy, Stripe, Meta real, WhatsApp real, e-mail real, Hermes, Codex pago ou GPT pago. Homologação isolada e simulador.
 
 ## 1. Serviço HTTP do contrato
 
-O Codex entrega um serviço (real ou simulador) que implementa a superfície `/v1` de `openapi.yaml`:
+Extensão v1 pendente. O Codex já entregou as rotas de compatibilidade do app. O que segue em `/v1` só entra quando o Codex disponibilizar:
 
 1. `GET /v1/saude` com `contrato`, `versao_servico`, `modo` (`simulador` \| `integrado`), `disponivel`, `hermes: false`, `fila`.
 2. `GET /v1/identidade`.
@@ -112,4 +115,4 @@ Enquanto as rotas `/api/internal/codex/v1/*` não existirem no backend, o simula
 
 ## Critério para o aplicativo sair do simulador
 
-O aplicativo troca o simulador pelo serviço real só quando os itens 1–15, 28–35 e 55 estiverem verdes no ambiente isolado, `GET /v1/saude.modo = integrado`, e o Bruno autorizar a troca. Até lá, `modo = simulador`.
+A conversa do Assistente usa o simulador fiel a `scout21-shared.ts` e às quatro rotas já implementadas. A troca pelo serviço real só ocorre quando essas rotas estiverem alcançáveis em homologação isolada, sem URL pública do laboratório, e o Bruno autorizar. Análise, evento, relatório, treino além da memória tática e revisão continuam extensão v1 pendente até o Codex disponibilizar os itens 1–15, 36–46 e 51–54.
