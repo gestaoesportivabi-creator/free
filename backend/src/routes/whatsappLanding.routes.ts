@@ -12,7 +12,7 @@ const router = Router();
 
 router.get('/status', (_req: Request, res: Response) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, data: readWhatsAppLandingStatus() });
+  res.json({ success: true, data: readWhatsAppLandingStatus(process.env, _req.headers.host ?? '') });
 });
 
 router.get('/conversation-confirmation', (_req: Request, res: Response) => {

@@ -1,5 +1,5 @@
 /**
- * Status da landing /whatsapp. Lê só variáveis de ambiente.
+ * Status da landing /whatsapp. Usa o domínio oficial e as configurações do servidor.
  * Sem Prisma, sem escrita, sem webhook, sem envio de mensagem.
  */
 
@@ -32,11 +32,18 @@ function isState(value: string | undefined): value is WhatsAppLandingState {
 
 export function readWhatsAppLandingStatus(
   env: NodeJS.ProcessEnv = process.env,
+  host = "",
 ): WhatsAppLandingStatus {
-  // Only the explicitly released production deployment serves the guided tour.
-  // Any explicit operator setting takes precedence, including maintenance.
-  const guided = env.VERCEL_ENV === 'production' && env.SCOUT21_WA_RELEASE === 'guided-v8'
-    && !Object.keys(env).some(key => key.startsWith('WHATSAPP_LANDING_'));
+  // Public menu only. The domain cannot authenticate a user or grant data access.
+  // A preview, local deployment or explicit operator override stays on the normal path.
+  const guided = ['scout21.com.br', 'www.scout21.com.br'].includes(host.toLowerCase())
+    && (!env.VERCEL_ENV || env.VERCEL_ENV === 'production')
+    && (!env.SCOUT21_WA_RELEASE || env.SCOUT21_WA_RELEASE === 'guided-v8')
+    && !env.WHATSAPP_LANDING_STATE?.trim()
+    && env.WHATSAPP_LANDING_LINK_ENABLED == null
+    && env.WHATSAPP_LANDING_SERVER_AUTH == null
+    && (!env.WHATSAPP_LANDING_NUMBER || env.WHATSAPP_LANDING_NUMBER === DEFAULT_NUMBER)
+    && (!env.WHATSAPP_LANDING_IDENTIFIER || env.WHATSAPP_LANDING_IDENTIFIER === DEFAULT_IDENTIFIER);
   if (guided) {
     return {
       state: 'active', authorized: true, linkEnabled: true, environment: 'production',
