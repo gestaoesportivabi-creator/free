@@ -15,7 +15,7 @@ export function trackWhatsAppLandingEvent(
   params: Record<string, string | number | boolean | null | undefined> = {},
   utm: WhatsAppLandingUtm = captureWhatsAppLandingUtm(),
 ): boolean {
-  if (event === 'conversation_started' && params.backend_confirmed !== true) {
+  if (event === 'scout_whatsapp_conversation_started' && params.backend_confirmed !== true) {
     return false;
   }
   if (!hasAnalyticsConsent()) return false;
@@ -32,7 +32,7 @@ export function trackConversationStartedIfConfirmed(input: {
   conversationId?: string | null;
 }): boolean {
   if (!input.backendConfirmed) return false;
-  return trackWhatsAppLandingEvent('conversation_started', {
+  return trackWhatsAppLandingEvent('scout_whatsapp_conversation_started', {
     backend_confirmed: true,
     conversation_id: input.conversationId ?? undefined,
   });

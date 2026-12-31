@@ -39,12 +39,12 @@ export const WHATSAPP_LANDING_ORIGIN_STORAGE_KEY = 'scout21_whatsapp_landing_ori
 
 export const WHATSAPP_LANDING_EVENTS = [
   'scout_whatsapp_landing_view',
-  'demo_interaction',
-  'pdf_preview',
-  'cta_click',
-  'conversation_started',
-  'signup_completed',
-  'app_conversion',
+  'scout_whatsapp_demo_interaction',
+  'scout_whatsapp_pdf_preview',
+  'scout_whatsapp_cta_click',
+  'scout_whatsapp_conversation_started',
+  'scout_whatsapp_signup_completed',
+  'scout_whatsapp_app_conversion',
 ] as const;
 
 export type WhatsAppLandingEvent = (typeof WHATSAPP_LANDING_EVENTS)[number];

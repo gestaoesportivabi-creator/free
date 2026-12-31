@@ -26,7 +26,7 @@ Arquivos principais:
 3. o estado resolvido é `testing` ou `active`
 4. não há override visual (`estado_visual`)
 
-No padrão atual o retorno é `null`. O botão registra `cta_click` e mostra a demonstração. Não abre o WhatsApp.
+No padrão atual o retorno é `null`. O botão registra `scout_whatsapp_cta_click` e mostra a demonstração. Não abre o WhatsApp.
 
 Controle visual, query string e `estado_visual` **não** substituem autorização no servidor.
 
@@ -46,7 +46,13 @@ Olá! Quero experimentar o Scout21 e analisar um jogo de futsal.
 
 Número previsto: `554185354337`
 
-Se a URL trouxer UTM, o módulo acrescenta as chaves na mensagem, uma por linha no formato `utm_source=...`.
+Se a URL trouxer UTM, o módulo acrescenta **uma linha** depois do identificador, com as chaves juntas por `&`, neste formato:
+
+```
+utm_source=instagram&utm_medium=social&utm_campaign=lancamento&utm_content=hero&utm_term=futsal
+```
+
+Só entram as chaves presentes. A ordem é `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`.
 
 Codificação: `encodeURIComponent` (quebra de linha vira `%0A`).
 
@@ -78,14 +84,14 @@ GA4 já existente (`G-JDLX263HXT` / `VITE_GA4_ID`), com Consent Mode v2. Os even
 | Evento | Quando |
 |---|---|
 | `scout_whatsapp_landing_view` | visita a `/whatsapp` com consentimento |
-| `demo_interaction` | pergunta preparada da demonstração |
-| `pdf_preview` | abertura da prévia do relatório |
-| `cta_click` | clique em Experimentar pelo WhatsApp |
-| `conversation_started` | **somente** com confirmação do backend (`confirmed: true`) |
-| `signup_completed` | já existe no cadastro do app; esta landing não dispara no clique |
-| `app_conversion` | pendente: conversão no aplicativo depois do atendimento |
+| `scout_whatsapp_demo_interaction` | pergunta preparada da demonstração |
+| `scout_whatsapp_pdf_preview` | abertura da prévia do relatório |
+| `scout_whatsapp_cta_click` | clique no botão de WhatsApp |
+| `scout_whatsapp_conversation_started` | **somente** com confirmação do backend (`confirmed: true`) |
+| `scout_whatsapp_signup_completed` | cadastro atribuído a esta landing; pendente de vínculo no servidor |
+| `scout_whatsapp_app_conversion` | conversão no aplicativo depois do atendimento; pendente |
 
-Clique **não** é conversa iniciada.
+Clique **não** é conversa iniciada. O clique dispara só `scout_whatsapp_cta_click`.
 
 ## UTMs
 
@@ -146,7 +152,7 @@ Contrato futuro esperado, sem implementar agora:
 }
 ```
 
-`conversation_started` no GA4 só pode sair depois de `confirmed: true`.
+`scout_whatsapp_conversation_started` no GA4 só pode sair depois de `confirmed: true`.
 
 Não editar `docs/contrato-app-codex/` neste passo. O contrato do app/Codex continua no documento daquela frente.
 
@@ -159,10 +165,10 @@ O atendimento conduz ao cadastro. A landing não tem formulário longo. O cadast
 Funil previsto:
 
 1. `scout_whatsapp_landing_view`
-2. `cta_click`
-3. `conversation_started` (backend)
-4. `signup_completed` (cadastro existente)
-5. `app_conversion` (uso no aplicativo)
+2. `scout_whatsapp_cta_click`
+3. `scout_whatsapp_conversation_started` (backend)
+4. `scout_whatsapp_signup_completed` (cadastro)
+5. `scout_whatsapp_app_conversion` (uso no aplicativo)
 
 Os passos 3 e 5 dependem da confirmação e do vínculo no servidor.
 
@@ -171,8 +177,8 @@ Os passos 3 e 5 dependem da confirmação e do vínculo no servidor.
 - Autorizar `testing`/`active` só quando o Bruno pedir, com as variáveis de ambiente no servidor
 - Ligar o link real só depois dessa autorização
 - Confirmação de conversa no backend do canal
-- `signup_completed` atribuído à origem `/whatsapp` com UTM no cadastro
-- `app_conversion` depois do primeiro uso autenticado
+- `scout_whatsapp_signup_completed` atribuído à origem `/whatsapp` com UTM no cadastro
+- `scout_whatsapp_app_conversion` depois do primeiro uso autenticado
 - Decisão comercial de prazo, preço, franquia e demais condições — a FAQ usa “as condições aparecem no atendimento” e marca “aguardando decisão comercial”
 - Preview da Vercel só recebe a rota `/api/whatsapp-landing` depois de um deploy futuro; até lá o frontend permanece em `demo`
 

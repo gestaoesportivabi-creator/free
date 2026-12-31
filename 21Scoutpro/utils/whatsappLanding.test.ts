@@ -18,7 +18,7 @@ import {
   resolveWhatsAppLandingState,
 } from './whatsappLanding';
 import { trackConversationStartedIfConfirmed, trackWhatsAppLandingEvent } from './whatsappLandingAnalytics';
-import { FAQ_ITEMS } from '../components/whatsappLanding/exampleData';
+import { DEMO_QUESTIONS, FAQ_ITEMS } from '../components/whatsappLanding/exampleData';
 
 afterEach(() => {
   window.sessionStorage.clear();
@@ -110,7 +110,9 @@ describe('módulo centralizado da landing /whatsapp', () => {
     });
     window.history.replaceState({}, '', '/whatsapp');
     expect(captureWhatsAppLandingUtm().utm_source).toBe('instagram');
-    expect(buildWhatsAppLandingMessage(utm)).toContain('utm_source=instagram');
+    expect(buildWhatsAppLandingMessage(utm)).toContain(
+      'utm_source=instagram&utm_medium=social&utm_campaign=lancamento&utm_content=hero&utm_term=futsal',
+    );
   });
 });
 
@@ -136,24 +138,50 @@ describe('rotas e SEO da landing /whatsapp', () => {
 describe('analytics e FAQ', () => {
   it('clique não dispara conversation_started', () => {
     window.localStorage.setItem('scout21_consent_v1', 'granted');
-    expect(trackWhatsAppLandingEvent('cta_click', { where: 'hero' })).toBe(true);
+    expect(trackWhatsAppLandingEvent('scout_whatsapp_cta_click', { where: 'hero' })).toBe(true);
     expect(trackConversationStartedIfConfirmed({ backendConfirmed: false })).toBe(false);
-    expect(trackWhatsAppLandingEvent('conversation_started', { backend_confirmed: false })).toBe(
-      false,
-    );
+    expect(
+      trackWhatsAppLandingEvent('scout_whatsapp_conversation_started', { backend_confirmed: false }),
+    ).toBe(false);
   });
 
   it('sem consentimento não envia evento', () => {
     window.localStorage.setItem('scout21_consent_v1', 'denied');
-    expect(trackWhatsAppLandingEvent('cta_click', { where: 'hero' })).toBe(false);
+    expect(trackWhatsAppLandingEvent('scout_whatsapp_cta_click', { where: 'hero' })).toBe(false);
   });
 
-  it('FAQ não inventa prazo, preço ou franquia', () => {
+  it('FAQ tem as 11 perguntas e não inventa prazo, preço ou franquia', () => {
+    expect(FAQ_ITEMS).toHaveLength(11);
+    expect(FAQ_ITEMS.map((item) => item.q)).toEqual([
+      'Preciso instalar algum aplicativo?',
+      'Posso enviar um link do YouTube?',
+      'Posso analisar jogos dos adversários?',
+      'Preciso ter uma conta?',
+      'Como recebo o relatório?',
+      'Posso conversar sobre o jogo depois?',
+      'Como funciona a integração com o Scout21?',
+      'Quanto tempo demora uma análise?',
+      'Posso utilizar com categorias de base?',
+      'Como meus dados são protegidos?',
+      'Existe um período de experimentação?',
+    ]);
     const blob = FAQ_ITEMS.map((item) => `${item.q} ${item.a}`).join(' ');
     expect(blob).toMatch(/as condições aparecem no atendimento/i);
     expect(blob).not.toMatch(/R\$\s*\d/);
     expect(blob).not.toMatch(/\b7 dias\b/);
     expect(blob).not.toMatch(/\b30 dias\b/);
     expect(FAQ_ITEMS.some((item) => 'pending' in item && item.pending)).toBe(true);
+  });
+
+  it('demonstração usa as perguntas pedidas', () => {
+    expect(DEMO_QUESTIONS.map((item) => item.q)).toEqual([
+      'Onde estamos errando defensivamente?',
+      'Qual foi o momento decisivo?',
+      'Como melhorar nossa saída de pressão?',
+      'O que treinar amanhã?',
+      'Tenho apenas oito jogadores, como adaptar?',
+      'Estamos evoluindo nos últimos jogos?',
+    ]);
+    expect(DEMO_QUESTIONS.every((item) => item.a.startsWith('Demonstração:'))).toBe(true);
   });
 });

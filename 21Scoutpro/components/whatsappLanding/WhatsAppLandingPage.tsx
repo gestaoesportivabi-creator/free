@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { WhatsAppIcon } from '../landing/shared/WhatsAppIcon';
 import { ScreenshotFrame } from '../landing/shared/ScreenshotFrame';
@@ -32,7 +32,11 @@ import {
   EXAMPLE_STATS,
   EXAMPLE_VIDEO,
   FAQ_ITEMS,
-  TRAINING_BLOCKS,
+  HOW_IT_WORKS_STEPS,
+  PHONE_DEMO_STEPS,
+  PLATFORM_FEATURES,
+  REPORT_PREVIEW_ITEMS,
+  TRAINING_CHAT,
 } from './exampleData';
 
 const NAV = [
@@ -63,6 +67,7 @@ export const WhatsAppLandingPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [showFloatingCta, setShowFloatingCta] = useState(false);
+  const phoneChatRef = useRef<HTMLDivElement>(null);
 
   const message = useMemo(() => buildWhatsAppLandingMessage(utm), [utm]);
   const encodedPreview = useMemo(() => encodeWhatsAppText(message), [message]);
@@ -121,15 +126,20 @@ export const WhatsAppLandingPage: React.FC = () => {
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
-      setPhoneStep(2);
+      setPhoneStep(PHONE_DEMO_STEPS.length - 1);
       return;
     }
-    const timers = [
-      window.setTimeout(() => setPhoneStep(1), 900),
-      window.setTimeout(() => setPhoneStep(2), 1900),
-    ];
+    const timers = PHONE_DEMO_STEPS.slice(1).map((_, index) =>
+      window.setTimeout(() => setPhoneStep(index + 1), 700 * (index + 1)),
+    );
     return () => timers.forEach((id) => window.clearTimeout(id));
   }, []);
+
+  useEffect(() => {
+    const chat = phoneChatRef.current;
+    if (!chat) return;
+    chat.scrollTop = chat.scrollHeight;
+  }, [phoneStep]);
 
   useEffect(() => {
     const onScroll = () => setShowFloatingCta(window.scrollY > 420);
@@ -140,7 +150,7 @@ export const WhatsAppLandingPage: React.FC = () => {
 
   const onCta = useCallback(
     (where: string) => (event: React.MouseEvent) => {
-      trackWhatsAppLandingEvent('cta_click', {
+      trackWhatsAppLandingEvent('scout_whatsapp_cta_click', {
         where,
         state: resolved.state,
         link_enabled: resolved.canOpenRealConversation,
@@ -164,9 +174,13 @@ export const WhatsAppLandingPage: React.FC = () => {
   );
 
   const question = DEMO_QUESTIONS.find((item) => item.id === activeQuestion) ?? DEMO_QUESTIONS[0];
+  const visiblePhoneSteps = PHONE_DEMO_STEPS.slice(0, phoneStep + 1);
 
   return (
-    <div className="landing-page min-h-screen bg-black text-white pb-28 md:pb-0" data-testid="whatsapp-landing">
+    <div
+      className={`landing-page min-h-screen bg-black text-white scroll-pb-32 ${showFloatingCta ? 'pb-32' : 'pb-8'} md:pb-0 md:scroll-pb-0`}
+      data-testid="whatsapp-landing"
+    >
       <a
         href="#conteudo-whatsapp"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[70] focus:bg-[#00f0ff] focus:text-black focus:px-3 focus:py-2 focus:rounded-lg"
@@ -232,7 +246,7 @@ export const WhatsAppLandingPage: React.FC = () => {
       </nav>
 
       <main id="conteudo-whatsapp">
-        <header className="relative pt-28 md:pt-32 pb-16 md:pb-20 overflow-hidden">
+        <header className="relative pt-20 lg:pt-24 pb-10 lg:pb-12 overflow-hidden">
           <div
             className="pointer-events-none absolute inset-0"
             aria-hidden
@@ -241,8 +255,8 @@ export const WhatsAppLandingPage: React.FC = () => {
                 'radial-gradient(ellipse 80% 60% at 85% 40%, rgba(0,240,255,0.14) 0%, transparent 55%), linear-gradient(180deg, #000 0%, #09090b 100%)',
             }}
           />
-          <div className="relative max-w-7xl mx-auto px-4 md:px-8 lg:px-12 grid xl:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6 max-w-xl">
+          <div className="relative max-w-7xl mx-auto px-4 md:px-8 lg:px-10 grid lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-2 gap-6 lg:gap-8 items-center">
+            <div className="space-y-4 lg:space-y-5 max-w-xl">
               <p className="text-2xl md:text-3xl font-black italic tracking-tight text-[#00f0ff]">SCOUT21</p>
               <p
                 className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs text-amber-50"
@@ -251,12 +265,12 @@ export const WhatsAppLandingPage: React.FC = () => {
               >
                 {ctaAvailabilityCopy(resolved.state)}
               </p>
-              <h1 className="landing-headline text-4xl sm:text-5xl md:text-6xl text-white leading-[1.05]">
+              <h1 className="landing-headline text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem] text-white leading-[1.05]">
                 Seu auxiliar técnico de futsal no WhatsApp.
               </h1>
-              <p className="landing-body-medium text-lg text-zinc-400 leading-relaxed">
-                Experimente com um jogo da sua equipe. Sem formulário longo: a conversa conduz ao
-                cadastro, à análise e ao aplicativo.
+              <p className="landing-body-medium text-base lg:text-lg text-zinc-400 leading-relaxed">
+                Envie o link do jogo, receba uma análise tática profissional e converse sobre o
+                desempenho da sua equipe diretamente pelo WhatsApp.
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <a
@@ -281,29 +295,33 @@ export const WhatsAppLandingPage: React.FC = () => {
 
             <div className="flex justify-center lg:justify-end">
               <div
-                className="w-[260px] sm:w-[280px] rounded-[2rem] border border-zinc-700 bg-zinc-950 p-3 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.95)]"
+                className="w-[230px] sm:w-[250px] lg:w-[240px] rounded-[2rem] border border-zinc-700 bg-zinc-950 p-2 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.95)]"
                 data-testid="whatsapp-phone-demo"
                 aria-label="Demonstração ilustrativa no celular"
               >
-                <div className="rounded-[1.5rem] bg-[#0b141a] overflow-hidden min-h-[460px] flex flex-col">
-                  <div className="px-4 py-3 bg-[#1f2c34] text-sm font-semibold">Scout21</div>
-                  <div className="flex-1 p-3 space-y-2 text-[13px] leading-relaxed">
-                    <div className="ml-8 rounded-lg rounded-tr-sm bg-[#005c4b] px-3 py-2">
-                      Olá! Quero experimentar o Scout21 e analisar um jogo de futsal.
-                    </div>
-                    {phoneStep >= 1 ? (
-                      <div className="mr-8 rounded-lg rounded-tl-sm bg-[#1f2c34] px-3 py-2 text-zinc-100">
-                        Recebi. Vou ler o jogo e devolver placar, finalizações e o ponto que pesou.
+                <div className="rounded-[1.5rem] bg-[#0b141a] overflow-hidden h-[430px] lg:h-[448px] xl:h-[470px] flex flex-col">
+                  <div className="px-4 py-2.5 bg-[#1f2c34] text-sm font-semibold">Scout21</div>
+                  <div
+                    ref={phoneChatRef}
+                    className="flex-1 p-2.5 space-y-1.5 text-[11px] leading-snug overflow-y-auto"
+                    data-testid="whatsapp-phone-chat"
+                  >
+                    {visiblePhoneSteps.map((step, index) => (
+                      <div
+                        key={`${step.side}-${index}`}
+                        className={
+                          step.side === 'out'
+                            ? 'ml-5 rounded-lg rounded-tr-sm bg-[#005c4b] px-2.5 py-1.5'
+                            : 'mr-5 rounded-lg rounded-tl-sm bg-[#1f2c34] px-2.5 py-1.5 text-zinc-100'
+                        }
+                      >
+                        {step.text}
                       </div>
-                    ) : null}
-                    {phoneStep >= 2 ? (
-                      <div className="mr-8 rounded-lg rounded-tl-sm bg-[#1f2c34] px-3 py-2 text-zinc-100">
-                        Exemplo: Concórdia 0 × 3 Itajaí. Posso seguir para o relatório e um treino de 20
-                        minutos.
-                      </div>
-                    ) : null}
+                    ))}
                   </div>
-                  <p className="px-3 pb-3 text-[10px] text-zinc-500">Demonstração ilustrativa. Sem IA real nesta tela.</p>
+                  <p className="px-3 pb-3 text-[10px] text-zinc-500">
+                    Demonstração ilustrativa. Sem IA real nesta tela.
+                  </p>
                 </div>
               </div>
             </div>
@@ -315,14 +333,10 @@ export const WhatsAppLandingPage: React.FC = () => {
             <SectionHeading
               eyebrow="Como funciona"
               title="Três passos até a análise"
-              subtitle="A conversa começa no WhatsApp. O atendimento segue para o cadastro, a leitura do jogo e o aplicativo."
+              subtitle="Envie o jogo, receba a análise e converse com o Scout21."
             />
             <ol className="grid md:grid-cols-3 gap-4">
-              {[
-                { n: '1', t: 'Chame no WhatsApp', d: 'Um toque monta a mensagem inicial com o identificador da conversa.' },
-                { n: '2', t: 'Envie o jogo', d: 'O atendimento pede o material da partida e conduz o cadastro.' },
-                { n: '3', t: 'Leia e treine', d: 'A análise, o relatório e o treino seguem no WhatsApp e no aplicativo.' },
-              ].map((step) => (
+              {HOW_IT_WORKS_STEPS.map((step) => (
                 <li key={step.n} className="border border-zinc-800 bg-black p-6 space-y-3">
                   <p className="text-[#00f0ff] text-sm font-semibold tracking-[0.2em]">{step.n}</p>
                   <h3 className="landing-headline text-xl text-white">{step.t}</h3>
@@ -338,7 +352,7 @@ export const WhatsAppLandingPage: React.FC = () => {
             <SectionHeading
               eyebrow="Demonstração"
               title="Perguntas preparadas, sem IA real"
-              subtitle="Toque numa pergunta e veja a resposta de exemplo. Nada é enviado ao WhatsApp."
+              subtitle="Toque numa pergunta e veja a resposta de demonstração. Nada é enviado ao WhatsApp."
             />
             <div className="flex flex-wrap gap-2 mb-6">
               {DEMO_QUESTIONS.map((item) => (
@@ -348,7 +362,7 @@ export const WhatsAppLandingPage: React.FC = () => {
                   data-testid={`demo-question-${item.id}`}
                   onClick={() => {
                     setActiveQuestion(item.id);
-                    trackWhatsAppLandingEvent('demo_interaction', { question: item.id });
+                    trackWhatsAppLandingEvent('scout_whatsapp_demo_interaction', { question: item.id });
                   }}
                   className={`px-3 py-2 rounded-lg text-sm border ${
                     activeQuestion === item.id
@@ -361,15 +375,16 @@ export const WhatsAppLandingPage: React.FC = () => {
               ))}
             </div>
             <div className="border border-zinc-800 bg-zinc-950 p-5 md:p-8 space-y-4" data-testid="demo-answer">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-amber-200/80">Demonstração</p>
               <p className="text-sm text-zinc-500">Pergunta</p>
               <p className="text-white">{question.q}</p>
-              <p className="text-sm text-zinc-500">Resposta de exemplo</p>
+              <p className="text-sm text-zinc-500">Resposta preparada</p>
               <p className="text-zinc-300 leading-relaxed">{question.a}</p>
             </div>
           </div>
         </section>
 
-        <section id="exemplo" className="py-20 md:py-28 px-4 md:px-8 bg-zinc-950 border-y border-zinc-800">
+        <section id="exemplo" className="py-20 md:py-28 px-4 md:px-8 bg-zinc-950 border-y border-zinc-800 scroll-mb-32 md:scroll-mb-0">
           <div className="max-w-5xl mx-auto space-y-10">
             <SectionHeading
               eyebrow={EXAMPLE_MATCH.label}
@@ -380,7 +395,11 @@ export const WhatsAppLandingPage: React.FC = () => {
               {EXAMPLE_STATS.map((stat) => {
                 const max = maxStat(stat.home, stat.away);
                 return (
-                  <div key={stat.key} className="border border-zinc-800 bg-black p-5 space-y-3">
+                  <div
+                    key={stat.key}
+                    data-testid={`example-stat-${stat.key}`}
+                    className="border border-zinc-800 bg-black p-5 space-y-3 scroll-mb-32 md:scroll-mb-0"
+                  >
                     <div className="flex justify-between text-sm">
                       <span className="text-zinc-400">{stat.label}</span>
                       <span className="text-white font-semibold">
@@ -418,6 +437,10 @@ export const WhatsAppLandingPage: React.FC = () => {
               })}
             </div>
 
+            <p className="text-sm md:text-base text-zinc-300 leading-relaxed" data-testid="example-goal-note">
+              {EXAMPLE_MATCH.goalNote}
+            </p>
+
             <figure className="border border-zinc-800 bg-black overflow-hidden">
               <a
                 href={EXAMPLE_VIDEO.href}
@@ -453,20 +476,24 @@ export const WhatsAppLandingPage: React.FC = () => {
             <SectionHeading
               eyebrow="Relatório"
               title="Uma folha profissional para a comissão"
-              subtitle="Prévia ilustrativa do relatório. Sem download de dado real de atleta."
+              subtitle="O treinador recebe placar, estatísticas, gráficos, momentos importantes, minutagem, análise tática, recomendações e exercícios."
             />
             <div className="border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-4" data-testid="pdf-preview-card">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#00f0ff]">Prévia do relatório</p>
               <h3 className="landing-headline text-2xl">Concórdia 0 × 3 Itajaí</h3>
-              <p className="text-sm text-zinc-400">
-                Análise experimental. Finalizações 35–19, escanteios 5–2, faltas 3–6, gols 0–3.
-              </p>
+              <ul className="grid sm:grid-cols-2 gap-2 text-sm text-zinc-300">
+                {REPORT_PREVIEW_ITEMS.map((item) => (
+                  <li key={item} className="border border-zinc-800 bg-black px-3 py-2">
+                    {item}
+                  </li>
+                ))}
+              </ul>
               <button
                 type="button"
                 data-testid="pdf-preview-button"
                 onClick={() => {
                   setPdfOpen(true);
-                  trackWhatsAppLandingEvent('pdf_preview', { example: 'concordia-itajai' });
+                  trackWhatsAppLandingEvent('scout_whatsapp_pdf_preview', { example: 'concordia-itajai' });
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#00f0ff] text-black text-sm font-semibold rounded-lg"
               >
@@ -474,9 +501,11 @@ export const WhatsAppLandingPage: React.FC = () => {
               </button>
               {pdfOpen ? (
                 <div className="border border-zinc-800 bg-black p-4 text-sm text-zinc-300 space-y-2" role="region" aria-label="Prévia do relatório">
-                  <p>1. Placar e contexto do jogo.</p>
-                  <p>2. Volume de finalizações contra o resultado.</p>
-                  <p>3. Ponto para o treino seguinte: proteger o corredor sob pressão alta.</p>
+                  <p>Placar: Concórdia 0 × 3 Itajaí.</p>
+                  <p>Estatísticas e gráficos: finalizações 35–19, escanteios 5–2, faltas 3–6, gols 0–3.</p>
+                  <p>Momento importante e minutagem: gol de cobertura em 1:28:39.</p>
+                  <p>Análise tática: recomposição atrasada depois da perda.</p>
+                  <p>Recomendações e exercícios: treino da recomposição, com adaptação para 8 jogadores e 20 minutos.</p>
                 </div>
               ) : null}
             </div>
@@ -487,20 +516,26 @@ export const WhatsAppLandingPage: React.FC = () => {
           <div className="max-w-4xl mx-auto">
             <SectionHeading
               eyebrow="Do jogo ao treino"
-              title="8 jogadores, 20 minutos, pressão alta"
-              subtitle="Adaptação de exemplo a partir da leitura da partida. Não cria compromisso na agenda."
+              title="A conversa continua depois do relatório"
+              subtitle="Montar o treino da recomposição, adaptar para oito jogadores e vinte minutos, e adaptar de novo se o adversário pressionar alto."
             />
-            <ol className="space-y-3">
-              {TRAINING_BLOCKS.map((block) => (
-                <li key={block.ordem} className="border border-zinc-800 bg-black p-5 flex flex-col sm:flex-row sm:items-center gap-3">
-                  <span className="text-[#00f0ff] font-semibold w-16">{block.duracao}</span>
-                  <div>
-                    <p className="text-white font-semibold">{block.titulo}</p>
-                    <p className="text-sm text-zinc-400">{block.descricao}</p>
-                  </div>
-                </li>
+            <div className="border border-zinc-800 bg-black p-5 md:p-8 space-y-3" data-testid="training-chat">
+              {TRAINING_CHAT.map((step, index) => (
+                <div
+                  key={`${step.side}-${index}`}
+                  className={
+                    step.side === 'out'
+                      ? 'ml-8 rounded-2xl rounded-br-sm bg-zinc-800 px-4 py-3 text-sm'
+                      : 'mr-8 rounded-2xl rounded-bl-sm border border-[#00f0ff]/25 bg-zinc-950 px-4 py-3 text-sm text-zinc-300'
+                  }
+                >
+                  {step.text}
+                </div>
               ))}
-            </ol>
+              <p className="text-[11px] text-zinc-500 text-center pt-2">
+                Demonstração ilustrativa. Sem IA real nesta tela.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -508,9 +543,21 @@ export const WhatsAppLandingPage: React.FC = () => {
           <div className="max-w-6xl mx-auto space-y-10">
             <SectionHeading
               eyebrow="Aplicativo"
-              title="A experiência completa na plataforma"
-              subtitle="O WhatsApp abre a conversa. No Scout21 a comissão revisa lances, gráficos e a rotina da equipe."
+              title="Comece pelo WhatsApp. Acompanhe toda a temporada no Scout21."
+              subtitle="O WhatsApp abre a conversa. No Scout21 a comissão acompanha o elenco, os jogos e a temporada."
             />
+            <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3" data-testid="platform-features">
+              {PLATFORM_FEATURES.map((feature) => (
+                <li key={feature.label} className="border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-200">
+                  {feature.label}
+                  {feature.status ? (
+                    <span className="ml-2 text-[11px] uppercase tracking-wider text-amber-200/80">
+                      {feature.status}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
             <div className="grid md:grid-cols-2 gap-8">
               <ScreenshotFrame
                 src="/shots/dados-do-jogo.png"
@@ -565,7 +612,9 @@ export const WhatsAppLandingPage: React.FC = () => {
 
         <section id="cta-demo" className="py-20 md:py-28 px-4 md:px-8">
           <div className="max-w-3xl mx-auto text-center space-y-6">
-            <h2 className="landing-headline text-3xl md:text-5xl">Experimente com um jogo da sua equipe</h2>
+            <h2 className="landing-headline text-3xl md:text-5xl">
+              O próximo jogo pode começar a ser preparado hoje.
+            </h2>
             <p className="text-zinc-400">
               O botão registra o clique. A conversa só inicia de verdade quando o servidor confirmar.
             </p>
@@ -576,7 +625,7 @@ export const WhatsAppLandingPage: React.FC = () => {
               className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-[#00f0ff] hover:bg-[#00d4e6] text-black font-semibold rounded-xl"
             >
               <WhatsAppIcon className="w-5 h-5" />
-              Experimentar pelo WhatsApp
+              Quero analisar meu jogo pelo WhatsApp
             </a>
             {demoNotice ? (
               <div
@@ -615,10 +664,12 @@ export const WhatsAppLandingPage: React.FC = () => {
           href={liveHref ?? '#cta-demo'}
           onClick={onCta('floating')}
           data-testid="whatsapp-cta-floating"
-          className="md:hidden fixed bottom-4 left-4 right-4 z-40 flex items-center justify-center gap-2 rounded-xl bg-[#00f0ff] text-black font-semibold py-3.5 shadow-lg"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-center gap-2 bg-black/95 border-t border-zinc-800 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-          <WhatsAppIcon className="w-5 h-5" />
-          Experimentar pelo WhatsApp
+          <span className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#00f0ff] text-black font-semibold py-3.5 shadow-lg">
+            <WhatsAppIcon className="w-5 h-5" />
+            Quero analisar meu jogo pelo WhatsApp
+          </span>
         </a>
       ) : null}
     </div>

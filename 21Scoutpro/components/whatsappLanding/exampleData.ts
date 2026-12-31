@@ -8,6 +8,8 @@ export const EXAMPLE_MATCH = {
   label: 'Análise experimental',
   disclaimer:
     'Análise experimental de um jogo. Concórdia e Itajaí não são apresentados como clientes e não endossam o Scout21.',
+  goalNote:
+    'No lance de 1:28:39, o goleiro adversário marcou por cobertura antes da recomposição do Concórdia.',
 } as const;
 
 export const EXAMPLE_STATS = [
@@ -25,69 +27,183 @@ export const EXAMPLE_VIDEO = {
   goalAt: '1:28:39',
 } as const;
 
-export const DEMO_QUESTIONS = [
+export const PHONE_DEMO_STEPS = [
   {
-    id: 'placar',
-    q: 'Qual foi o placar?',
-    a: 'Concórdia 0 × 3 Itajaí. Os três gols do exemplo entram como gols sofridos na leitura experimental.',
+    side: 'out' as const,
+    text: 'Envio do link: youtube.com/watch?v=QxCDgDSb2pk',
   },
   {
-    id: 'finalizacoes',
-    q: 'Quem finalizou mais?',
-    a: 'No recorte do exemplo, Concórdia soma 35 finalizações e Itajaí 19. Volume alto de finalização não virou gol para o mandante.',
+    side: 'in' as const,
+    text: 'Recebi o jogo. Vou montar a análise.',
   },
   {
-    id: 'escanteios',
-    q: 'Como ficaram escanteios e faltas?',
-    a: 'Escanteios 5–2 para Concórdia. Faltas 3–6, com mais infrações do Itajaí neste recorte.',
+    side: 'in' as const,
+    text: 'Processando placar, estatísticas e lances.',
   },
   {
-    id: 'treino',
-    q: 'Dá para montar o treino de amanhã?',
-    a: 'Sim, no exemplo: 8 jogadores, 20 minutos, pressão alta. Ativação, saída sob pressão e jogo condicionado.',
+    side: 'in' as const,
+    text: 'Relatório: Concórdia 0 × 3 Itajaí. Finalizações 35–19.',
+  },
+  {
+    side: 'in' as const,
+    text: 'Problema tático: cobertura em 1:28:39 antes da recomposição.',
+  },
+  {
+    side: 'in' as const,
+    text: 'Treino: recomposição, 8 jogadores, 20 minutos.',
   },
 ] as const;
 
-export const TRAINING_BLOCKS = [
-  { ordem: 1, titulo: 'Ativação', duracao: '4 min', descricao: 'Rondo 4x2 em espaço curto.' },
+export const HOW_IT_WORKS_STEPS = [
   {
-    ordem: 2,
-    titulo: 'Saída sob pressão',
-    duracao: '10 min',
-    descricao: 'Goleiro + 3 contra 3, alvo no lado contrário.',
+    n: '01',
+    t: 'Envie o jogo.',
+    d: 'Mande o link do jogo pelo WhatsApp. A conversa começa sem formulário longo.',
   },
   {
-    ordem: 3,
-    titulo: 'Jogo condicionado',
-    duracao: '6 min',
-    descricao: '4x4 com ponto extra se recuperar a bola em 5 segundos.',
+    n: '02',
+    t: 'Receba sua análise.',
+    d: 'Receba o relatório com placar, estatísticas, gráficos, o momento decisivo e a leitura tática.',
   },
+  {
+    n: '03',
+    t: 'Converse com o Scout21.',
+    d: 'Pergunte sobre o jogo, peça o treino da equipe e continue a conversa no WhatsApp.',
+  },
+] as const;
+
+export const DEMO_QUESTIONS = [
+  {
+    id: 'defesa',
+    q: 'Onde estamos errando defensivamente?',
+    a: 'Demonstração: no exemplo, o gol de cobertura em 1:28:39 acontece antes da recomposição do Concórdia. A leitura aponta atraso para fechar o corredor depois da perda.',
+  },
+  {
+    id: 'decisivo',
+    q: 'Qual foi o momento decisivo?',
+    a: 'Demonstração: o lance de 1:28:39. O goleiro adversário marcou por cobertura antes da recomposição do Concórdia. Esse gol abre o 0 × 3 do exemplo.',
+  },
+  {
+    id: 'saida',
+    q: 'Como melhorar nossa saída de pressão?',
+    a: 'Demonstração: no recorte, o volume de finalização do Concórdia (35–19) não virou gol. A saída precisa de linha de passe curta e apoio do goleiro quando o adversário sobe.',
+  },
+  {
+    id: 'amanha',
+    q: 'O que treinar amanhã?',
+    a: 'Demonstração: treino da recomposição depois da perda, com retorno rápido ao corredor central e cobertura do goleiro.',
+  },
+  {
+    id: 'oito',
+    q: 'Tenho apenas oito jogadores, como adaptar?',
+    a: 'Demonstração: adaptar o mesmo tema para 8 jogadores e 20 minutos — ativação curta, saída sob pressão e jogo condicionado.',
+  },
+  {
+    id: 'evolucao',
+    q: 'Estamos evoluindo nos últimos jogos?',
+    a: 'Demonstração: esta página mostra um jogo só. A comparação entre partidas fica para a conversa e para o histórico no Scout21, quando houver mais de um jogo.',
+  },
+] as const;
+
+export const TRAINING_CHAT = [
+  {
+    side: 'out' as const,
+    text: 'Monte o treino da recomposição a partir desse gol de cobertura.',
+  },
+  {
+    side: 'in' as const,
+    text: 'Treino da recomposição: perda, retorno ao corredor e cobertura do espaço que o goleiro atacou.',
+  },
+  {
+    side: 'out' as const,
+    text: 'Tenho só oito jogadores e vinte minutos.',
+  },
+  {
+    side: 'in' as const,
+    text: 'Adaptação: 8 jogadores, 20 minutos. Ativação 4 min, saída sob pressão 10 min, jogo condicionado 6 min.',
+  },
+  {
+    side: 'out' as const,
+    text: 'E se o adversário pressionar alto?',
+  },
+  {
+    side: 'in' as const,
+    text: 'Nova adaptação: encurtar a saída, goleiro como linha de passe e ponto extra se recuperar a bola em 5 segundos.',
+  },
+] as const;
+
+export const REPORT_PREVIEW_ITEMS = [
+  'Placar',
+  'Estatísticas',
+  'Gráficos',
+  'Momentos importantes',
+  'Minutagem',
+  'Análise tática',
+  'Recomendações',
+  'Exercícios',
+] as const;
+
+export const PLATFORM_FEATURES = [
+  { label: 'Gestão do elenco', homologacao: false, status: null },
+  { label: 'Histórico', homologacao: false, status: null },
+  { label: 'Scout coletivo', homologacao: false, status: null },
+  { label: 'Scout individual', homologacao: true, status: 'Em breve' },
+  { label: 'Planejamento semanal', homologacao: false, status: null },
+  { label: 'Ranking', homologacao: false, status: null },
+  { label: 'Gráficos', homologacao: false, status: null },
+  { label: 'Monitoramento fisiológico', homologacao: false, status: null },
+  { label: 'Relatórios', homologacao: false, status: null },
+  { label: 'Assistente integrado', homologacao: true, status: 'Em homologação' },
 ] as const;
 
 export const FAQ_ITEMS = [
   {
-    q: 'Como começo a experimentar?',
-    a: 'Pelo botão Experimentar pelo WhatsApp. Nesta página o envio real está desativado: você vê a demonstração. As condições aparecem no atendimento.',
+    q: 'Preciso instalar algum aplicativo?',
+    a: 'A conversa começa no WhatsApp. O aplicativo Scout21 entra depois, se você quiser acompanhar a temporada. As condições aparecem no atendimento.',
   },
   {
-    q: 'Preciso preencher um formulário longo?',
-    a: 'Não. O objetivo é iniciar a conversa. O atendimento conduz ao cadastro, à análise e ao aplicativo.',
+    q: 'Posso enviar um link do YouTube?',
+    a: 'Sim. A proposta desta página é enviar o link do jogo. O exemplo usa thumbnail e link, sem reproduzir o vídeo sozinho.',
   },
   {
-    q: 'Concórdia e Itajaí são clientes?',
-    a: 'Não. O placar e os números entram como análise experimental de um jogo. Não há endosso dos clubes.',
-  },
-  {
-    q: 'Quais são o prazo, o preço e a franquia?',
-    a: 'As condições aparecem no atendimento. Aguardando decisão comercial.',
+    q: 'Posso analisar jogos dos adversários?',
+    a: 'O atendimento pode receber o jogo que você quiser analisar. As condições aparecem no atendimento.',
     pending: true,
   },
   {
-    q: 'O clique no botão já inicia a conversa?',
-    a: 'O clique registra a intenção de contato. A conversa só conta como iniciada quando o servidor confirma.',
+    q: 'Preciso ter uma conta?',
+    a: 'O atendimento conduz ao cadastro quando for necessário. As condições aparecem no atendimento.',
+    pending: true,
   },
   {
-    q: 'O vídeo do jogo abre sozinho?',
-    a: 'Não. Há um link e uma thumbnail com crédito. A página não reproduz o YouTube automaticamente.',
+    q: 'Como recebo o relatório?',
+    a: 'Pelo WhatsApp, depois da análise. A prévia desta página mostra placar, estatísticas, gráficos, momentos importantes, minutagem, análise tática, recomendações e exercícios.',
+  },
+  {
+    q: 'Posso conversar sobre o jogo depois?',
+    a: 'Sim. A conversa continua: você pode perguntar sobre o jogo, o problema tático e o treino.',
+  },
+  {
+    q: 'Como funciona a integração com o Scout21?',
+    a: 'A conversa começa no WhatsApp. No Scout21 a comissão acompanha elenco, jogos e a temporada. O assistente integrado está em homologação.',
+  },
+  {
+    q: 'Quanto tempo demora uma análise?',
+    a: 'As condições aparecem no atendimento.',
+    pending: true,
+  },
+  {
+    q: 'Posso utilizar com categorias de base?',
+    a: 'As condições aparecem no atendimento.',
+    pending: true,
+  },
+  {
+    q: 'Como meus dados são protegidos?',
+    a: 'Os dados seguem a política de privacidade do Scout21. Esta página não pede cadastro longo nem envia mensagem real enquanto o link estiver desligado.',
+  },
+  {
+    q: 'Existe um período de experimentação?',
+    a: 'As condições aparecem no atendimento.',
+    pending: true,
   },
 ] as const;
