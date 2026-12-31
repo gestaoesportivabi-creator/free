@@ -25,6 +25,8 @@ interface ScreenshotFrameProps {
   label?: string;
   /** Recorta a altura para focar no topo da tela, evitando faixas vazias. */
   maxAspect?: string;
+  /** Mantém o brilho dentro da moldura, sem vazar para fora da viewport. */
+  containGlow?: boolean;
 }
 
 const TrafficLights: React.FC = () => (
@@ -44,6 +46,7 @@ export const ScreenshotFrame: React.FC<ScreenshotFrameProps> = ({
   variant = 'browser',
   label,
   maxAspect,
+  containGlow = false,
 }) => {
   const img = (
     <img
@@ -67,7 +70,7 @@ export const ScreenshotFrame: React.FC<ScreenshotFrameProps> = ({
       {/* Brilho ciano por baixo — dá profundidade sem competir com a imagem. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-[#00f0ff]/[0.07] blur-3xl"
+        className={`pointer-events-none absolute rounded-[2rem] bg-[#00f0ff]/[0.07] blur-3xl ${containGlow ? 'inset-0' : '-inset-6'}`}
       />
 
       <div className="relative rounded-xl overflow-hidden border border-zinc-700/70 bg-zinc-950 shadow-[0_28px_70px_-20px_rgba(0,0,0,0.95)] ring-1 ring-white/[0.04]">

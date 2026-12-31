@@ -7,12 +7,10 @@ import { scrollToSection } from '../landing/shared/scroll';
 import { hasAnalyticsConsent } from '../../utils/analytics';
 import {
   WHATSAPP_LANDING_IDENTIFIER,
-  WHATSAPP_LANDING_PATH,
   buildWhatsAppLandingHref,
   buildWhatsAppLandingMessage,
   captureWhatsAppLandingUtm,
   ctaAvailabilityCopy,
-  encodeWhatsAppText,
   readVisualStateFromSearch,
   resolveWhatsAppLandingState,
   type WhatsAppLandingResolved,
@@ -70,7 +68,6 @@ export const WhatsAppLandingPage: React.FC = () => {
   const phoneChatRef = useRef<HTMLDivElement>(null);
 
   const message = useMemo(() => buildWhatsAppLandingMessage(utm), [utm]);
-  const encodedPreview = useMemo(() => encodeWhatsAppText(message), [message]);
   const liveHref = buildWhatsAppLandingHref({
     number: resolved.number,
     message,
@@ -178,7 +175,7 @@ export const WhatsAppLandingPage: React.FC = () => {
 
   return (
     <div
-      className={`landing-page min-h-screen bg-black text-white scroll-pb-40 ${showFloatingCta ? 'pb-40' : 'pb-8'} md:pb-0 md:scroll-pb-0`}
+      className={`landing-page min-h-screen max-w-full overflow-x-hidden bg-black text-white scroll-pb-40 ${showFloatingCta ? 'pb-40' : 'pb-8'} md:pb-0 md:scroll-pb-0`}
       data-testid="whatsapp-landing"
     >
       <a
@@ -562,16 +559,22 @@ export const WhatsAppLandingPage: React.FC = () => {
               ))}
             </ul>
             <div className="grid md:grid-cols-2 gap-8">
-              <ScreenshotFrame
-                src="/shots/dados-do-jogo.png"
-                alt="Tela de dados do jogo no Scout21"
-                label="scout21.com.br/dashboard"
-              />
-              <ScreenshotFrame
-                src="/shots/scout-coletivo.png"
-                alt="Scout coletivo no Scout21"
-                label="scout21.com.br/dashboard"
-              />
+              <div className="min-w-0 overflow-hidden">
+                <ScreenshotFrame
+                  src="/shots/dados-do-jogo.png"
+                  alt="Tela de dados do jogo no Scout21"
+                  label="scout21.com.br/dashboard"
+                  containGlow
+                />
+              </div>
+              <div className="min-w-0 overflow-hidden">
+                <ScreenshotFrame
+                  src="/shots/scout-coletivo.png"
+                  alt="Scout coletivo no Scout21"
+                  label="scout21.com.br/dashboard"
+                  containGlow
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -640,14 +643,14 @@ export const WhatsAppLandingPage: React.FC = () => {
                 <p className="text-xs text-zinc-500">
                   Identificador {WHATSAPP_LANDING_IDENTIFIER}. A mensagem inicial já está montada.
                 </p>
-                <span className="sr-only" data-testid="whatsapp-encoded-preview">
-                  {encodedPreview}
-                </span>
+                <p
+                  className="whitespace-pre-wrap break-words text-sm text-zinc-200"
+                  data-testid="whatsapp-message-preview"
+                >
+                  {message}
+                </p>
               </div>
             ) : null}
-            <p className="text-xs text-zinc-600">
-              Rota {WHATSAPP_LANDING_PATH}. Estado {resolved.state}. Ambiente {resolved.environment}.
-            </p>
           </div>
         </section>
       </main>
