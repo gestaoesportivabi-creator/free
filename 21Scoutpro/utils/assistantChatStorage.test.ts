@@ -85,4 +85,22 @@ describe('assistente — histórico local por usuário', () => {
       'Simulador Scout21: Mostre o elenco.',
     ]);
   });
+
+  it('pergunta repetida com seq reiniciado continua como turno novo', () => {
+    const cached = [
+      { id: 'turn-1-q', role: 'user' as const, content: 'Mostre o elenco.', createdAt: 1_000, seq: 1 },
+      { id: 'turn-1-a', role: 'assistant' as const, content: 'Simulador Scout21: Mostre o elenco.', createdAt: 1_000, seq: 1 },
+    ];
+    const repeated = [
+      { id: 'turn-1-q', role: 'user' as const, content: 'Mostre o elenco.', createdAt: 2_000, seq: 1 },
+      { id: 'turn-1-a', role: 'assistant' as const, content: 'Simulador Scout21: Mostre o elenco.', createdAt: 2_000, seq: 1 },
+    ];
+    const merged = resolveAssistantHistory(repeated, cached);
+    expect(merged).toHaveLength(4);
+    expect(merged.map((m) => m.createdAt)).toEqual([1_000, 1_000, 2_000, 2_000]);
+    expect(merged.filter((m) => m.role === 'user').map((m) => m.content)).toEqual([
+      'Mostre o elenco.',
+      'Mostre o elenco.',
+    ]);
+  });
 });

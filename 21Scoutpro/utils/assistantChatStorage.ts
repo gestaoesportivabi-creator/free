@@ -52,9 +52,16 @@ function cacheKey(userId: string, teamId: string) {
   return `${CACHE_PREFIX}${userId}:${teamId}`;
 }
 
+const LOCAL_FALLBACK_MATCH_MS = 120_000;
+
 function sameTurnMessage(cached: AssistantChatMessage, server: AssistantChatMessage): boolean {
   if (cached.role !== server.role || cached.content !== server.content) return false;
-  if (cached.seq != null && server.seq != null) return cached.seq === server.seq;
+  if (cached.seq != null && server.seq != null && cached.seq !== server.seq) return false;
+  if (cached.createdAt && server.createdAt && cached.createdAt !== server.createdAt) {
+    // Cópia local sem seq pode ter relógio do cliente. Turno com seq e horário diferente é outro envio.
+    if (cached.seq != null) return false;
+    if (Math.abs(cached.createdAt - server.createdAt) > LOCAL_FALLBACK_MATCH_MS) return false;
+  }
   return true;
 }
 

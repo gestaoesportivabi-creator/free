@@ -109,9 +109,9 @@ export function useAssistantChat(options?: {
       try {
         const answer = await askWebAssistant(teamId, trimmed, messageId, abortRef.current.signal);
         setStreamingPhase('streaming');
+        const beforeCount = userId && teamId ? loadAssistantServerCache(userId, teamId).length : 0;
         const loaded = await reloadHistory();
-        const lastUser = [...loaded].reverse().find((m) => m.role === 'user');
-        const alreadyThere = lastUser?.content === trimmed;
+        const alreadyThere = loaded.length > beforeCount;
         if (!alreadyThere) {
           const now = Date.now();
           persistMessages([
