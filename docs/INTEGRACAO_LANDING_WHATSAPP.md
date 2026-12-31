@@ -16,6 +16,7 @@ Arquivos principais:
 - `21Scoutpro/components/whatsappLanding/WhatsAppLandingPage.tsx`
 - `backend/src/routes/whatsappLanding.routes.ts`
 - `backend/src/services/whatsappLandingStatus.ts`
+- `backend/src/app.ts` — monta `/api/whatsapp-landing`
 
 ## Função do link
 
@@ -75,7 +76,7 @@ Padrão: `demo`, link real desligado, `authorized: false`.
 
 `testing` só vale com autorização validada no servidor.
 
-Se o GET falhar (preview sem a rota ainda publicada, rede), o frontend assume o padrão `demo` e mantém o link desligado.
+A rota já está no código deste SHA: `GET /api/whatsapp-landing/status` e `GET /api/whatsapp-landing/conversation-confirmation`, montadas em `backend/src/app.ts`. Se o GET falhar (rede ou preview ainda sem este SHA no ar), o frontend assume o padrão `demo` e mantém o link desligado.
 
 ## Eventos
 
@@ -107,7 +108,7 @@ Entram nos eventos GA4 desta landing e, quando o link real estiver autorizado, n
 
 ## Necessidades do backend
 
-Já entregue neste recorte, sem banco:
+Já entregue neste recorte, sem banco, e já montado em `backend/src/app.ts`:
 
 - `GET /api/whatsapp-landing/status`
 - `GET /api/whatsapp-landing/conversation-confirmation` → sempre `{ confirmed: false, conversation_started: false, reason: "backend_confirmation_unavailable" }`
@@ -180,7 +181,7 @@ Os passos 3 e 5 dependem da confirmação e do vínculo no servidor.
 - `scout_whatsapp_signup_completed` atribuído à origem `/whatsapp` com UTM no cadastro
 - `scout_whatsapp_app_conversion` depois do primeiro uso autenticado
 - Decisão comercial de prazo, preço, franquia e demais condições — a FAQ usa “as condições aparecem no atendimento” e marca “aguardando decisão comercial”
-- Preview da Vercel só recebe a rota `/api/whatsapp-landing` depois de um deploy futuro; até lá o frontend permanece em `demo`
+- Se o GET de `/api/whatsapp-landing` falhar, o frontend permanece em `demo` e o link real continua desligado
 
 ## Prévia visual
 
