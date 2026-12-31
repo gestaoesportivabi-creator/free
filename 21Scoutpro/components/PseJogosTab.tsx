@@ -111,7 +111,7 @@ export const PseJogosTab: React.FC<PseJogosTabProps> = ({ championshipMatches, p
           <Activity className="text-[#ccff00]" /> Evolução PSE (Jogos)
         </h2>
         <p className="text-zinc-500 text-xs font-bold mb-6">
-          Preencha a PSE (0-10) de cada atleta após os jogos. A média da equipe é calculada automaticamente e aparece no Monitoramento Fisiológico.
+          PSE é a Percepção Subjetiva de Esforço. A escala vai de 0 a 10: 0 é repouso e 10 é o esforço máximo. Preencha por atleta após os jogos. A média da equipe aparece no Monitoramento Fisiológico.
         </p>
 
         <div className="overflow-x-auto rounded-2xl border border-zinc-800">

@@ -39,7 +39,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
   }
 
   const youtubePrompt =
-    'Quero usar o YouTube Scout PRO: explique como colar um link do YouTube para extrair scout do meu time ou de um adversário.';
+    'Como funciona o envio de vídeo para análise? Esta conversa aceita só texto.';
 
   return (
     <div className="px-1 py-2 space-y-3">
@@ -61,8 +61,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#00f0ff]">YouTube Scout (PRO)</p>
             <p className="text-[14px] leading-relaxed text-zinc-300 mt-1">
-              Cole o link do YouTube de um jogo — do seu time ou de adversários — e extraio o scout:
-              escalação, gols, pontos fortes/fracos e insights táticos.
+              Esta conversa aceita só texto. Não cole link de vídeo aqui — o envio com URL é recusado.
             </p>
             {onSuggest && (
               <button
@@ -70,7 +69,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
                 onClick={() => onSuggest(youtubePrompt)}
                 className="mt-3 min-h-[44px] px-4 py-2 rounded-full border border-[#00f0ff]/40 text-sm font-medium text-[#00f0ff] hover:bg-[#00f0ff]/15 transition-colors"
               >
-                Colar link do YouTube
+                Como funciona o envio de vídeo
               </button>
             )}
           </div>

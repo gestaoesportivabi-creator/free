@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "data": {
+    "jogos": [
+      {
+        "id": "44444444-4444-4444-8444-444444444444",
+        "adversario": "Itajaí",
+        "data": "2026-11-23",
+        "gols_pro": 0,
+        "gols_contra": 3
+      }
+    ],
+    "treinos": [
+      {
+        "objetivo": "Reagir ao gol sofrido sob pressão alta",
+        "duracao_min": 20,
+        "participantes": 8,
+        "agendado": false
+      }
+    ]
+  }
+}

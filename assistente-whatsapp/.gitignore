@@ -1,0 +1,9 @@
+.env
+kaggle.json
+*.kaggle.json
+.modal.toml
+modal.toml
+__pycache__/
+*.pyc
+resultados/*
+!resultados/README.md

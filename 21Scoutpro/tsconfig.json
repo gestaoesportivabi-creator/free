@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["unit", "**/*.test.ts"]
+  "exclude": ["unit", "**/*.test.ts", "**/*.test.tsx"]
 }

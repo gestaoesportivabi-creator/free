@@ -57,6 +57,23 @@ describe('selo do calendário', () => {
         teamStats: zeroStats,
         lineup: { clockSnapshot: { state: 'PAUSADO' } },
       })
+    ).toBe('disponivel');
+    expect(
+      calendarBadgeForSavedMatch({
+        status: 'em_andamento',
+        postMatchEventCount: 1,
+        playerStats: {},
+        teamStats: zeroStats,
+        lineup: { clockSnapshot: { state: 'PAUSADO' } },
+      })
+    ).toBe('incompleto');
+    expect(
+      calendarBadgeForSavedMatch({
+        status: 'em_andamento',
+        playerStats: {},
+        teamStats: zeroStats,
+        lineup: { clockSnapshot: { state: 'PRIMEIRO_TEMPO', isRunning: true } },
+      })
     ).toBe('incompleto');
     expect(
       calendarBadgeForSavedMatch({

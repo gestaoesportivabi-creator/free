@@ -22,11 +22,30 @@ export function omitUnhydratedEventLog(
 }
 
 /** A listagem não traz o array. Quem precisa da fita busca getById. */
-export function matchNeedsEventLogFetch(match: Pick<MatchRecord, 'id' | 'postMatchEventLog' | 'postMatchEventCount'>): boolean {
+export function matchNeedsEventLogFetch(
+  match: Pick<MatchRecord, 'id' | 'postMatchEventLog' | 'postMatchEventCount' | 'goalsFor' | 'goalsAgainst'>,
+): boolean {
   const id = match.id != null ? String(match.id) : '';
   if (!isPersistedServerMatchId(id)) return false;
-  if (Array.isArray(match.postMatchEventLog)) return false;
-  return (match.postMatchEventCount ?? 0) > 0;
+  const count = match.postMatchEventCount ?? 0;
+  const goals = (match.goalsFor ?? 0) + (match.goalsAgainst ?? 0);
+  if (Array.isArray(match.postMatchEventLog)) {
+    // Array vazio com contagem ou placar de gol ainda não é a fita. Busca o detalhe.
+    if (match.postMatchEventLog.length === 0 && (count > 0 || goals > 0)) return true;
+    if (count > match.postMatchEventLog.length) return true;
+    return false;
+  }
+  return count > 0 || goals > 0;
+}
+
+/** A lista de gols ainda não pode dizer que não houve gol nosso. */
+export function ourGoalsStillPending(
+  match: Pick<MatchRecord, 'id' | 'postMatchEventLog' | 'postMatchEventCount' | 'goalsFor' | 'goalsAgainst'>,
+  eventLogLoading: boolean,
+): boolean {
+  if (eventLogLoading || matchNeedsEventLogFetch(match)) return true;
+  if (!Array.isArray(match.postMatchEventLog)) return true;
+  return false;
 }
 
 /** Junta o detalhe (log + tempos de gol) sem perder campos só da lista, como a meta de desarmes. */

@@ -373,11 +373,11 @@ export const PostMatchCollectionSheet: React.FC<PostMatchCollectionSheetProps> =
 
   return (
     <div className="space-y-6 animate-fade-in pb-12">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
           Planilha pós-jogo
         </h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onBack}
@@ -412,7 +412,7 @@ export const PostMatchCollectionSheet: React.FC<PostMatchCollectionSheetProps> =
         <div className="p-4 border-b border-zinc-800">
           <p className="text-zinc-400 text-xs font-bold uppercase mb-3">Inserir evento</p>
           <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[100px]">
+            <div className="w-full min-w-0 sm:min-w-[100px] sm:w-auto">
               <label className="block text-[10px] text-zinc-500 uppercase font-bold mb-1">Tempo no jogo (apenas números)</label>
               <input
                 type="text"
@@ -423,7 +423,7 @@ export const PostMatchCollectionSheet: React.FC<PostMatchCollectionSheetProps> =
                 className="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-white text-xs outline-none focus:border-[#00f0ff] font-mono tabular-nums"
               />
             </div>
-            <div className="min-w-[180px]">
+            <div className="w-full min-w-0 sm:min-w-[180px] sm:flex-1">
               <label className="block text-[10px] text-zinc-500 uppercase font-bold mb-1">Jogador</label>
               <select
                 value={formData.playerId}
@@ -438,7 +438,7 @@ export const PostMatchCollectionSheet: React.FC<PostMatchCollectionSheetProps> =
                 ))}
               </select>
             </div>
-            <div className="min-w-[200px]">
+            <div className="w-full min-w-0 sm:min-w-[200px] sm:flex-1">
               <label className="block text-[10px] text-zinc-500 uppercase font-bold mb-1">Ação</label>
               <select
                 value={formData.action}
@@ -501,7 +501,7 @@ export const PostMatchCollectionSheet: React.FC<PostMatchCollectionSheetProps> =
                       <button
                         type="button"
                         onClick={() => removeEvent(evt.id)}
-                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 border border-zinc-700 hover:border-red-500 text-zinc-400 hover:text-red-400 transition-colors"
+                        className="min-h-[44px] min-w-[44px] p-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 border border-zinc-700 hover:border-red-500 text-zinc-400 hover:text-red-400 transition-colors"
                         title="Remover evento"
                       >
                         <Trash2 size={14} />

@@ -1,0 +1,10 @@
+{
+  "sucesso": false,
+  "erro": {
+    "codigo": "idempotencia_conflito",
+    "mensagem": "A mesma Idempotency-Key foi reenviada com corpo diferente.",
+    "recuperavel": false,
+    "trace_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "http": 409
+  }
+}

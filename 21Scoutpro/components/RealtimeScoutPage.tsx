@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { MatchScoutingWindow } from './MatchScoutingWindow';
 import { MatchRecord, Player, Team } from '../types';
 import { MatchType } from './MatchTypeModal';
-import { championshipMatchesApi, matchesApi } from '../services/api';
+import { championshipMatchesApi, matchesApi, teamsApi } from '../services/api';
+import { readStoredTeamDisplayName, teamsNeedNameLookup } from '../utils/liveTeamName';
 import { upsertMatchRecord } from '../utils/matchUpsert';
 import {
   SAVE_UNCONFIRMED_MESSAGE,
   isUnconfirmedSaveError,
   verifyPostMatchEventLog,
+  warnIfEventLogUnverified,
 } from '../utils/verifyPostMatchEventLog';
 import { isEmptyUnionEventLogError } from '../utils/eventLogConflict';
 import {
@@ -15,8 +17,11 @@ import {
   OPEN_MATCH_ANALYSIS_KEY,
   markKeepSessionAfterFinalize,
 } from '../utils/openMatchAnalysis';
-import { performFinalizeNavigation } from '../utils/sessionRestore';
-import { exitLiveScoutToDashboard, shouldClearExplicitStartOnLeave } from '../utils/liveScoutExit';
+import {
+  exitLiveScoutToDashboard,
+  finalizeLiveScoutToDashboard,
+  retainScoutProgressOnLeave,
+} from '../utils/liveScoutExit';
 import { isTrialExpiredSaveError } from '../utils/trialExpiredSave';
 import { stashFinalizedMatch } from '../utils/finalizedMatchHandoff';
 import { readKickoffTime, resolveRealtimeOpenTarget } from '../utils/reopenRealtimeCollection';
@@ -54,14 +59,22 @@ interface RealtimeScoutData {
   matchType: MatchType;
   extraTimeMinutes: number;
   selectedPlayerIds?: string[];
+  lineup?: {
+    players: string[];
+    bench: string[];
+    ballPossessionStart: 'us' | 'opponent';
+    selectedPlayerIds?: string[];
+  };
   /** Gravado só por Iniciar Scout / Confirmar e Iniciar. Reabrir pelo calendário não traz esta marca. */
   explicitStart?: boolean;
 }
 
-export const RealtimeScoutPage: React.FC<{
-  /** Mesma aba: router da App, sem `location.assign` / reload. */
-  onSoftNavigateDashboard?: () => void;
-}> = ({ onSoftNavigateDashboard }) => {
+export type RealtimeScoutPageProps = {
+  /** Router da App. Obrigatório: sem ele a saída cai no assign de /dashboard. */
+  onSoftNavigateDashboard: () => void;
+};
+
+export const RealtimeScoutPage: React.FC<RealtimeScoutPageProps> = ({ onSoftNavigateDashboard }) => {
   const [scoutData, setScoutData] = useState<RealtimeScoutData | null>(null);
   const [match, setMatch] = useState<MatchRecord | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -80,6 +93,27 @@ export const RealtimeScoutPage: React.FC<{
         }
 
         const data: RealtimeScoutData = JSON.parse(storedData);
+        if (teamsNeedNameLookup(data.teams)) {
+          try {
+            const fetchedTeams = await teamsApi.getAll();
+            if (Array.isArray(fetchedTeams) && fetchedTeams.length > 0) {
+              data.teams = fetchedTeams as Team[];
+            }
+          } catch {
+            /* o nome gravado nas configurações ainda pode completar o placar */
+          }
+          if (teamsNeedNameLookup(data.teams)) {
+            const storedName = readStoredTeamDisplayName();
+            if (storedName) {
+              data.teams = [{ id: 'local-team', nome: storedName, tecnicoId: '', createdAt: '' }];
+            }
+          }
+          try {
+            localStorage.setItem('realtimeScoutData', JSON.stringify({ ...data, teams: data.teams }));
+          } catch {
+            /* a coleta segue com o nome já resolvido na memória */
+          }
+        }
         setScoutData(data);
 
         const locationFromPrep =
@@ -182,6 +216,23 @@ export const RealtimeScoutPage: React.FC<{
         }
 
         const storedSquad = Array.isArray(data.selectedPlayerIds) ? data.selectedPlayerIds : [];
+        const storedLineup = data.lineup;
+        const matchHasCourt = (matchRecord.lineup?.players?.filter(Boolean).length ?? 0) === 5
+          && Boolean(matchRecord.lineup?.ballPossessionStart);
+        const storedHasCourt = (storedLineup?.players?.filter(Boolean).length ?? 0) === 5
+          && Boolean(storedLineup?.ballPossessionStart);
+        if (!matchHasCourt && storedHasCourt && storedLineup) {
+          matchRecord = {
+            ...matchRecord,
+            lineup: {
+              players: storedLineup.players,
+              bench: storedLineup.bench ?? [],
+              selectedPlayerIds: storedLineup.selectedPlayerIds ?? storedSquad,
+              ballPossessionStart: storedLineup.ballPossessionStart,
+              clockSnapshot: matchRecord.lineup?.clockSnapshot,
+            },
+          };
+        }
         const lineupSquad = matchRecord.lineup?.selectedPlayerIds?.length
           || matchRecord.lineup?.players?.length;
         const reopenMatch = lineupSquad || storedSquad.length === 0
@@ -209,10 +260,11 @@ export const RealtimeScoutPage: React.FC<{
           localStorage.removeItem('realtimeScoutData');
           exitLiveScoutToDashboard({
             hasLiveOpener: false,
-            pushState: (url) => window.history.pushState({}, '', url),
+            pushState: () => {},
             assign: (url) => window.location.assign(url),
             close: () => window.close(),
             onSoftNavigateDashboard,
+            clockSnapshot: reopenMatch.lineup?.clockSnapshot,
           });
           return;
         }
@@ -249,9 +301,7 @@ export const RealtimeScoutPage: React.FC<{
   }, []);
 
   const exitRealtimeScout = () => {
-    if (shouldClearExplicitStartOnLeave()) {
-      clearExplicitScoutStart();
-    }
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     localStorage.removeItem('realtimeScoutData');
     if (window.opener && !window.opener.closed) {
       window.close();
@@ -259,10 +309,11 @@ export const RealtimeScoutPage: React.FC<{
     }
     exitLiveScoutToDashboard({
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
+      pushState: () => {},
       assign: (url) => window.location.assign(url),
       close: () => window.close(),
       onSoftNavigateDashboard,
+      clockSnapshot: match?.lineup?.clockSnapshot,
     });
   };
 
@@ -281,8 +332,7 @@ export const RealtimeScoutPage: React.FC<{
   const handoffToDashboardAnalysis = (finalizedId: string) => {
     stashOpenMatchAnalysis(finalizedId);
     markKeepSessionAfterFinalize();
-    // Only clear scout bootstrap payload — never touch `token` / `user`.
-    clearExplicitScoutStart();
+    retainScoutProgressOnLeave(match?.lineup?.clockSnapshot);
     localStorage.removeItem('realtimeScoutData');
     if (window.opener && !window.opener.closed) {
       try {
@@ -301,13 +351,15 @@ export const RealtimeScoutPage: React.FC<{
         /* fall through to same-tab dashboard */
       }
     }
-    // Soft navigation — reload via location.assign remontava o App e caía em /login.
-    performFinalizeNavigation({
+    // Router da App. Sem ele, assign('/dashboard') depois de guardar relógio e início.
+    finalizeLiveScoutToDashboard({
+      matchId: finalizedId,
       hasLiveOpener: false,
-      pushState: (url) => window.history.pushState({}, '', url),
+      pushState: () => {},
       assign: (url) => window.location.assign(url),
       close: () => window.close(),
-      softRoute: onSoftNavigateDashboard,
+      onSoftNavigateDashboard,
+      clockSnapshot: match?.lineup?.clockSnapshot,
     });
   };
 
@@ -332,7 +384,7 @@ export const RealtimeScoutPage: React.FC<{
       const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
       const kept = verified.match;
       if (verified.status === 'unavailable') {
-        console.warn('GET de verificação da fita falhou; a coleta do PUT foi mantida.', kept.id);
+        warnIfEventLogUnverified(verified.status, kept, expectedLogLength, verified.reason);
       } else if (verified.status === 'shorter') {
         console.warn(
           `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,
@@ -438,11 +490,19 @@ export const RealtimeScoutPage: React.FC<{
   };
 
   if (isLoading) {
+    let openingLabel = 'Abrindo a coleta';
+    try {
+      const raw = localStorage.getItem('realtimeScoutData');
+      const parsed = raw ? JSON.parse(raw) as { opponent?: string } : null;
+      if (parsed?.opponent) openingLabel = `Abrindo a coleta contra ${parsed.opponent}`;
+    } catch {
+      /* ignore */
+    }
     return (
-      <div className="w-screen h-dvh min-h-dvh bg-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-[#00f0ff] text-2xl font-black uppercase mb-4">Carregando...</div>
-          <div className="text-zinc-400 text-sm">Preparando interface de coleta</div>
+      <div className="w-screen h-dvh min-h-dvh bg-zinc-950 flex items-center justify-center">
+        <div className="text-center max-w-md mx-4">
+          <div className="text-[#00f0ff] text-xl font-black uppercase mb-3">{openingLabel}</div>
+          <div className="text-zinc-400 text-sm">A preparação já definiu quem começa. Em seguida aparece a quadra.</div>
         </div>
       </div>
     );

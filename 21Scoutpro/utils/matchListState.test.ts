@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchRecord } from '../types';
 import { isPersistedServerMatchId } from './matchIds';
-import { matchNeedsEventLogFetch, mergeMatchWithEventLog, omitUnhydratedEventLog, replaceMatchInList } from './matchListState';
+import { matchNeedsEventLogFetch, mergeMatchWithEventLog, omitUnhydratedEventLog, ourGoalsStillPending, replaceMatchInList } from './matchListState';
 
 function match(partial: Partial<MatchRecord> & Pick<MatchRecord, 'id' | 'date'>): MatchRecord {
   return {
@@ -32,8 +32,26 @@ describe('matchListState', () => {
     expect(matchNeedsEventLogFetch(match({ id: 'abc', date: '2026-03-01', postMatchEventCount: 0 }))).toBe(false);
     expect(
       matchNeedsEventLogFetch(match({ id: 'abc', date: '2026-03-01', postMatchEventCount: 4, postMatchEventLog: [] }))
+    ).toBe(true);
+    expect(
+      matchNeedsEventLogFetch(match({ id: 'abc', date: '2026-03-01', goalsFor: 1, postMatchEventLog: [] }))
+    ).toBe(true);
+    expect(
+      matchNeedsEventLogFetch(match({ id: 'abc', date: '2026-03-01', postMatchEventCount: 0, postMatchEventLog: [] }))
     ).toBe(false);
     expect(matchNeedsEventLogFetch(match({ id: 'sched-1', date: '2026-03-01', postMatchEventCount: 3 }))).toBe(false);
+  });
+
+  it('não libera “nenhum gol nosso” enquanto a fita ainda não chegou', () => {
+    expect(ourGoalsStillPending(match({ id: 'abc', date: '2026-03-01', goalsFor: 1 }), false)).toBe(true);
+    expect(ourGoalsStillPending(match({ id: 'abc', date: '2026-03-01', goalsFor: 1, postMatchEventLog: [] }), false)).toBe(true);
+    expect(ourGoalsStillPending(match({
+      id: 'abc',
+      date: '2026-03-01',
+      goalsFor: 0,
+      postMatchEventCount: 0,
+      postMatchEventLog: [],
+    }), false)).toBe(false);
   });
 
   it('merge preserva meta da lista e traz o log do detalhe', () => {

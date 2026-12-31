@@ -35,6 +35,20 @@ function isEventRecord(value: unknown): value is EventRecord {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Prisma devolve Json como array. Linha antiga gravada como texto JSON ainda entra na união. */
+function readEventLogArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function eventId(value: unknown): string | null {
   if (!isEventRecord(value)) return null;
   const raw = value.id;
@@ -140,8 +154,8 @@ export function mergePostMatchEventLogs(
   receivedRaw: unknown,
   deletedEventIdsRaw?: unknown
 ): unknown[] {
-  const stored = Array.isArray(storedRaw) ? storedRaw : [];
-  const received = Array.isArray(receivedRaw) ? receivedRaw : [];
+  const stored = readEventLogArray(storedRaw);
+  const received = readEventLogArray(receivedRaw);
   const deleted = normalizeDeletedIds(deletedEventIdsRaw);
   const storedAfterDeletes =
     deleted.size === 0

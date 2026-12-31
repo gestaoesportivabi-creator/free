@@ -120,6 +120,18 @@ describe('status da partida depois de finalizar', () => {
 });
 
 describe('partida sem coleta não é incompleta', () => {
+  test('partida de 15/12 em andamento, sem lance e sem cronômetro, volta a disponível', () => {
+    assert.equal(
+      inferStatusFromData('em_andamento', { ...emptyMatch(), date: '2026-12-15', opponent: 'Rival QA Pre 15-12' }, {
+        collectionPhase: 1,
+        postMatchEventCount: 0,
+        postMatchEventLog: [],
+        lineup: { players: [], selectedPlayerIds: [] },
+      }),
+      'disponivel'
+    );
+  });
+
   test('em_andamento sem fita, sem relógio e sem estatística volta a disponível', () => {
     assert.equal(inferStatusFromData('em_andamento', emptyMatch()), 'disponivel');
     assert.equal(

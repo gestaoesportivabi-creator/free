@@ -1,3 +1,5 @@
+import type { ShotOriginZone } from './utils/shotCourtZones';
+
 // User Types
 export type UserRole = 'Treinador' | 'Preparador Físico' | 'Supervisor' | 'Diretor' | 'Atleta';
 
@@ -34,6 +36,10 @@ export interface ChampionshipMatch {
   competition: string; // Nome da competição
   location?: string; // Mandante/Visitante
   scoreTarget?: string; // Meta de desarmes esperada (texto livre)
+  /** Coleta já vinculada a este card da agenda. */
+  jogoId?: string | null;
+  /** Quando o card foi criado. Desempata dois jogos no mesmo horário. */
+  createdAt?: string;
 }
 
 export interface Championship {
@@ -203,8 +209,13 @@ export interface PostMatchEvent {
   playerName?: string;
   /** Nome do atleta que recebeu o passe (para passes) */
   passToPlayerName?: string;
-  /** Zona da quadra (AT ESQ, AT DIR, DF ESQ, DF DIR) */
+  /** Zona da quadra (AT ESQ, AT DIR, DF ESQ, DF DIR) — lateral e escanteio */
   zone?: 'AT_ESQ' | 'AT_DIR' | 'DF_ESQ' | 'DF_DIR';
+  /**
+   * Região da quadra no lance (área, 10 m, faixa, lateral, centro).
+   * Não reutiliza `zone`. Ausente em lances antigos.
+   */
+  shotOriginZone?: ShotOriginZone;
   /** ID do usuário que registrou a ação (auditoria) */
   recordedByUserId?: string;
   /** Nome do usuário que registrou a ação (auditoria) */
@@ -238,6 +249,12 @@ export interface PostMatchEvent {
    * ou sem barreira (a partir da 6ª falta acumulada dessa equipe no período).
    */
   freeKickWall?: 'withWall' | 'noWall';
+  /** Histórico da correção, no próprio lance, até existir `jogos_lances_edicoes`. */
+  corrections?: Array<{
+    at: string;
+    before: { type?: string; playerId?: string; playerName?: string; shotOriginZone?: string; time?: number; period?: string };
+    after: { type?: string; playerId?: string; playerName?: string; shotOriginZone?: string; time?: number; period?: string };
+  }>;
 }
 
 export interface TechnicalAnalysis {
@@ -339,6 +356,8 @@ export interface MatchRecord {
   videoUrl?: string;
   /** Status da partida para exibição e filtros */
   status?: 'encerrado' | 'em_andamento' | 'nao_executado' | 'disponivel';
+  /** Quando a coleta foi criada. Desempata o próximo jogo no mesmo horário. */
+  createdAt?: string;
   /**
    * Fase da coleta ao vivo / pós-jogo (metade em que os novos lances são registrados).
    * 0 = partida ainda não iniciada (só ao vivo, antes da escalação); 1 = 1º tempo; 2 = 2º tempo.

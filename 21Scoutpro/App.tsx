@@ -11,8 +11,15 @@ const LandingPage = React.lazy(() =>
 const JacksonPollock7Page = React.lazy(() =>
   import('./components/calculator/JacksonPollock7Page').then((m) => ({ default: m.JacksonPollock7Page }))
 );
+const ScoutVideoUpgradePage = React.lazy(() =>
+  import('./components/whatsappVideo/ScoutVideoUpgradePage').then((m) => ({
+    default: m.ScoutVideoUpgradePage,
+  }))
+);
 import { TrialBanner } from './components/TrialBanner';
 import { AppInitSkeleton } from './components/AppInitSkeleton';
+import { isLocalQuadraPreview, QuadraScoutPreview } from './components/liveScout/QuadraScoutPreview';
+import { ColetaMobilePreview, isLocalColetaPreview } from './components/liveScout/ColetaMobilePreview';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { authApi } from './services/api';
 import { useSubscription } from './hooks/useSubscription';
@@ -42,6 +49,7 @@ import { DashboardSquadAvailability } from './components/DashboardSquadAvailabil
 import { DashboardNextGameCard } from './components/DashboardNextGameCard';
 import { DashboardConditionCard } from './components/DashboardConditionCard';
 import { FirstMatchOnboarding } from './components/FirstMatchOnboarding';
+import { DashboardNewGame } from './components/DashboardNewGame';
 import { SPORT_CONFIGS } from './constants';
 import { BarChart3, Clock, Trophy, Ambulance, UserX, UserCheck, Menu, AlertTriangle, MessageCircle } from 'lucide-react';
 import { User, MatchRecord, Player, PhysicalAssessment, WeeklySchedule, StatTargets, PlayerTimeControl, Team, Championship, SubscriptionPlanName } from './types';
@@ -54,8 +62,11 @@ import { AthleteWellnessForm } from './components/athlete/AthleteWellnessForm';
 import { AthleteProfile } from './components/athlete/AthleteProfile';
 import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
+import { onSoftNavigateDashboard } from './utils/liveScoutExit';
+import { peekReturnToGameList } from './utils/finalizedMatchNav';
+import { isMatchAnalysisPath, matchAnalysisPath, matchIdFromAnalysisPath } from './utils/matchAnalysisRoute';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
-import { consumeFinalizedMatch, MATCHES_DIRTY_KEY } from './utils/finalizedMatchHandoff';
+import { analysisHandoffReady, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
 import { isAbortError, shouldClearSessionToken } from './utils/sessionRestore';
 import {
   isEmailNotVerifiedSaveError,
@@ -72,9 +83,11 @@ import {
   SAVE_UNCONFIRMED_MESSAGE,
   isUnconfirmedSaveError,
   verifyPostMatchEventLog,
+  warnIfEventLogUnverified,
 } from './utils/verifyPostMatchEventLog';
 import { isEmptyUnionEventLogError } from './utils/eventLogConflict';
 import { isMatchFinalizedForScout, saveLaterUi } from './utils/matchStatus';
+import { selectDashboardNextMatch } from './utils/dashboardNextMatch';
 import { replaceMatchInList } from './utils/matchListState';
 import type { LineupDraftRecord } from './utils/startingLineupDraft';
 import { rememberMatchDetail } from './utils/matchEventLog';
@@ -84,8 +97,11 @@ import type { BlogLang } from './blog/types';
 import { applyRouteMeta } from './utils/seo';
 import { track, trackPageView } from './utils/analytics';
 import { clearLegacyWellnessLocalStorage } from './utils/wellnessStaffData';
+import { userFacingError } from './utils/userFacingError';
 import { AssistantChatPage } from './components/assistant/AssistantChatPage';
+import { WhatsAppReviewPage } from './components/whatsapp/WhatsAppReviewPage';
 import { UsageGuidePage } from './components/guide/UsageGuidePage';
+import { REVISAO_WHATSAPP_PATH } from './utils/whatsappReview';
 
 const SLIDES = [
     {
@@ -167,7 +183,7 @@ const TAB_REQUIRED_RESOURCES: Record<string, string[]> = {
   guide: [],
   general: ['matches', 'players', 'championshipMatches'],
   individual: ['matches', 'players', 'timeControls'],
-  ranking: [],
+  ranking: ['players', 'matches'],
   physical: ['players', 'matches', 'schedules', 'championshipMatches'],
   'athletes-physio': ['players', 'assessments'],
   assessment: ['players', 'assessments'],
@@ -206,7 +222,13 @@ function isGuidePath(path?: string): boolean {
   return p === GUIDE_PATH;
 }
 
-function buildAppPath(activeTab: string, assistantOpen: boolean, guideSearch: string): string {
+function buildAppPath(
+  activeTab: string,
+  assistantOpen: boolean,
+  guideSearch: string,
+  whatsappReviewOpen = false,
+): string {
+  if (whatsappReviewOpen) return REVISAO_WHATSAPP_PATH;
   if (assistantOpen) return '/dashboard/assistente';
   if (activeTab === 'guide') {
     const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -238,6 +260,11 @@ function isAssistantPath(path?: string): boolean {
   return p === '/dashboard/assistente';
 }
 
+function isWhatsAppReviewPath(path?: string): boolean {
+  const p = path ?? normalizePathname();
+  return p === REVISAO_WHATSAPP_PATH;
+}
+
 function matchAuthEmailPath(p: string): { kind: AuthEmailActionKind; token: string } | null {
   const m = p.match(/^\/login\/(reset-password|magic-link|verify-email)$/);
   if (!m || typeof window === 'undefined') return null;
@@ -251,8 +278,10 @@ function isLoginRelatedPath(p: string): boolean {
     p === '/registro' ||
     p === '/register' ||
     p === '/dashboard' ||
+    isMatchAnalysisPath(p) ||
     p === GUIDE_PATH ||
     p === '/dashboard/assistente' ||
+    p === REVISAO_WHATSAPP_PATH ||
     matchAuthEmailPath(p) != null
   );
 }
@@ -275,7 +304,20 @@ function isCalculatorPath(p: string): boolean {
   return p === '/calculadoras/jackson-pollock-7-dobras' || p === '/calculadora/jackson-pollock-7-dobras';
 }
 
-type AppRoute = 'landing' | 'login' | 'app' | 'blog' | 'signup' | 'welcome' | 'legal' | 'calculator';
+function isScoutVideoPath(p: string): boolean {
+  return p === '/scout-21-video';
+}
+
+type AppRoute =
+  | 'landing'
+  | 'login'
+  | 'app'
+  | 'blog'
+  | 'signup'
+  | 'welcome'
+  | 'legal'
+  | 'calculator'
+  | 'scoutVideo';
 
 /** 1.º render alinhado à URL — evita cair na landing ao abrir /blog (SPA + Strict Mode). */
 function getInitialRouteFromPath(): AppRoute {
@@ -284,6 +326,7 @@ function getInitialRouteFromPath(): AppRoute {
   if (matchLegalPath(p)) return 'legal';
   if (isSignupPath(p)) return 'signup';
   if (isCalculatorPath(p)) return 'calculator';
+  if (isScoutVideoPath(p)) return 'scoutVideo';
   if (p === WELCOME_PATH) return 'welcome';
   if (isLoginRelatedPath(p)) {
     return 'login';
@@ -338,14 +381,25 @@ export default function App() {
   } = useSubscription(Boolean(currentUser) && !isAthleteUser);
 
   const [athleteProfile, setAthleteProfile] = useState<Record<string, unknown> | null>(null);
+  const [athletePortalLoading, setAthletePortalLoading] = useState(true);
+  const [athletePortalError, setAthletePortalError] = useState('');
   const [athleteToday, setAthleteToday] = useState<AthleteTodayData | null>(null);
 
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    if (matchIdFromAnalysisPath(window.location.pathname)) return 'table';
+    if (window.location.pathname === '/dashboard' && peekReturnToGameList()) return 'table';
+    return 'dashboard';
+  });
+  const [analysisMatchId, setAnalysisMatchId] = useState<string | null>(() => (
+    typeof window === 'undefined' ? null : matchIdFromAnalysisPath(window.location.pathname)
+  ));
   const [guideSearch, setGuideSearch] = useState(() => {
     if (typeof window === 'undefined') return '';
     return isGuidePath() ? window.location.search : '';
   });
   const [assistantOpen, setAssistantOpen] = useState(() => isAssistantPath());
+  const [whatsappReviewOpen, setWhatsappReviewOpen] = useState(() => isWhatsAppReviewPath());
   const [scoutWindowOpen, setScoutWindowOpen] = useState(false); // true quando a janela Scout da Partida está aberta (para esconder a sidebar)
   const [sidebarOpen, setSidebarOpen] = useState(false); // drawer da sidebar em mobile
   const [sidebarRetracted, setSidebarRetracted] = useState(false); // desktop: true = recolhida, false = expandida (padrão expandida)
@@ -400,6 +454,13 @@ export default function App() {
     return undefined;
   };
 
+  // Atualizar a cada minuto para o próximo jogo e a contagem regressiva
+  const [liveNow, setLiveNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setLiveNow(new Date()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
   const overviewStats = useMemo(() => {
     const totals = matches.reduce(
       (acc, match) => {
@@ -441,7 +502,7 @@ export default function App() {
     const topScorerName =
       topScorerId ? players.find(player => player.id === topScorerId)?.name || 'Atleta' : '—';
 
-    const now = new Date();
+    const now = liveNow;
     const year = now.getFullYear();
     const injuriesThisYear = players.reduce((acc, player) => {
       const injuries = player.injuryHistory || [];
@@ -457,44 +518,7 @@ export default function App() {
       return acc;
     }, 0);
 
-    const finalizedKeys = new Set(
-      matches
-        .filter(isMatchFinalizedForScout)
-        .map((m) => {
-          const d = String(m.date || '').trim();
-          const o = String(m.opponent || '').trim().toLowerCase();
-          return d && o ? `${d}|${o}` : '';
-        })
-        .filter(Boolean)
-    );
-
-    const upcomingMatches = championshipMatches
-      .map(match => {
-        if (!match.date) return null;
-        const [year, month, day] = String(match.date).split('-').map(Number);
-        if (!year || !month || !day) return null;
-        let hours = 0;
-        let minutes = 0;
-        const timeStr = (match.time || '00:00').slice(0, 5);
-        if (timeStr.includes(':')) {
-          const [h, m] = timeStr.split(':').map(Number);
-          hours = Number.isFinite(h) ? h : 0;
-          minutes = Number.isFinite(m) ? m : 0;
-        }
-        const dateTime = new Date(year, month - 1, day, hours, minutes);
-        if (Number.isNaN(dateTime.getTime())) return null;
-        return { ...match, dateTime };
-      })
-      .filter((match): match is NonNullable<typeof match> & { dateTime: Date } => {
-        if (!match || match.dateTime.getTime() <= now.getTime()) return false;
-        const key = `${String(match.date).trim()}|${String(match.opponent || '').trim().toLowerCase()}`;
-        // QA José: não mostrar como "próximo" rival já FINALIZADO na coleta
-        if (key !== '|' && finalizedKeys.has(key)) return false;
-        return true;
-      })
-      .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime());
-
-    const nextMatch = upcomingMatches[0] ?? null;
+    const nextMatch = selectDashboardNextMatch(championshipMatches, matches, now);
 
     return {
       totalAthletes: players.length,
@@ -508,7 +532,7 @@ export default function App() {
       currentYear: year,
       nextMatch
     };
-  }, [matches, players, championshipMatches]);
+  }, [matches, players, championshipMatches, liveNow]);
 
   /** Só partidas encerradas entram nas abas de Scout / ranking / relatório gerencial */
   const matchesFinalizedForScout = useMemo(
@@ -534,13 +558,6 @@ export default function App() {
       return { ...m, scoreTarget: cm.scoreTarget };
     });
   }, [matchesFinalizedForScout, championshipMatches]);
-
-  // Atualizar a cada minuto para contagem regressiva ao vivo
-  const [liveNow, setLiveNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setLiveNow(new Date()), 60000);
-    return () => clearInterval(t);
-  }, []);
 
   // Nome e escudo do time da aba Configurações (para card Próximo jogo na Visão Geral)
   const [overviewTeamSettings, setOverviewTeamSettings] = useState<{ teamName: string; teamShieldUrl: string }>({ teamName: '', teamShieldUrl: '' });
@@ -675,7 +692,7 @@ export default function App() {
 
   // Últimas 5 partidas salvas para o card Últimas partidas (bolinhas V/D/E)
   const lastMatchResults = useMemo((): ('V' | 'D' | 'E')[] => {
-    const withResult = (matches || []).filter(m => m && m.teamStats && (m.result === 'V' || m.result === 'D' || m.result === 'E'));
+    const withResult = (matches || []).filter(m => m && isMatchFinalizedForScout(m) && m.teamStats && (m.result === 'V' || m.result === 'D' || m.result === 'E'));
     const sorted = [...withResult].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     return sorted.slice(0, 5).map(m => m.result);
   }, [matches]);
@@ -745,7 +762,8 @@ export default function App() {
       if (!token) return;
       const matchesData = await matchesApi.getAll().catch(err => { console.error('❌ Erro ao carregar matches:', err); return []; });
       const validMatches = (matchesData as MatchRecord[]).filter(m => m && m.teamStats);
-        setMatches(validMatches);
+      const stashed = peekFinalizedMatch();
+      setMatches(stashed ? replaceMatchInList(validMatches, stashed) : validMatches);
       setLoadedResources(prev => ({ ...prev, matches: true }));
     } catch {
       setMatches([]);
@@ -920,6 +938,8 @@ export default function App() {
   };
 
   const loadAthletePortalData = async () => {
+    setAthletePortalLoading(true);
+    setAthletePortalError('');
     try {
       const [profile, today] = await Promise.all([
         meApi.getProfile(),
@@ -929,6 +949,9 @@ export default function App() {
       setAthleteToday(today as AthleteTodayData | null);
     } catch (e) {
       console.error('Erro ao carregar portal do atleta:', e);
+      setAthletePortalError(userFacingError(e, 'Não foi possível carregar o portal do atleta. Tente novamente.'));
+    } finally {
+      setAthletePortalLoading(false);
     }
   };
 
@@ -994,15 +1017,22 @@ export default function App() {
   // Após Finalizar coleta (realtime): abrir Dados do Jogo para a Análise
   useEffect(() => {
     if (isInitializing || !currentUser || currentUser.role === 'Atleta') return;
-    if (!peekOpenMatchAnalysisId()) return;
+    const pendingId = peekOpenMatchAnalysisId() || matchIdFromAnalysisPath(window.location.pathname);
+    if (!pendingId) return;
+    setAnalysisMatchId(pendingId);
     if (activeTab === 'table') return;
     setActiveTab('table');
+    const stashed = peekFinalizedMatch();
+    if (stashed) {
+      setMatches((prev) => replaceMatchInList(prev, stashed));
+      setLoadedResources((prev) => ({ ...prev, matches: true }));
+    }
     const resources = TAB_REQUIRED_RESOURCES.table ?? [];
     const missing = resources.filter((r) => !loadedResources[r]);
     if (missing.length === 0) return;
-    setIsLoading(true);
-    Promise.all(missing.map((r) => Promise.resolve(loadResource(r)))).then(() => setIsLoading(false));
-  }, [isInitializing, currentUser]);
+    // Não prende a análise em "Carregando os jogos…" enquanto o restante da aba chega.
+    void Promise.all(missing.map((r) => Promise.resolve(loadResource(r))));
+  }, [isInitializing, currentUser, leftRealtime]);
 
   // Clean up old schedules (older than 30 days) when schedules have been loaded
   useEffect(() => {
@@ -1087,10 +1117,12 @@ export default function App() {
 
   const handleTabChange = (tab: string) => {
       setAssistantOpen(false);
+      setWhatsappReviewOpen(false);
       if (tab === 'guide') {
         setGuideSearch(isGuidePath() ? window.location.search : '');
       }
       setActiveTab(tab);
+      if (tab !== 'table') setAnalysisMatchId(null);
       const resources = TAB_REQUIRED_RESOURCES[tab] ?? [];
       const missing = resources.filter(r => !loadedResources[r]);
       if (missing.length === 0) return;
@@ -1099,14 +1131,30 @@ export default function App() {
   };
 
   const openAssistant = () => {
+    setWhatsappReviewOpen(false);
     setAssistantOpen(true);
     window.history.pushState({}, '', '/dashboard/assistente');
     trackPageView('/dashboard/assistente');
+    void loadTeams();
   };
 
   const closeAssistant = () => {
     setAssistantOpen(false);
-    const nextUrl = buildAppPath(activeTab, false, guideSearch);
+    const nextUrl = buildAppPath(activeTab, false, guideSearch, false);
+    window.history.pushState({}, '', nextUrl);
+    trackPageView(nextUrl);
+  };
+
+  const openWhatsAppReview = () => {
+    setAssistantOpen(false);
+    setWhatsappReviewOpen(true);
+    window.history.pushState({}, '', REVISAO_WHATSAPP_PATH);
+    trackPageView(REVISAO_WHATSAPP_PATH);
+  };
+
+  const closeWhatsAppReview = () => {
+    setWhatsappReviewOpen(false);
+    const nextUrl = buildAppPath(activeTab, false, guideSearch, false);
     window.history.pushState({}, '', nextUrl);
     trackPageView(nextUrl);
   };
@@ -1240,7 +1288,7 @@ export default function App() {
           const verified = await verifyPostMatchEventLog(saved, expectedLogLength);
           const kept = verified.match;
           if (verified.status === 'unavailable') {
-            console.warn('GET de verificação da fita falhou; a coleta do PUT foi mantida.', kept.id);
+            warnIfEventLogUnverified(verified.status, kept, expectedLogLength, verified.reason);
           } else if (verified.status === 'shorter') {
             console.warn(
               `Fita confirmada com ${verified.serverLogLength ?? 0} lance(s); a coleta local tem ${expectedLogLength} e foi mantida.`,
@@ -1331,7 +1379,7 @@ export default function App() {
           if (!isAutosave) alert(SAVE_UNCONFIRMED_MESSAGE);
           return undefined;
         }
-        const msg = error instanceof Error ? error.message : 'Erro desconhecido';
+        const msg = userFacingError(error, 'Não foi possível salvar a partida.');
         if (!isAutosave) {
           alert(`Erro ao salvar partida: ${msg}\n\nA coleta continua nesta tela e não foi apagada.`);
         }
@@ -1339,10 +1387,7 @@ export default function App() {
       }
   };
 
-  const playerApiErrorMessage = (error: unknown, fallback: string) => {
-    if (error instanceof Error && error.message.trim()) return error.message;
-    return fallback;
-  };
+  const playerApiErrorMessage = (error: unknown, fallback: string) => userFacingError(error, fallback);
 
   const importPlayer = async (newPlayer: Player): Promise<Player> => {
     const saved = await playersApi.create(newPlayer);
@@ -1362,12 +1407,12 @@ export default function App() {
       alert('Atleta cadastrado com sucesso!');
       return true;
     } catch (error) {
-      const msg = error instanceof Error ? error.message : '';
-      if (msg.includes('já cadastrado') || msg.includes('Email')) {
+      const msg = playerApiErrorMessage(error, 'Não foi possível salvar o atleta no servidor. Os dados não foram gravados.');
+      if (msg.includes('já cadastrado') || msg.includes('Email') || msg.includes('e-mail')) {
         alert(msg);
       } else {
         console.error('Erro ao criar atleta:', error);
-        alert(playerApiErrorMessage(error, 'Erro ao salvar atleta no servidor. Os dados não foram gravados.'));
+        alert(msg);
       }
       return false;
     }
@@ -1567,6 +1612,10 @@ export default function App() {
     let restored = false;
     const controller = new AbortController();
     const p = window.location.pathname.replace(/\/$/, '') || '/';
+    if (isLocalQuadraPreview() || isLocalColetaPreview()) {
+      setIsInitializing(false);
+      return;
+    }
     const blogMatch = matchBlogPath(p);
     const isBlogPath = blogMatch != null;
     const initialBlogSlug = blogMatch?.slug ?? null;
@@ -1588,9 +1637,13 @@ export default function App() {
       else if (p === '/dashboard/assistente') {
         setCurrentRoute('login');
         setAssistantOpen(true);
+      } else if (p === REVISAO_WHATSAPP_PATH) {
+        setCurrentRoute('login');
+        setWhatsappReviewOpen(true);
       } else if (p === GUIDE_PATH) {
         setCurrentRoute('login');
-      } else if (p === '/dashboard') setCurrentRoute('login');
+      } else if (p === '/dashboard' || isMatchAnalysisPath(p)) setCurrentRoute('login');
+      else if (isScoutVideoPath(p)) setCurrentRoute('scoutVideo');
       else if (p === '/' || p === '') setCurrentRoute('landing');
     };
 
@@ -1619,6 +1672,21 @@ export default function App() {
         return;
       }
       dashboardDataLoadStarted.current = true;
+      const earlyPendingId = peekOpenMatchAnalysisId();
+      const earlyStash = peekFinalizedMatch();
+      if (analysisHandoffReady(earlyPendingId, earlyStash) && earlyStash && continueWithCachedUser()) {
+        // A análise abre com a sessão em cache. O perfil confirma em seguida.
+        setMatches((prev) => replaceMatchInList(prev, earlyStash));
+        setLoadedResources((prev) => ({ ...prev, matches: true }));
+        setActiveTab('table');
+        setCurrentRoute('app');
+        void Promise.all([loadPlayers(), loadMatches(), loadChampionshipMatches()]).then(() => {
+          loadSchedules();
+          loadChampionships();
+          loadCompetitions();
+          loadTeams();
+        });
+      }
       try {
         const { getApiUrl } = await import('./config');
         const profileUrl = `${getApiUrl()}/auth/profile`;
@@ -1715,14 +1783,29 @@ export default function App() {
             return;
           }
           if (!isAthleteRestore) {
-            await Promise.all([
-              loadPlayers(),
-              loadMatches(),
-              loadChampionshipMatches(),
-            ]);
-            if (cancelled) return;
-            loadSchedules();
-            loadChampionships();
+            const pendingId = peekOpenMatchAnalysisId();
+            const stashed = peekFinalizedMatch();
+            if (analysisHandoffReady(pendingId, stashed) && stashed) {
+              // A análise abre com a partida guardada. A lista inteira segue em segundo plano.
+              setMatches((prev) => replaceMatchInList(prev, stashed));
+              setLoadedResources((prev) => ({ ...prev, matches: true, players: prev.players }));
+              setActiveTab('table');
+              void Promise.all([loadPlayers(), loadMatches(), loadChampionshipMatches()]).then(() => {
+                loadSchedules();
+                loadChampionships();
+                loadCompetitions();
+                loadTeams();
+              });
+            } else {
+              await Promise.all([
+                loadPlayers(),
+                loadMatches(),
+                loadChampionshipMatches(),
+              ]);
+              if (cancelled) return;
+              loadSchedules();
+              loadChampionships();
+            }
           }
           setCurrentUser(nextUser);
           if (p === GUIDE_PATH) {
@@ -1742,6 +1825,12 @@ export default function App() {
           }
           setCurrentRoute(p === WELCOME_PATH && !isAthleteRestore ? 'welcome' : 'app');
           if (p === '/dashboard/assistente') setAssistantOpen(true);
+          const analysisId = matchIdFromAnalysisPath(p);
+          if (analysisId) {
+            setAnalysisMatchId(analysisId);
+            setActiveTab('table');
+          }
+          if (p === REVISAO_WHATSAPP_PATH) setWhatsappReviewOpen(true);
           setIsInitializing(false);
           restored = true;
         } else if (
@@ -1780,6 +1869,9 @@ export default function App() {
   // Nunca alterar a URL quando estiver em /scout-realtime: a aba deve permanecer nessa URL e não ir para /dashboard
   useEffect(() => {
     if (isInitializing) return;
+    // O preview local não é rota da landing. Sem este retorno o efeito grava `/`
+    // e o reload abre a home.
+    if (isLocalQuadraPreview() || isLocalColetaPreview()) return;
     if (window.location.pathname === '/scout-realtime') return;
     if (currentRoute === 'blog') {
       const blogUrl = blogPathFor(blogLang, blogSlug);
@@ -1816,6 +1908,11 @@ export default function App() {
       trackPageView('/calculadoras/jackson-pollock-7-dobras');
       return;
     }
+    if (currentRoute === 'scoutVideo') {
+      window.history.pushState({}, '', '/scout-21-video');
+      trackPageView('/scout-21-video');
+      return;
+    }
     if (currentRoute === 'login') {
       window.history.pushState({}, '', '/login');
       trackPageView('/login');
@@ -1836,11 +1933,16 @@ export default function App() {
       });
       trackPageView('/');
     } else if (currentRoute === 'app') {
-      const appUrl = buildAppPath(activeTab, assistantOpen, guideSearch);
-      window.history.pushState({}, '', appUrl);
+      const appUrl = analysisMatchId && activeTab === 'table' && !assistantOpen && !whatsappReviewOpen
+        ? matchAnalysisPath(analysisMatchId)
+        : buildAppPath(activeTab, assistantOpen, guideSearch, whatsappReviewOpen);
+      const currentUrl = `${window.location.pathname.replace(/\/$/, '') || '/'}${window.location.search}`;
+      const targetUrl = appUrl.replace(/\/(?=\?|$)/, '') || '/';
+      // A mesma rota não pode ganhar outra entrada: senão Voltar fica na análise.
+      if (currentUrl !== targetUrl) window.history.pushState({}, '', appUrl);
       trackPageView(appUrl);
     }
-  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, guideSearch]);
+  }, [currentRoute, isInitializing, blogSlug, blogLang, activeTab, assistantOpen, whatsappReviewOpen, guideSearch, analysisMatchId]);
 
   // Voltar/avançar no browser: sincronizar blog com a URL
   useEffect(() => {
@@ -1854,7 +1956,15 @@ export default function App() {
         return;
       }
       if (path === '/dashboard/assistente') {
+        setWhatsappReviewOpen(false);
         setAssistantOpen(true);
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === REVISAO_WHATSAPP_PATH) {
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(true);
         setCurrentRoute(currentUser ? 'app' : 'login');
         setBlogSlug(null);
         return;
@@ -1868,12 +1978,18 @@ export default function App() {
       }
       if (isSignupPath(path) || path === '/registro' || path === '/register') {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setCurrentRoute('signup');
         setBlogSlug(null);
         return;
       }
       if (isCalculatorPath(path)) {
         setCurrentRoute('calculator');
+        setBlogSlug(null);
+        return;
+      }
+      if (isScoutVideoPath(path)) {
+        setCurrentRoute('scoutVideo');
         setBlogSlug(null);
         return;
       }
@@ -1884,14 +2000,36 @@ export default function App() {
       }
       if (path === GUIDE_PATH) {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setGuideSearch(window.location.search);
         setActiveTab('guide');
         setCurrentRoute(currentUser ? 'app' : 'login');
         setBlogSlug(null);
         return;
       }
-      if (path === '/login' || path === '/dashboard' || matchAuthEmailPath(path)) {
+      const analysisId = matchIdFromAnalysisPath(path);
+      if (analysisId) {
         setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
+        setAnalysisMatchId(analysisId);
+        setActiveTab('table');
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === '/dashboard') {
+        setAnalysisMatchId(null);
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
+        // Voltar da análise abre a lista de jogos, não a preparação da coleta encerrada.
+        if (peekReturnToGameList()) setActiveTab('table');
+        setCurrentRoute(currentUser ? 'app' : 'login');
+        setBlogSlug(null);
+        return;
+      }
+      if (path === '/login' || matchAuthEmailPath(path)) {
+        setAssistantOpen(false);
+        setWhatsappReviewOpen(false);
         setCurrentRoute('login');
         setBlogSlug(null);
       } else if (path === '/' || path === '') {
@@ -1899,8 +2037,19 @@ export default function App() {
         setBlogSlug(null);
       }
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      if (window.location.pathname !== '/dashboard' || !peekReturnToGameList()) return;
+      setAnalysisMatchId(null);
+      setActiveTab('table');
+      setCurrentRoute(currentUser ? 'app' : 'login');
+    };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [currentUser]);
 
   // Redirecionar para login se estiver na rota 'app' mas não tiver usuário
@@ -1921,6 +2070,10 @@ export default function App() {
     }
   }, [currentRoute, currentUser]);
 
+  useEffect(() => {
+    if (isAthleteUser && whatsappReviewOpen) setWhatsappReviewOpen(false);
+  }, [isAthleteUser, whatsappReviewOpen]);
+
   // Handle login with route change
   const handleLoginWithRoute = (user: User) => {
     handleLogin(user);
@@ -1930,15 +2083,39 @@ export default function App() {
     }
     setCurrentRoute('app');
     if (isAssistantPath()) setAssistantOpen(true);
+    if (isWhatsAppReviewPath()) setWhatsappReviewOpen(true);
   };
 
   // Mostrar loading enquanto inicializa (ANTES das verificações de rota para evitar flash da landing page)
+  if (isLocalQuadraPreview()) {
+    return <QuadraScoutPreview />;
+  }
+
+  if (isLocalColetaPreview()) {
+    return <ColetaMobilePreview />;
+  }
+
   if (isInitializing) {
     return <AppInitSkeleton />;
   }
 
   const handoffRealtimeToDashboard = () => {
-    window.history.pushState({}, '', '/dashboard');
+    const openGameList = consumeOpenGameList();
+    const analysisId = peekOpenMatchAnalysisId();
+    const openAnalysis = Boolean(analysisId);
+    if (analysisId) setAnalysisMatchId(analysisId);
+    const next = onSoftNavigateDashboard(
+      {
+        pathname: window.location.pathname,
+        currentRoute,
+        leftRealtime,
+        activeTab,
+      },
+      { openGameList, openAnalysis, analysisMatchId: analysisId }
+    );
+    // Troca /scout-realtime pela análise. Voltar sai da partida, sem reabrir a coleta encerrada.
+    if (window.location.pathname === '/scout-realtime') window.history.replaceState({}, '', next.pathname);
+    else window.history.pushState({}, '', next.pathname);
     try {
       if (!currentUser && localStorage.getItem('token')) {
         const raw = localStorage.getItem('user');
@@ -1950,15 +2127,17 @@ export default function App() {
     } catch {
       /* ignore */
     }
-    const justFinalized = consumeFinalizedMatch();
+    const justFinalized = peekFinalizedMatch();
     if (justFinalized) {
       setMatches((prev) => replaceMatchInList(prev, justFinalized));
     }
     void loadMatchesRef.current();
     void loadChampionshipMatchesRef.current();
     setAssistantOpen(false);
-    setLeftRealtime(true);
+    setWhatsappReviewOpen(false);
+    setLeftRealtime(next.leftRealtime);
     setCurrentRoute('app');
+    setActiveTab(next.activeTab);
   };
 
   // Tempo real dedicado para a coleta autenticada.
@@ -2046,12 +2225,12 @@ export default function App() {
         onSkip={() => {
           setActiveTab('dashboard');
           setCurrentRoute('app');
+          window.history.pushState({}, '', '/dashboard');
         }}
-        onFinish={(destination) => {
-          // A carga de dados é disparada pelo efeito que observa currentUser +
-          // activeTab; basta escolher a aba de destino e trocar de rota.
-          setActiveTab(destination === 'dashboard' ? 'dashboard' : 'table');
+        onFinish={() => {
+          setActiveTab('dashboard');
           setCurrentRoute('app');
+          window.history.pushState({}, '', '/dashboard');
         }}
       />
     );
@@ -2061,6 +2240,14 @@ export default function App() {
     return (
       <Suspense fallback={<AppInitSkeleton message="Carregando calculadora…" />}>
         <JacksonPollock7Page />
+      </Suspense>
+    );
+  }
+
+  if (currentRoute === 'scoutVideo') {
+    return (
+      <Suspense fallback={<AppInitSkeleton message="Carregando planos…" />}>
+        <ScoutVideoUpgradePage />
       </Suspense>
     );
   }
@@ -2141,6 +2328,24 @@ export default function App() {
     }
 
     if (isAthleteUser) {
+      if (athletePortalLoading && !athleteProfile) {
+        return <LoadingMessage activeTab={activeTab} />;
+      }
+      if (athletePortalError && !athleteProfile) {
+        return (
+          <div className="mx-auto max-w-lg rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-10 text-center">
+            <p className="text-sm font-bold text-zinc-200">Não foi possível abrir o portal</p>
+            <p className="mt-2 text-sm text-zinc-400">{athletePortalError}</p>
+            <button
+              type="button"
+              onClick={() => { void loadAthletePortalData(); }}
+              className="mt-5 min-h-[44px] rounded-xl bg-[#00f0ff] px-4 py-2 text-xs font-bold uppercase text-black"
+            >
+              Tentar de novo
+            </button>
+          </div>
+        );
+      }
       switch (activeTab) {
         case 'athlete-home':
           return (
@@ -2385,6 +2590,8 @@ export default function App() {
           isFreePlan={essentialRestricted}
           currentUser={currentUser}
           onScoutWindowOpenChange={setScoutWindowOpen}
+          routeAnalysisMatchId={analysisMatchId}
+          onAnalysisRouteChange={setAnalysisMatchId}
           onPostMatchOpenChange={(open) => setSidebarRetracted(open)}
           onDeleteMatch={handleDeleteMatch}
           onDeleteChampionshipMatch={handleDeleteChampionshipMatch}
@@ -2481,14 +2688,14 @@ export default function App() {
           <div className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-4 sm:p-6 md:p-8 shadow-sm animate-fade-in overflow-x-hidden">
             <div className="flex flex-col gap-6 sm:gap-8">
               <header className="border-b border-zinc-800 pb-4 shrink-0">
-                <span className="text-[10px] uppercase tracking-[0.35em] text-zinc-500 font-medium">Visão geral</span>
+                <span className="text-[10px] uppercase tracking-[0.35em] text-zinc-400 font-medium">Visão geral</span>
                 <h1
                   className="mt-1 text-xl md:text-2xl text-white uppercase font-black italic"
                   style={{ fontFamily: "'Arial Black', Arial, sans-serif", letterSpacing: '1px', color: '#FFFFFF' }}
                 >
                   CENTRAL DE INFORMAÇÕES
                 </h1>
-                <p className="text-zinc-500 text-sm mt-1">Indicadores e status operacional do clube.</p>
+                <p className="text-zinc-400 text-sm mt-1">O que o time precisa ver antes do próximo jogo.</p>
               </header>
 
               <section className="shrink-0">
@@ -2515,10 +2722,45 @@ export default function App() {
               <FirstMatchOnboarding
                 hasTeam={Boolean(overviewTeamSettings.teamName.trim())}
                 playerCount={players.length}
-                matchCount={matches.length}
+                matchCount={Math.max(matches.length, championshipMatches.length)}
+                collectionStarted={matches.some((match) => match.status === 'em_andamento' || match.status === 'encerrado' || (match.postMatchEventCount ?? 0) > 0)}
                 onOpenSettings={() => handleTabChange('settings')}
                 onOpenSquad={() => handleTabChange('team')}
-                onCreateFirstMatch={() => handleTabChange('table')}
+                onCreateFirstMatch={() => {
+                  handleTabChange('dashboard');
+                  window.setTimeout(() => {
+                    document.querySelector('[data-testid="dashboard-new-game-open"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                  }, 50);
+                }}
+                onPrepareCollection={() => {
+                  const next = overviewStats.nextMatch;
+                  if (next?.id) {
+                    stashOpenPrep(championshipPrepOpenRequest(next, matches, championshipMatches));
+                    handleTabChange('table');
+                    return;
+                  }
+                  handleTabChange('table');
+                }}
+              />
+
+              <DashboardNewGame
+                onSave={async (game) => {
+                  try {
+                    const saved = await championshipMatchesApi.create({
+                      date: game.date,
+                      time: game.time,
+                      opponent: game.opponent,
+                      competition: 'Amistoso',
+                      location: 'Mandante',
+                    });
+                    if (!saved) return false;
+                    setChampionshipMatches((prev) => [...prev, saved]);
+                    return true;
+                  } catch (error) {
+                    console.error('Erro ao salvar jogo pelo painel:', error);
+                    return false;
+                  }
+                }}
               />
 
               <section className="shrink-0">
@@ -2528,6 +2770,15 @@ export default function App() {
                   players={players}
                   teamName={overviewTeamSettings.teamName}
                   teamShieldUrl={overviewTeamSettings.teamShieldUrl}
+                  onPrepare={overviewStats.nextMatch?.id ? () => {
+                    const next = overviewStats.nextMatch;
+                    if (!next?.id) return;
+                    stashOpenPrep(championshipPrepOpenRequest(next, matches, championshipMatches));
+                    handleTabChange('table');
+                  } : undefined}
+                  onCreate={() => {
+                    document.querySelector('[data-testid="dashboard-new-game-open"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                  }}
                 />
               </section>
 
@@ -2574,12 +2825,23 @@ export default function App() {
 
   // Assistente web — tela cheia (sem sidebar)
   if (currentRoute === 'app' && currentUser && assistantOpen) {
-    return <AssistantChatPage onBack={closeAssistant} />;
+    return <AssistantChatPage onBack={closeAssistant} teams={teams} />;
+  }
+
+  // Revisão do scout vindo do WhatsApp — tela cheia, só staff
+  if (currentRoute === 'app' && currentUser && whatsappReviewOpen && !isAthleteUser) {
+    return <WhatsAppReviewPage onBack={closeWhatsAppReview} />;
   }
 
   // Rota 'app' - renderizar com Sidebar (escondida quando a janela Scout da Partida está aberta)
   return (
     <div className="platform-font flex min-h-screen bg-black text-zinc-100 min-w-0">
+      <a
+        href="#conteudo-principal"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[80] focus:bg-[#00f0ff] focus:text-black focus:px-3 focus:py-2 focus:rounded-lg focus:font-semibold"
+      >
+        Ir para o conteúdo
+      </a>
       {!scoutWindowOpen && (
         <>
           {/* Backdrop do drawer (apenas mobile) */}
@@ -2596,6 +2858,13 @@ export default function App() {
           setActiveTab={handleTabChange} 
           onOpenAssistant={openAssistant}
           assistantActive={assistantOpen}
+          onOpenWhatsAppReview={isAthleteUser ? undefined : openWhatsAppReview}
+          whatsappReviewActive={whatsappReviewOpen}
+          onOpenScoutVideo={isAthleteUser ? undefined : () => {
+            setAssistantOpen(false);
+            setWhatsappReviewOpen(false);
+            setCurrentRoute('scoutVideo');
+          }}
           onLogout={() => {
               clearAllUserData(true);
             setCurrentUser(null);
@@ -2612,7 +2881,7 @@ export default function App() {
           />
         </>
       )}
-      <main className={`flex-1 flex flex-col overflow-y-auto h-screen scroll-smooth print:ml-0 print:p-0 min-w-0 ${scoutWindowOpen ? 'ml-0' : sidebarRetracted ? 'ml-0 md:ml-16' : 'ml-0 md:ml-64'}`}>
+      <main id="conteudo-principal" tabIndex={-1} className={`flex-1 flex flex-col overflow-y-auto h-screen scroll-smooth print:ml-0 print:p-0 min-w-0 ${scoutWindowOpen ? 'ml-0' : sidebarRetracted ? 'ml-0 md:ml-16' : 'ml-0 md:ml-64'}`}>
         {!scoutWindowOpen && (
           <header className="md:hidden shrink-0 flex items-center gap-3 px-4 py-3 bg-black border-b border-zinc-900">
             <button
@@ -2664,7 +2933,17 @@ export default function App() {
             onResendVerification={authApi.resendVerification}
           />
         )}
-        {isLoading ? <LoadingMessage activeTab={activeTab} /> : renderContent()}
+        {(() => {
+          const pendingAnalysis = Boolean(peekOpenMatchAnalysisId());
+          const matchesReady = Boolean(loadedResources.matches || matches.length > 0);
+          const analysisReady = pendingAnalysis && activeTab === 'table' && matchesReady;
+          // A lista e a análise abrem com as partidas. Competições, agenda e equipes seguem em segundo plano.
+          const tableReady = activeTab === 'table' && matchesReady;
+          const waitingTab = (TAB_REQUIRED_RESOURCES[activeTab] ?? []).some((resource) => !loadedResources[resource]);
+          if (analysisReady || tableReady) return renderContent();
+          if (isLoading || waitingTab) return <LoadingMessage activeTab={activeTab} />;
+          return renderContent();
+        })()}
         </div>
       </main>
     </div>

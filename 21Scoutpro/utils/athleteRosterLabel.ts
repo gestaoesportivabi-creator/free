@@ -40,3 +40,15 @@ export function athleteRosterLabel(source: AthleteNameSource): AthleteRosterLabe
 
   return { label: title, title };
 }
+
+/** Nome do lance: o mesmo rótulo do elenco. Apelido automático (“QA”) não substitui o nome. */
+export function eventAthleteDisplayName(
+  source: AthleteNameSource | null | undefined,
+  storedName?: string | null
+): string {
+  if (source && ((source.name || '').trim() || (source.nickname || '').trim())) {
+    return athleteRosterLabel(source).label;
+  }
+  const stored = (storedName || '').trim();
+  return stored || '—';
+}

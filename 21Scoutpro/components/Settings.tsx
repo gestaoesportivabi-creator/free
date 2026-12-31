@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../types';
 import { Save, User as UserIcon, Lock, CheckCircle, Shield, Plus } from 'lucide-react';
+import { FilePickField } from './FilePickField';
 
 const CURRENT_TEAM_STORAGE_KEY = 'scout21_settings_current_team';
 
@@ -151,7 +152,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
             <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
               <UserIcon className="text-[#10b981]" /> Configurações Gerais
             </h2>
-            <p className="text-zinc-500 text-sm mt-1 font-medium">Gerencie perfil, metas e definições do sistema.</p>
+            <p className="text-zinc-400 text-sm mt-1 font-medium leading-relaxed">Gerencie perfil, metas e definições do sistema.</p>
          </div>
       </div>
 
@@ -173,7 +174,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                 <span className="text-xs font-bold text-[#10b981] bg-[#10b981]/10 px-3 py-1 rounded-full mt-2 uppercase tracking-widest border border-[#10b981]/20">
                     {currentUser?.role}
                 </span>
-                <p className="text-zinc-500 text-xs mt-4 truncate max-w-full px-4">{currentUser?.email}</p>
+                <p className="text-zinc-400 text-xs mt-4 break-all max-w-full px-4">{currentUser?.email}</p>
             </div>
         </div>
 
@@ -181,14 +182,14 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
         <div className="md:col-span-2 space-y-8">
             
             {/* 1. Profile Form */}
-            <form onSubmit={handleSubmit} className="bg-black p-8 rounded-3xl border border-zinc-800 shadow-xl space-y-6">
+            <form onSubmit={handleSubmit} className="bg-black p-4 sm:p-8 rounded-3xl border border-zinc-800 shadow-xl space-y-6">
                 
                 <div className="space-y-4">
                     <h3 className="text-white font-bold uppercase text-sm tracking-widest border-b border-zinc-800 pb-2 flex items-center gap-2">
                         <Shield size={16} className="text-[#10b981]" /> Time Atual
                     </h3>
-                    <p className="text-zinc-500 text-xs">Nome do clube, período de trabalho e escudo. Data de fim em branco = ainda no clube.</p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <p className="text-zinc-400 text-xs leading-relaxed">Nome do clube, período de trabalho e escudo. Data de fim em branco = ainda no clube.</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                         <div>
                             <label className="block text-xs font-bold text-zinc-400 uppercase mb-2">Nome do time</label>
                             <input
@@ -205,7 +206,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                                 type="date"
                                 value={teamStartDate}
                                 onChange={(e) => setTeamStartDate(e.target.value)}
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl text-white p-3 text-sm outline-none focus:border-[#10b981]"
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl text-white p-3 text-sm outline-none focus:border-[#10b981] [color-scheme:dark]"
                             />
                         </div>
                         <div>
@@ -214,7 +215,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                                 type="date"
                                 value={teamEndDate}
                                 onChange={(e) => setTeamEndDate(e.target.value)}
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl text-white p-3 text-sm outline-none focus:border-[#10b981]"
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl text-white p-3 text-sm outline-none focus:border-[#10b981] [color-scheme:dark]"
                                 placeholder="Vazio = ainda no clube"
                             />
                             {teamEndDate.trim() !== '' && (
@@ -229,18 +230,13 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-zinc-400 uppercase mb-2">Escudo da equipe</label>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                 {teamShieldUrl ? (
                                     <div className="w-10 h-10 rounded-lg overflow-hidden border border-zinc-700 flex-shrink-0 bg-zinc-900">
                                         <img src={teamShieldUrl} alt="Escudo" className="w-full h-full object-contain" />
                                     </div>
                                 ) : null}
-                                <input
-                                    type="file"
-                                    accept=".jpg,.jpeg,.png,.svg,.webp"
-                                    onChange={handleShieldUpload}
-                                    className="flex-1 min-w-0 bg-zinc-950 border border-zinc-800 rounded-xl p-2 text-white text-xs outline-none focus:border-[#10b981] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700"
-                                />
+                                <FilePickField accept=".jpg,.jpeg,.png,.svg,.webp" onChange={handleShieldUpload} />
                             </div>
                         </div>
                     </div>
@@ -274,12 +270,7 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-zinc-400 uppercase mb-2">Foto de Perfil (Upload)</label>
-                            <input 
-                                type="file" 
-                                accept=".jpg, .jpeg, .png, .tiff, .bmp"
-                                onChange={handlePhotoUpload}
-                                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-white outline-none focus:border-[#10b981] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-zinc-800 file:text-white hover:file:bg-zinc-700"
-                            />
+                            <FilePickField accept=".jpg, .jpeg, .png, .tiff, .bmp" onChange={handlePhotoUpload} />
                         </div>
                     </div>
                 </div>
@@ -319,10 +310,10 @@ export const Settings: React.FC<SettingsProps> = ({ currentUser, onUpdateUser })
                     </div>
                 )}
 
-                <div className="pt-4 flex justify-end">
+                <div className="pt-4 flex justify-stretch sm:justify-end">
                     <button 
                         type="submit"
-                        className="bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 rounded-xl font-bold uppercase tracking-wider flex items-center gap-2 transition-all hover:scale-105 shadow-lg shadow-purple-500/20"
+                        className="w-full sm:w-auto bg-[#10b981] hover:bg-[#34d399] text-white px-6 py-3 rounded-xl font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all hover:scale-105 shadow-lg shadow-purple-500/20"
                     >
                         <Save size={18} /> Salvar Alterações
                     </button>

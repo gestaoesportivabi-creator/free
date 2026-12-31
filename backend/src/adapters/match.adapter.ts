@@ -6,6 +6,19 @@
 import { MatchRecord, MatchStats } from '../types/frontend';
 import { derivedShotsOnTarget } from '../services/shotsOnTarget';
 
+function readEventLog(value: unknown): unknown[] | null {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 // Tipos do banco de dados (Prisma retorna camelCase)
 interface JogoDB {
   id: string;
@@ -175,16 +188,22 @@ export function transformMatchToFrontend(
     teamStats,
     status: (jogo.status as MatchRecord['status']) || undefined,
   };
+  if (jogo.createdAt) {
+    result.createdAt = jogo.createdAt instanceof Date ? jogo.createdAt.toISOString() : String(jogo.createdAt);
+  }
   const cp = jogo.collectionPhase;
   if (cp === 0 || cp === 1 || cp === 2) {
     result.collectionPhase = cp as 0 | 1 | 2;
   }
   const includeEventLog = options?.includeEventLog !== false;
-  if (includeEventLog && jogo.postMatchEventLog) {
-    result.postMatchEventLog = jogo.postMatchEventLog as MatchRecord['postMatchEventLog'];
+  const eventLog = readEventLog(jogo.postMatchEventLog);
+  if (includeEventLog) {
+    // getById, create e update sempre devolvem a lista, mesmo vazia.
+    // Sem o campo, a conferência da fita acha que a leitura não trouxe os lances.
+    result.postMatchEventLog = (eventLog ?? []) as MatchRecord['postMatchEventLog'];
   }
-  if (Array.isArray(jogo.postMatchEventLog) && includeEventLog) {
-    result.postMatchEventCount = jogo.postMatchEventLog.length;
+  if (eventLog && includeEventLog) {
+    result.postMatchEventCount = eventLog.length;
   } else if (typeof options?.postMatchEventCount === 'number') {
     result.postMatchEventCount = options.postMatchEventCount;
   }
@@ -204,17 +223,17 @@ export function transformMatchToFrontend(
 
   // Derivar goalTimes e goalsConcededTimes do postMatchEventLog para os gráficos de gols por período.
   // A listagem não carrega o log: o service grava os mesmos tempos a partir da query agregada.
-  const eventLog = includeEventLog ? result.postMatchEventLog : undefined;
-  if (eventLog && Array.isArray(eventLog)) {
+  const loggedEvents = includeEventLog ? readEventLog(result.postMatchEventLog) : null;
+  if (loggedEvents && Array.isArray(loggedEvents)) {
     const goalTimes: Array<{ time: string; method?: string }> = [];
     const goalsConcededTimes: Array<{ time: string; method?: string }> = [];
-    for (const ev of eventLog) {
+    for (const ev of loggedEvents) {
       const e = ev as { action?: string; time?: string; period?: string; isOpponentGoal?: boolean; goalMethod?: string; subtipo?: string };
       if (e.action !== 'goal' || !e.time) continue;
       const timeStr = typeof e.time === 'string' ? e.time : String(e.time);
       const period = e.period || '1T';
       const entry = { time: `${timeStr} (${period})`, method: e.goalMethod?.trim() || undefined };
-      if (e.isOpponentGoal || e.subtipo === 'Contra') {
+      if (e.isOpponentGoal || e.subtipo === 'Contra' || e.subtipo === 'Sofrido') {
         goalsConcededTimes.push(entry);
       } else {
         goalTimes.push(entry);

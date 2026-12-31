@@ -1,6 +1,6 @@
 export type AssistantAvailability = 'online' | 'unavailable' | 'rate_limited' | 'offline';
 
-/** 502/503 do proxy Hermes e 429 do limite do BFF. Outros códigos não mudam o selo. */
+/** 502/503 do assistente compartilhado e 429 do limite do BFF. Outros códigos não mudam o selo. */
 export function assistantAvailabilityFromHttp(status: number): AssistantAvailability | null {
   if (status === 429) return 'rate_limited';
   if (status === 502 || status === 503 || status === 504) return 'unavailable';

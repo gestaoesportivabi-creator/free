@@ -189,6 +189,15 @@ async function ensureAtLeastFivePreparedPlayers(page: Page): Promise<void> {
   }
 
   expect(selected).toBeGreaterThanOrEqual(5);
+
+  const defaultLineup = page.getByTestId('prep-select-default-lineup');
+  if (await defaultLineup.isVisible().catch(() => false)) {
+    await defaultLineup.click();
+  }
+  const ballUs = page.getByTestId('prep-ball-us');
+  if (await ballUs.isVisible().catch(() => false)) {
+    await ballUs.click();
+  }
 }
 
 async function prepararElencoPosJogo(page: Page): Promise<void> {
@@ -276,7 +285,7 @@ export async function abrirColetaQaPosJogo(page: Page, preferredKind: QaMatchKin
 
   const selectorVisible = await page
     .getByTestId('scouting-open')
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 2_000 })
     .then(() => true)
     .catch(() => false);
 
@@ -284,6 +293,11 @@ export async function abrirColetaQaPosJogo(page: Page, preferredKind: QaMatchKin
     await expect(page.getByTestId('scouting-open')).toBeVisible();
     await page.getByTestId('scouting-open').click();
     await prepararElencoPosJogo(page);
+  } else if (await isVisible(page, 'prep-fill-after-scheduled')) {
+    await page.getByTestId('prep-fill-after-scheduled').click();
+    await prepararElencoPosJogo(page);
+  } else if (await isVisible(page, 'prep-fill-after')) {
+    await page.getByTestId('prep-fill-after').click();
   } else {
     throw new Error('Nao foi possivel abrir a coleta QA de pos-jogo pelo seletor dedicado. Normalize a partida QA antes do teste quando o card estiver reaproveitando estado salvo.');
   }
@@ -467,10 +481,12 @@ export async function registrarEvento(
       await page.getByTestId('event-result-pass-wrong').click();
       break;
     case 'shot-outside':
+      await page.getByTestId('shot-zone-AREA_ADV').click();
       await page.getByTestId('event-selector-shot').click();
       await page.getByTestId('event-result-shot-outside').click();
       break;
     case 'shot-inside':
+      await page.getByTestId('shot-zone-ENTRE_ADV').click();
       await page.getByTestId('event-selector-shot').click();
       await page.getByTestId('event-result-shot-inside').click();
       break;
@@ -600,6 +616,13 @@ export async function readClock(page: Page): Promise<string> {
 
 export async function garantirPosseCom(page: Page): Promise<void> {
   await dismissNewsletterModal(page);
+  const toggle = page.getByTestId('possession-toggle');
+  if (await toggle.isVisible().catch(() => false)) {
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true' && !(await toggle.isDisabled().catch(() => true))) {
+      await toggle.click();
+    }
+    return;
+  }
   const button = page.getByRole('button', { name: /^Com posse$/i });
   await expect(button).toBeVisible();
   if (!(await button.isDisabled().catch(() => true))) {
@@ -612,6 +635,9 @@ export async function encerrarPrimeiroTempo(page: Page): Promise<void> {
   const endFirstHalfButton = page.getByTestId('clock-end-first-half');
   await expect(endFirstHalfButton).toBeVisible();
   await endFirstHalfButton.evaluate((button: HTMLButtonElement) => button.click());
+  const confirm = page.getByTestId('clock-end-first-half-confirm');
+  await expect(confirm).toBeVisible();
+  await confirm.evaluate((button: HTMLButtonElement) => button.click());
   await expect(page.getByTestId('clock-state')).toHaveText('INTERVALO');
 }
 
@@ -656,11 +682,14 @@ export async function registrarGolQa(page: Page): Promise<void> {
   await expect(goalButton).toBeVisible();
   await goalButton.evaluate((button: HTMLButtonElement) => button.click());
   await dismissNewsletterModal(page);
-  await page.getByTestId('goal-team-us').evaluate((button: HTMLButtonElement) => button.click());
-  await dismissNewsletterModal(page);
-  await page.getByRole('button', { name: /^Ataque$/ }).evaluate((button: HTMLButtonElement) => button.click());
-  await dismissNewsletterModal(page);
-  await page.getByTestId('goal-assist-none').evaluate((button: HTMLButtonElement) => button.click());
+  const authorHint = page.getByText('Toque no autor do gol');
+  if (await authorHint.first().isVisible().catch(() => false)) {
+    await page.locator('[data-player-place="court"]').first().click();
+  }
+  const assistNone = page.getByTestId('goal-assist-none-later');
+  if (await assistNone.isVisible().catch(() => false)) {
+    await assistNone.click();
+  }
 }
 
 export async function registrarGolPosJogoQa(

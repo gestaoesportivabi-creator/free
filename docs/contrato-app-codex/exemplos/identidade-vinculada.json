@@ -1,0 +1,38 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "user_id": "11111111-1111-4111-8111-111111111111",
+  "email": "tecnico.concordia@example.test",
+  "name": "Técnico Concórdia",
+  "role": "ESSENCIAL",
+  "user_type": "staff",
+  "email_verified_at": "2026-12-20T15:00:00.000Z",
+  "whatsapp": {
+    "phone": "5548999000001",
+    "verified_at": "2026-12-20T15:02:00.000Z",
+    "consent_at": "2026-12-20T14:58:00.000Z",
+    "vinculado": true,
+    "opt_in_versao": "wa-experiencia-7d-1"
+  },
+  "equipe_ativa_id": "22222222-2222-4222-8222-222222222222",
+  "equipes": [
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "nome": "Concórdia",
+      "categoria": "Adulto",
+      "temporada": "2026"
+    }
+  ],
+  "permissoes": [
+    "conversa.ler",
+    "conversa.escrever",
+    "analise.revisar",
+    "treino.salvar",
+    "jogo.ler"
+  ],
+  "subscription": {
+    "plan": "PERFORMANCE",
+    "status": "trialing",
+    "trial_ends_at": "2027-01-19T15:00:00.000Z",
+    "is_expired": false
+  }
+}

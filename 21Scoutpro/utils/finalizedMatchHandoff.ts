@@ -28,10 +28,9 @@ export function stashFinalizedMatch(match: MatchRecord): void {
   markMatchesDirty();
 }
 
-export function consumeFinalizedMatch(): MatchRecord | null {
+export function peekFinalizedMatch(): MatchRecord | null {
   try {
     const raw = sessionStorage.getItem(FINALIZED_MATCH_KEY);
-    sessionStorage.removeItem(FINALIZED_MATCH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as MatchRecord;
     if (!parsed?.id) return null;
@@ -39,4 +38,35 @@ export function consumeFinalizedMatch(): MatchRecord | null {
   } catch {
     return null;
   }
+}
+
+export function consumeFinalizedMatch(): MatchRecord | null {
+  const parsed = peekFinalizedMatch();
+  try {
+    sessionStorage.removeItem(FINALIZED_MATCH_KEY);
+  } catch {
+    /* ignore */
+  }
+  return parsed;
+}
+
+/** A análise abre com a partida guardada, sem esperar a lista inteira. */
+export function analysisHandoffReady(pendingId: string | null, stashed: MatchRecord | null): boolean {
+  const id = String(pendingId || '').trim();
+  return Boolean(id && stashed && String(stashed.id) === id);
+}
+
+/** Partida da análise: a cópia recém-finalizada, ou a lista se essa cópia não existir. */
+export function matchForPendingAnalysis(
+  pendingId: string | null,
+  matches: readonly MatchRecord[] | null | undefined,
+  stashed: MatchRecord | null,
+): MatchRecord | null {
+  const id = String(pendingId || '').trim();
+  if (!id) return null;
+  // A cópia recém-finalizada ganha da lista: a lista ainda pode trazer a partida como disponível e sem lances.
+  if (stashed && String(stashed.id) === id) return { ...stashed, status: 'encerrado' };
+  const found = matches?.find((match) => String(match.id) === id);
+  if (found) return found;
+  return null;
 }

@@ -1,0 +1,44 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "id": "88888888-8888-4888-8888-888888888888",
+  "versao": 1,
+  "analise_id": "66666666-6666-4666-8666-666666666666",
+  "fonte_dados": {
+    "coleta_manual": false,
+    "video_analisado": true,
+    "ficha_resultado": true,
+    "revisao_humana": false
+  },
+  "jogos_considerados": [
+    {
+      "jogo_id": "44444444-4444-4444-8444-444444444444",
+      "data": "2026-11-23",
+      "adversario": "Itajaí",
+      "tem_video_analisado": true,
+      "tem_ficha_resultado": true,
+      "gols_pro": 0,
+      "gols_contra": 3
+    }
+  ],
+  "indicadores": {
+    "posse_pct": {
+      "valor": null,
+      "medido": false,
+      "motivo": "posse só entra quando todas as tracks trouxeram posse_s"
+    },
+    "passes_corretos": {
+      "valor": null,
+      "medido": false,
+      "motivo": "passe ausente no detector não é zero"
+    },
+    "gols_contra": {
+      "valor": 3,
+      "medido": true
+    }
+  },
+  "pdf": {
+    "href": "/v1/relatorios/88888888-8888-4888-8888-888888888888/pdf",
+    "expira_em": "2026-12-23T19:10:00.000Z",
+    "protegido": true
+  }
+}

@@ -199,7 +199,7 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({ open, onClose, source
 const CONVERSION_PATHS = [
   '/criar-conta', '/cadastro', '/signup', '/registro', '/register',
   '/bem-vindo', '/login', '/termos', '/termos-de-uso',
-  '/privacidade', '/politica-de-privacidade',
+  '/privacidade', '/politica-de-privacidade', '/whatsapp',
 ];
 
 function isConversionPath(): boolean {

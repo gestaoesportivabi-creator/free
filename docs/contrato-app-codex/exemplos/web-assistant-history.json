@@ -1,0 +1,27 @@
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "seq": 1,
+        "source": "wa",
+        "question": "Por que sofremos o gol do Itajaí em 1:28:39?",
+        "answer": "Perda no corredor central e linha alta.",
+        "state": "done",
+        "game_id": "44444444-4444-4444-8444-444444444444",
+        "created": "2026-11-23T18:00:00.000Z"
+      },
+      {
+        "seq": 2,
+        "source": "app",
+        "question": "Adapte o treino de 20 minutos para pressão alta.",
+        "answer": null,
+        "state": "pending",
+        "game_id": "44444444-4444-4444-8444-444444444444",
+        "created": "2026-11-23T18:12:00.000Z"
+      }
+    ],
+    "hasMore": false,
+    "after": 1
+  }
+}

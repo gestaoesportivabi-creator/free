@@ -45,8 +45,9 @@ export interface FinalizeNavigationDeps {
 }
 
 /**
- * Depois de Finalizar: fecha o popup se houver opener, senão navega no mesmo
- * documento. Nunca chama `location.assign` (isso recarregava e caía em /login).
+ * Depois de Finalizar: fecha o popup se houver opener, senão o router da App.
+ * Sem esse router, o último recurso é `assign('/dashboard')`.
+ * `pushState` sozinho muda a URL e deixa RealtimeScoutPage montada.
  */
 export function performFinalizeNavigation(
   deps: FinalizeNavigationDeps
@@ -59,7 +60,6 @@ export function performFinalizeNavigation(
     deps.softRoute();
     return 'soft';
   }
-  // Sem o router da App, pushState sozinho deixa RealtimeScoutPage montada
-  // (pathname muda, o React continua em /scout-realtime).
+  deps.assign('/dashboard');
   return 'missing-router';
 }

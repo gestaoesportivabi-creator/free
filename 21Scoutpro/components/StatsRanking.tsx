@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { MatchRecord, Player, MatchStats } from '../types';
 import { Trophy, Medal, Filter, Crown } from 'lucide-react';
 import { athleteRosterLabel } from '../utils/athleteRosterLabel';
+import { formatDateSafe } from '../utils/dateUtils';
 import { AthleteAvatar } from './AthleteAvatar';
 
 interface StatsRankingProps {
@@ -34,6 +35,7 @@ const STAT_CATEGORIES: { key: keyof MatchStats; label: string; color: string }[]
 export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, competitionOptions = [] }) => {
     const [selectedStat, setSelectedStat] = useState<keyof MatchStats>('goals');
     const [competitionFilter, setCompetitionFilter] = useState('Todas');
+    const [matchFilter, setMatchFilter] = useState('Todas');
 
     const competitionSelectOptions = useMemo(() => {
         const fromTable = (competitionOptions || []).map((name) => String(name || '').trim()).filter(Boolean);
@@ -49,6 +51,7 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
 
         matches.forEach(match => {
             if (competitionFilter !== 'Todas' && match.competition !== competitionFilter) return;
+            if (matchFilter !== 'Todas' && match.id !== matchFilter) return;
 
             Object.entries(match.playerStats).forEach(([playerId, stats]) => {
                 if (!statsMap[playerId]) {
@@ -62,7 +65,7 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
         });
 
         return statsMap;
-    }, [matches, selectedStat, competitionFilter]);
+    }, [matches, selectedStat, competitionFilter, matchFilter]);
 
     const sortedPlayers = useMemo(() => {
         return players
@@ -116,6 +119,34 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
                         </select>
                     </div>
 
+                    <div className="flex flex-col">
+                        <label className="text-[10px] text-zinc-500 font-bold uppercase mb-1">Partida</label>
+                        {matches.length > 0 ? (
+                            <button
+                                type="button"
+                                data-testid="ranking-last-match"
+                                onClick={() => {
+                                    const last = [...matches].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+                                    if (last) setMatchFilter(last.id);
+                                }}
+                                className="mb-1 min-h-9 rounded-lg border border-zinc-700 px-2 text-[11px] font-bold uppercase text-zinc-200"
+                            >
+                                Última partida
+                            </button>
+                        ) : null}
+                        <select
+                            value={matchFilter}
+                            onChange={(e) => setMatchFilter(e.target.value)}
+                            data-testid="ranking-match-filter"
+                            className="bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-white text-xs font-bold outline-none focus:border-[#10b981]"
+                        >
+                            <option value="Todas">Todas</option>
+                            {matches.map((match) => (
+                                <option key={match.id} value={match.id}>{match.opponent} · {formatDateSafe(match.date)}</option>
+                            ))}
+                        </select>
+                    </div>
+
                     <div className="flex flex-col min-w-[200px]">
                         <label className="text-[10px] text-zinc-500 font-bold uppercase mb-1">Estatística</label>
                         <select 
@@ -159,8 +190,8 @@ export const StatsRanking: React.FC<StatsRankingProps> = ({ players, matches, co
                             </div>
                             <div className="text-center">
                                 <p className="text-xs font-bold text-white truncate max-w-[9.5rem]" title={athleteRosterLabel(player).title}>{athleteRosterLabel(player).label}</p>
-                                <p className={`text-[10px] font-black ${currentStatConfig?.color} tracking-wider`}>
-                                    {player.value} <span className="opacity-60 text-[8px] uppercase">{currentStatConfig?.label.split(' ')[0]}</span>
+                                <p className={`text-2xl font-black ${currentStatConfig?.color} tracking-wider`}>
+                                    {player.value} <span className="opacity-60 text-xs uppercase">{currentStatConfig?.label.split(' ')[0]}</span>
                                 </p>
                             </div>
                         </div>

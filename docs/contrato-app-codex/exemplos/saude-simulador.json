@@ -1,0 +1,11 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "versao_servico": "0.0.0-simulador",
+  "modo": "simulador",
+  "disponivel": true,
+  "hermes": false,
+  "fila": {
+    "cheia": false,
+    "profundidade": 0
+  }
+}

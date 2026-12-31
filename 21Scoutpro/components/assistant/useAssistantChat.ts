@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantChatMessage, StreamingPhase } from '../../services/assistantChatApi';
-import { AssistantRequestError, streamWebAssistantChat } from '../../services/assistantChatApi';
+import {
+  AssistantRequestError,
+  askWebAssistant,
+  fetchWebAssistantHistory,
+  newAssistantMessageId,
+  turnsToMessages,
+} from '../../services/assistantChatApi';
 import {
   assistantAvailabilityFromHttp,
   type AssistantAvailability,
 } from '../../utils/assistantAvailability';
 import {
-  loadAssistantChatHistory,
-  saveAssistantChatHistory,
+  loadAssistantServerCache,
+  resolveAssistantHistory,
+  saveAssistantServerCache,
 } from '../../utils/assistantChatStorage';
 import { containsYouTubeUrl, normalizeMessageYoutubeUrls } from '../../utils/youtubeDetect';
 
-function newId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
-const WELCOME_STAFF =
-  'Olá! Mostre o menu de boas-vindas STAFF com YouTube Scout PRO (ultimo jogo, elenco, adversarios).';
-const WELCOME_ADMIN =
-  'Olá! Mostre o menu de boas-vindas ADMINISTRADOR (plataforma, usuarios, tenants, assistente, YouTube Scout). NAO use menu de tecnico.';
-
-export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string | null }) {
+export function useAssistantChat(options?: {
+  isAdmin?: boolean;
+  userId?: string | null;
+  teamId?: string | null;
+}) {
   const userId = options?.userId ?? null;
+  const teamId = options?.teamId ?? null;
   const [messages, setMessages] = useState<AssistantChatMessage[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [streaming, setStreaming] = useState(false);
@@ -30,55 +33,93 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
   const [error, setError] = useState<string | null>(null);
   const [availability, setAvailability] = useState<Exclude<AssistantAvailability, 'offline'>>('online');
   const abortRef = useRef<AbortController | null>(null);
-  const welcomeAttemptRef = useRef(false);
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
+  const afterRef = useRef(0);
+  const sendingRef = useRef(false);
 
-  useEffect(() => {
-    if (!userId) {
-      setHistoryLoaded(false);
-      return;
+  const persistMessages = useCallback(
+    (next: AssistantChatMessage[]) => {
+      setMessages(next);
+      if (userId && teamId && next.length > 0) saveAssistantServerCache(userId, teamId, next);
+    },
+    [userId, teamId]
+  );
+
+  const reloadHistory = useCallback(async () => {
+    if (!userId || !teamId) return [] as AssistantChatMessage[];
+    const items: Parameters<typeof turnsToMessages>[0] = [];
+    let after = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const page = await fetchWebAssistantHistory(teamId, after);
+      items.push(...page.items);
+      after = page.after;
+      hasMore = page.hasMore && page.items.length > 0;
     }
-    const saved = loadAssistantChatHistory(userId);
-    setMessages(saved);
-    welcomeAttemptRef.current = saved.length > 0;
-    setHistoryLoaded(true);
-  }, [userId]);
+    afterRef.current = after;
+    const serverMessages = turnsToMessages(items);
+    const cached = loadAssistantServerCache(userId, teamId);
+    const next = resolveAssistantHistory(serverMessages, cached);
+    persistMessages(next);
+    return next;
+  }, [userId, teamId, persistMessages]);
 
   useEffect(() => {
-    if (!userId || !historyLoaded || streaming) return;
-    saveAssistantChatHistory(userId, messages);
-  }, [userId, messages, historyLoaded, streaming]);
+    abortRef.current?.abort();
+    setMessages([]);
+    setHistoryLoaded(false);
+    afterRef.current = 0;
+    if (!userId || !teamId) return;
 
-  const runStream = useCallback(
-    async (
-      history: { role: 'user' | 'assistant'; content: string }[],
-      assistantId: string,
-      hint?: string | null
-    ) => {
-      setStreamingHint(hint ?? null);
+    const cached = loadAssistantServerCache(userId, teamId);
+    if (cached.length > 0) setMessages(cached);
+
+    let cancelled = false;
+    reloadHistory()
+      .catch(() => {
+        /* cache local permanece quando o simulador da instância volta vazio */
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+      abortRef.current?.abort();
+    };
+  }, [userId, teamId, reloadHistory]);
+
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = normalizeMessageYoutubeUrls(text.trim());
+      if (!trimmed || streaming || sendingRef.current || !teamId) return;
+      if (containsYouTubeUrl(trimmed) || /https?:\/\//i.test(trimmed)) {
+        setError('Esta conversa aceita só texto. Links não são enviados.');
+        return;
+      }
+
+      sendingRef.current = true;
+      setError(null);
+      setStreaming(true);
       setStreamingPhase('thinking');
-      let gotDelta = false;
+      setStreamingHint('Consultando o assistente compartilhado...');
 
       abortRef.current?.abort();
       abortRef.current = new AbortController();
+      const messageId = newAssistantMessageId();
 
       try {
-        await streamWebAssistantChat(
-          history,
-          (delta) => {
-            if (!gotDelta) {
-              gotDelta = true;
-              setStreamingPhase('streaming');
-            }
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId ? { ...m, content: m.content + delta } : m
-              )
-            );
-          },
-          abortRef.current.signal
-        );
+        const answer = await askWebAssistant(teamId, trimmed, messageId, abortRef.current.signal);
+        setStreamingPhase('streaming');
+        const beforeCount = userId && teamId ? loadAssistantServerCache(userId, teamId).length : 0;
+        const loaded = await reloadHistory();
+        const alreadyThere = loaded.length > beforeCount;
+        if (!alreadyThere) {
+          const now = Date.now();
+          persistMessages([
+            ...loaded,
+            { id: `${messageId}-q`, role: 'user', content: trimmed, createdAt: now },
+            { id: `${messageId}-a`, role: 'assistant', content: answer, createdAt: now },
+          ]);
+        }
         setAvailability('online');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Erro ao enviar mensagem';
@@ -86,75 +127,20 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
         const next = assistantAvailabilityFromHttp(status);
         if (next === 'unavailable' || next === 'rate_limited') setAvailability(next);
         setError(msg);
-        setMessages((prev) =>
-          prev.filter((m) => m.id !== assistantId || m.content.length > 0)
-        );
-        throw err;
+        try {
+          await reloadHistory();
+        } catch {
+          /* mantém o cache */
+        }
       } finally {
+        sendingRef.current = false;
         setStreaming(false);
         setStreamingPhase('idle');
         setStreamingHint(null);
       }
     },
-    []
+    [streaming, teamId, reloadHistory, persistMessages]
   );
-
-  const sendMessage = useCallback(
-    async (text: string, opts?: { silent?: boolean }) => {
-      const trimmed = normalizeMessageYoutubeUrls(text.trim());
-      if (!trimmed || streaming) return;
-
-      setError(null);
-      const userMsg: AssistantChatMessage = {
-        id: newId(),
-        role: 'user',
-        content: trimmed,
-        createdAt: Date.now(),
-      };
-
-      const assistantId = newId();
-      const visibleUser = opts?.silent ? [] : [userMsg];
-      const base = messagesRef.current;
-      setMessages((prev) => [
-        ...prev,
-        ...visibleUser,
-        { id: assistantId, role: 'assistant', content: '', createdAt: Date.now() },
-      ]);
-      setStreaming(true);
-
-      const history = [...base, userMsg].map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
-
-      const hint = containsYouTubeUrl(trimmed)
-        ? 'Salvando vídeo e preparando scout...'
-        : 'Consultando dados no Scout21...';
-
-      await runStream(history, assistantId, hint);
-    },
-    [streaming, runStream]
-  );
-
-  const sendMessageRef = useRef(sendMessage);
-  sendMessageRef.current = sendMessage;
-
-  const sendWelcome = useCallback(async () => {
-    if (welcomeAttemptRef.current || !historyLoaded) return;
-    welcomeAttemptRef.current = true;
-    const trigger = options?.isAdmin ? WELCOME_ADMIN : WELCOME_STAFF;
-    try {
-      await sendMessageRef.current(trigger, { silent: true });
-    } catch {
-      /* A tentativa fica marcada. Zerar aqui fazia o efeito reenviar em loop. */
-    }
-  }, [options?.isAdmin, historyLoaded]);
-
-  const clearHistory = useCallback(() => {
-    setMessages([]);
-    welcomeAttemptRef.current = false;
-    if (userId) saveAssistantChatHistory(userId, []);
-  }, [userId]);
 
   const acknowledgeError = useCallback(() => {
     setError(null);
@@ -177,8 +163,6 @@ export function useAssistantChat(options?: { isAdmin?: boolean; userId?: string 
     error,
     availability,
     sendMessage,
-    sendWelcome,
-    clearHistory,
     stop,
     setError,
     acknowledgeError,

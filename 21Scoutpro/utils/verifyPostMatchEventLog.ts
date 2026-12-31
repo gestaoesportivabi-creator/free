@@ -5,11 +5,60 @@ import { preserveEncerradoStatus } from './matchStatus';
 
 export type PostMatchEventLogVerifyStatus = 'confirmed' | 'shorter' | 'unavailable';
 
+function readEventLog(value: unknown): MatchRecord['postMatchEventLog'] | null {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return readEventLog(parsed);
+    } catch {
+      return null;
+    }
+  }
+  if (value && typeof value === 'object') {
+    const record = value as { postMatchEventLog?: unknown; events?: unknown; lances?: unknown };
+    return readEventLog(record.postMatchEventLog ?? record.events ?? record.lances);
+  }
+  return null;
+}
+
+const warnedUnavailableIds = new Set<string>();
+
+/** Avisa uma vez. Se o PUT já devolveu a fita completa, o GET falho não vira spam. */
+export function warnIfEventLogUnverified(
+  status: PostMatchEventLogVerifyStatus,
+  saved: MatchRecord,
+  expectedLogLength: number,
+  reason?: PostMatchEventLogVerifyReason,
+): void {
+  if (status !== 'unavailable') return;
+  const savedLog = readEventLog(saved.postMatchEventLog);
+  const savedLength = savedLog ? savedLog.length : 0;
+  if (savedLength >= expectedLogLength && expectedLogLength > 0) return;
+  const id = saved.id != null ? String(saved.id) : '';
+  const key = id || 'sem-id';
+  if (warnedUnavailableIds.has(key)) return;
+  warnedUnavailableIds.add(key);
+  const cause =
+    reason === 'get_falhou'
+      ? 'a leitura da partida falhou'
+      : reason === 'nao_persistido'
+        ? 'a partida ainda não tem id do servidor'
+        : 'a leitura da partida não devolveu a lista de lances';
+  console.warn(
+    `Não foi possível conferir a fita agora: ${cause}. A coleta já gravada foi mantida.`,
+    saved.id,
+  );
+}
+
+export type PostMatchEventLogVerifyReason = 'nao_persistido' | 'get_falhou' | 'fita_ausente';
+
 export interface PostMatchEventLogVerifyResult {
   status: PostMatchEventLogVerifyStatus;
   /** Partida a manter na tela. GET ausente não substitui a coleta local. */
   match: MatchRecord;
   serverLogLength?: number;
+  reason?: PostMatchEventLogVerifyReason;
 }
 
 /**
@@ -23,7 +72,7 @@ export async function verifyPostMatchEventLog(
 ): Promise<PostMatchEventLogVerifyResult> {
   const id = saved.id != null ? String(saved.id).trim() : '';
   if (!isPersistedServerMatchId(id)) {
-    return { status: 'unavailable', match: saved };
+    return { status: 'unavailable', match: saved, reason: 'nao_persistido' };
   }
 
   let fresh: MatchRecord | null = null;
@@ -33,9 +82,12 @@ export async function verifyPostMatchEventLog(
     fresh = null;
   }
 
-  const serverLog = fresh && Array.isArray(fresh.postMatchEventLog) ? fresh.postMatchEventLog : null;
-  if (!fresh || !serverLog) {
-    return { status: 'unavailable', match: saved };
+  const serverLog = fresh ? readEventLog(fresh.postMatchEventLog ?? fresh) : null;
+  if (!fresh) {
+    return { status: 'unavailable', match: saved, reason: 'get_falhou' };
+  }
+  if (!serverLog) {
+    return { status: 'unavailable', match: saved, reason: 'fita_ausente' };
   }
 
   if (expectedLogLength > 0 && serverLog.length < expectedLogLength) {

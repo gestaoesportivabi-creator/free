@@ -4,6 +4,12 @@
 
 import { Request, Response } from 'express';
 import { teamsService } from '../services/teams.service';
+import {
+  assertTeamAccess,
+  getTacticalMemoryProposal,
+  SharedAssistantDenied,
+  SharedAssistantInvalid,
+} from '../services/sharedAssistant.simulator';
 import { AppError } from '../utils/errors';
 import { runWithTenant } from '../utils/transactionWithTenant';
 
@@ -22,6 +28,32 @@ export const teamsController = {
       return res.json({ success: true, data: teams });
     } catch (error) {
       return handleError(error, res, 'Erro ao buscar equipes');
+    }
+  },
+
+  tacticalMemory: async (req: Request, res: Response) => {
+    if (!req.tenantInfo) return res.status(500).json({ success: false, error: 'Tenant info não disponível' });
+    try {
+      const teamId = req.params.id;
+      assertTeamAccess(teamId, req.tenantInfo.equipe_ids);
+      const team = await runWithTenant(req, (tx) => teamsService.getById(teamId, req.tenantInfo!, tx));
+      if (req.tenantInfo.tecnico_id && team.tecnicoId !== req.tenantInfo.tecnico_id) {
+        return res.status(403).json({ success: false, error: 'Acesso negado a esta equipe' });
+      }
+      // Corpo proposto pelo aplicativo. O Codex ainda não publicou o JSON real desta rota.
+      res.setHeader('X-Scout21-Tactical-Memory', 'proposta-aplicativo');
+      return res.json({
+        success: true,
+        data: getTacticalMemoryProposal(req.user!.id, teamId),
+      });
+    } catch (error) {
+      if (error instanceof SharedAssistantDenied) {
+        return res.status(403).json({ success: false, error: error.message });
+      }
+      if (error instanceof SharedAssistantInvalid) {
+        return res.status(400).json({ success: false, error: error.message });
+      }
+      return handleError(error, res, 'Erro ao buscar memória tática');
     }
   },
 

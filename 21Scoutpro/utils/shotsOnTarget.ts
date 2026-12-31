@@ -72,6 +72,14 @@ export function logHasShotEvidence(events: readonly ShotEventLike[]): boolean {
   });
 }
 
+export function countWoodworkShots(events: readonly ShotEventLike[]): number {
+  let total = 0;
+  for (const event of events) {
+    if (isWoodworkShot(event)) total += 1;
+  }
+  return total;
+}
+
 export function countShotsOnTarget(events: readonly ShotEventLike[]): {
   team: number;
   byPlayer: Record<string, number>;

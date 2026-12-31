@@ -48,7 +48,8 @@ export function goalPeriodIndexFromTotalSeconds(tSec: number): number | null {
 }
 
 function isConcededGoal(event: { isOpponentGoal?: boolean; subtipo?: string }): boolean {
-  return event.isOpponentGoal === true || String(event.subtipo ?? '').trim().toUpperCase() === 'CONTRA';
+  const subtipo = String(event.subtipo ?? '').trim().toUpperCase();
+  return event.isOpponentGoal === true || subtipo === 'CONTRA' || subtipo === 'SOFRIDO';
 }
 
 /**

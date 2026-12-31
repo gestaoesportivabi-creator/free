@@ -39,9 +39,6 @@ export const SocialProof: React.FC = () => {
             </span>
             <span className="text-sm text-zinc-400">Futsal adulto — Santa Catarina</span>
           </figcaption>
-          <p className="mt-3 text-xs text-zinc-500">
-            Depoimento de usuário beta. Quando houver autorização escrita, substitua por nome e clube reais.
-          </p>
         </figure>
       </div>
     </section>

@@ -9,6 +9,7 @@ import {
   fetchWebAssistantStatus,
   type WebAssistantStatus,
 } from '../../services/assistantChatApi';
+import { teamsApi } from '../../services/api';
 import {
   assistantStatusLabel,
   type AssistantAvailability,
@@ -16,14 +17,45 @@ import {
 
 interface AssistantChatPageProps {
   onBack: () => void;
+  teams?: Array<{ id: string; name?: string; nome?: string }>;
 }
 
-export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) => {
+const EMPTY_TEAMS: Array<{ id: string; name?: string; nome?: string }> = [];
+
+export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack, teams }) => {
+  const incomingTeams = teams ?? EMPTY_TEAMS;
   const [status, setStatus] = useState<WebAssistantStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [offline, setOffline] = useState(!navigator.onLine);
+  const [availableTeams, setAvailableTeams] = useState(incomingTeams);
+  const [teamId, setTeamId] = useState(incomingTeams[0]?.id ?? '');
 
   const isAdmin = status?.role === 'ADMINISTRADOR';
+
+  useEffect(() => {
+    if (incomingTeams.length > 0) {
+      setAvailableTeams(incomingTeams);
+      return;
+    }
+    let cancelled = false;
+    teamsApi
+      .getAll()
+      .then((list) => {
+        if (cancelled) return;
+        const next = Array.isArray(list) ? list : [];
+        setAvailableTeams(next);
+      })
+      .catch(() => {
+        if (!cancelled) setAvailableTeams([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [incomingTeams]);
+
+  useEffect(() => {
+    if (!teamId && availableTeams[0]?.id) setTeamId(availableTeams[0].id);
+  }, [teamId, availableTeams]);
 
   const {
     messages,
@@ -34,13 +66,11 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
     error,
     availability,
     sendMessage,
-    sendWelcome,
     acknowledgeError,
-  } = useAssistantChat({ isAdmin, userId: status?.userId ?? null });
+  } = useAssistantChat({ isAdmin, userId: status?.userId ?? null, teamId: teamId || null });
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
-  const welcomeOnceRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,13 +84,6 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (welcomeOnceRef.current) return;
-    if (statusLoading || !status?.enabled || offline || !historyLoaded) return;
-    welcomeOnceRef.current = true;
-    void sendWelcome();
-  }, [statusLoading, status?.enabled, offline, historyLoaded, sendWelcome]);
 
   useEffect(() => {
     const onOnline = () => setOffline(false);
@@ -96,7 +119,7 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
       : availability === 'unavailable' || (!statusLoading && status?.enabled === false)
         ? 'unavailable'
         : 'online';
-  const inputDisabled = streaming || shownAvailability !== 'online';
+  const inputDisabled = streaming || shownAvailability !== 'online' || !teamId;
   const statusLabel = assistantStatusLabel(shownAvailability);
 
   return (
@@ -135,9 +158,35 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
         </div>
       )}
 
+      {availableTeams.length > 1 && (
+        <div className="shrink-0 px-4 py-2 border-b border-zinc-800 bg-zinc-950">
+          <label className="text-xs text-zinc-500 block mb-1" htmlFor="assistant-team">
+            Equipe da conversa
+          </label>
+          <select
+            id="assistant-team"
+            value={teamId}
+            onChange={(e) => setTeamId(e.target.value)}
+            className="w-full min-h-[44px] rounded-lg bg-zinc-900 border border-zinc-700 px-3 text-sm"
+          >
+            {availableTeams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.name || team.nome || team.id}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {!teamId && (
+        <div className="shrink-0 px-4 py-3 bg-zinc-900/80 border-b border-zinc-800 text-sm text-zinc-400">
+          Selecione a equipe para abrir a conversa compartilhada.
+        </div>
+      )}
+
       {!statusLoading && status && !assistantEnabled && shownAvailability === 'unavailable' && (
         <div className="shrink-0 px-4 py-3 bg-zinc-900/80 border-b border-zinc-800 text-sm text-zinc-400">
-          O assistente ainda não está configurado no servidor. Entre em contato com o suporte.
+          O assistente está indisponível no momento. O histórico continua acessível quando a equipe estiver selecionada.
         </div>
       )}
 
@@ -158,7 +207,7 @@ export const AssistantChatPage: React.FC<AssistantChatPageProps> = ({ onBack }) 
         onScroll={onScroll}
         className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 sm:px-4 py-4 custom-scrollbar"
       >
-        {!hasUserMessages && !streaming && (
+        {!hasUserMessages && !streaming && historyLoaded && (
           <div className="pb-4">
             <AssistantWelcome status={status} loading={statusLoading} onSuggest={sendMessage} />
           </div>

@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import type { User } from './types';
 import type { BlogLang } from './blog/types';
-import { applyRouteMeta } from './utils/seo';
+import { applyRouteMeta, notFoundMeta } from './utils/seo';
 import { trackPageView } from './utils/analytics';
 
 const LandingPage = lazy(() =>
@@ -25,11 +25,30 @@ const AuthEmailAction = lazy(() =>
 const JacksonPollock7Page = lazy(() =>
   import('./components/calculator/JacksonPollock7Page').then((m) => ({ default: m.JacksonPollock7Page }))
 );
+const ScoutVideoUpgradePage = lazy(() =>
+  import('./components/whatsappVideo/ScoutVideoUpgradePage').then((m) => ({
+    default: m.ScoutVideoUpgradePage,
+  }))
+);
+const WhatsAppLandingPage = lazy(() =>
+  import('./components/whatsappLanding/WhatsAppLandingPage').then((m) => ({
+    default: m.WhatsAppLandingPage,
+  }))
+);
 const NotFoundPage = lazy(() =>
   import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
 
-type PublicRoute = 'landing' | 'login' | 'signup' | 'blog' | 'legal' | 'calculator' | 'notfound';
+type PublicRoute =
+  | 'landing'
+  | 'login'
+  | 'signup'
+  | 'blog'
+  | 'legal'
+  | 'calculator'
+  | 'scoutVideo'
+  | 'whatsappLanding'
+  | 'notfound';
 
 function normalizePathname(): string {
   return window.location.pathname.replace(/\/$/, '') || '/';
@@ -59,9 +78,19 @@ function matchAuthEmailPath(p: string): { kind: 'reset-password' | 'magic-link' 
 
 const SIGNUP_PATHS = ['/criar-conta', '/cadastro', '/signup'];
 const CALCULATOR_PATH = '/calculadoras/jackson-pollock-7-dobras';
+const SCOUT_VIDEO_PATH = '/scout-21-video';
+const WHATSAPP_LANDING_PATH = '/whatsapp';
 
 function isCalculatorPath(p: string): boolean {
   return p === CALCULATOR_PATH || p === '/calculadora/jackson-pollock-7-dobras';
+}
+
+function isScoutVideoPath(p: string): boolean {
+  return p === SCOUT_VIDEO_PATH;
+}
+
+function isWhatsAppLandingPath(p: string): boolean {
+  return p === WHATSAPP_LANDING_PATH;
 }
 
 function getInitialRoute(): PublicRoute {
@@ -70,6 +99,8 @@ function getInitialRoute(): PublicRoute {
   if (matchLegalPath(p)) return 'legal';
   if (SIGNUP_PATHS.includes(p)) return 'signup';
   if (isCalculatorPath(p)) return 'calculator';
+  if (isScoutVideoPath(p)) return 'scoutVideo';
+  if (isWhatsAppLandingPath(p)) return 'whatsappLanding';
   if (p === '/login' || matchAuthEmailPath(p)) return 'login';
   if (p === '/' || p === '' || p === '/newsletter') return 'landing';
   return 'notfound';
@@ -117,22 +148,47 @@ export function PublicApp() {
 
   useEffect(() => {
     if (route === 'blog') {
-      applyRouteMeta({
-        title: blogSlug ? `Blog — SCOUT21` : 'Blog — SCOUT21',
-        description: 'Artigos sobre gestão e performance no futsal.',
-        path: blogPathFor(blogLang, blogSlug),
-      });
+      // BlogPage aplica title/canonical/OG do artigo. Não sobrescrever aqui:
+      // o efeito do pai corre depois do filho e apagaria o meta específico.
       trackPageView(blogPathFor(blogLang, blogSlug));
       return;
     }
     if (route === 'signup') {
       window.history.replaceState({}, '', '/criar-conta');
+      applyRouteMeta({
+        title: 'Criar conta — Teste grátis de 30 dias | SCOUT 21 PRO',
+        description:
+          'Crie sua conta no SCOUT21 e teste a plataforma completa por 30 dias. Sem cartão de crédito.',
+        path: '/criar-conta',
+        lang: 'pt-BR',
+      });
       trackPageView('/criar-conta');
       return;
     }
     if (route === 'legal') {
       const path = legalDoc === 'terms' ? '/termos' : '/privacidade';
       trackPageView(path);
+      return;
+    }
+    if (route === 'scoutVideo') {
+      applyRouteMeta({
+        title: 'Scout 21 Vídeo — planos | SCOUT21',
+        description:
+          '7 dias no WhatsApp, depois R$ 49 o jogo ou R$ 149 o mês. Sem cobrança nesta página. A conta do app continua 30 dias.',
+        path: SCOUT_VIDEO_PATH,
+      });
+      trackPageView(SCOUT_VIDEO_PATH);
+      return;
+    }
+    if (route === 'whatsappLanding') {
+      applyRouteMeta({
+        title: 'Análise experimental — Time A 0 × 3 Time B | SCOUT21',
+        description:
+          'Experimente o Scout21 com um jogo da sua equipe. Exemplo anonimizado: Time A 0 × 3 Time B. Análise, relatório e treino a partir da conversa no WhatsApp.',
+        path: WHATSAPP_LANDING_PATH,
+        lang: 'pt-BR',
+      });
+      trackPageView(WHATSAPP_LANDING_PATH);
       return;
     }
     if (route === 'calculator') {
@@ -152,11 +208,19 @@ export function PublicApp() {
       if (!matchAuthEmailPath(normalizePathname())) {
         window.history.replaceState({}, '', '/login');
       }
+      applyRouteMeta({
+        title: 'Entrar | SCOUT21',
+        description: 'Acesse o painel do SCOUT21 para coletar o jogo, ver o elenco e a prontidão.',
+        path: '/login',
+        lang: 'pt-BR',
+        robots: 'noindex,follow',
+      });
       trackPageView('/login');
       return;
     }
     if (route === 'notfound') {
-      trackPageView('/404');
+      applyRouteMeta(notFoundMeta(normalizePathname()));
+      trackPageView(normalizePathname());
       return;
     }
     window.history.replaceState({}, '', '/');
@@ -212,6 +276,10 @@ export function PublicApp() {
       ) : null}
 
       {route === 'calculator' ? <JacksonPollock7Page /> : null}
+
+      {route === 'scoutVideo' ? <ScoutVideoUpgradePage /> : null}
+
+      {route === 'whatsappLanding' ? <WhatsAppLandingPage /> : null}
 
       {route === 'notfound' ? (
         <NotFoundPage

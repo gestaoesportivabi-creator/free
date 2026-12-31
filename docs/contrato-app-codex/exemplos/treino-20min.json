@@ -1,0 +1,39 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "id": "99999999-9999-4999-8999-999999999999",
+  "conversa_id": "33333333-3333-4333-8333-333333333333",
+  "equipe_id": "22222222-2222-4222-8222-222222222222",
+  "objetivo": "Reagir ao gol sofrido e proteger o corredor central sob pressão alta",
+  "duracao_min": 20,
+  "participantes": 8,
+  "blocos": [
+    {
+      "ordem": 1,
+      "titulo": "Ativação",
+      "duracao_min": 4,
+      "descricao": "Rondo 4x2 em espaço curto"
+    },
+    {
+      "ordem": 2,
+      "titulo": "Saída sob pressão",
+      "duracao_min": 10,
+      "descricao": "Goleiro + 3 contra 3, alvo no lado contrário"
+    },
+    {
+      "ordem": 3,
+      "titulo": "Jogo condicionado",
+      "duracao_min": 6,
+      "descricao": "4x4 com ponto extra se recuperar em 5 s"
+    }
+  ],
+  "criterios": [
+    "Manter 8 participantes",
+    "Duração total 20 minutos",
+    "Não criar compromisso na agenda ao salvar"
+  ],
+  "lance_origem_id": "77777777-7777-4777-8777-777777777777",
+  "situacao_agendamento": "salvo",
+  "programacao_id": null,
+  "programacao_dia_id": null,
+  "versao": 2
+}

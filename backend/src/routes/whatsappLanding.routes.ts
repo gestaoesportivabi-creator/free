@@ -1,0 +1,21 @@
+/**
+ * Rotas públicas da landing /whatsapp.
+ * GET apenas. Sem Prisma, sem webhook, sem envio de mensagem.
+ */
+import { Router, type Request, type Response } from 'express';
+import {
+  conversationConfirmationUnavailable,
+  readWhatsAppLandingStatus,
+} from '../services/whatsappLandingStatus';
+
+const router = Router();
+
+router.get('/status', (_req: Request, res: Response) => {
+  res.json({ success: true, data: readWhatsAppLandingStatus() });
+});
+
+router.get('/conversation-confirmation', (_req: Request, res: Response) => {
+  res.json({ success: true, data: conversationConfirmationUnavailable() });
+});
+
+export default router;

@@ -258,6 +258,18 @@ describe('mergePostMatchEventLogs', () => {
     assert.deepEqual(mergePostMatchEventLogs(undefined, []), []);
   });
 
+  it('união lê fita armazenada como texto JSON e não trata como vazia', () => {
+    const stored = JSON.stringify([
+      ev({ id: 'a', time: '01:00', period: '1T', action: 'pass' }),
+      ev({ id: 'b', time: '02:00', period: '2T', action: 'goal' }),
+    ]);
+    const received = [ev({ id: 'a', time: '01:00', period: '1T', action: 'shot' })];
+    const merged = mergePostMatchEventLogs(stored, received) as Array<Record<string, unknown>>;
+    assert.equal(merged.length, 2);
+    assert.equal(merged.find((event) => event.id === 'a')?.action, 'shot');
+    assert.equal(merged.find((event) => event.id === 'b')?.period, '2T');
+  });
+
   it('ignora deletedEventIds que não é array', () => {
     const merged = mergePostMatchEventLogs(
       [ev({ id: 'a', time: '01:00', period: '1T' })],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { athleteRosterLabel } from './athleteRosterLabel';
+import { athleteRosterLabel, eventAthleteDisplayName } from './athleteRosterLabel';
 
 describe('athleteRosterLabel', () => {
   it('não corta "QA ATLETA 01" na primeira palavra', () => {
@@ -38,5 +38,10 @@ describe('athleteRosterLabel', () => {
 
   it('não inventa primeiro + último para nome de três partes', () => {
     expect(athleteRosterLabel({ name: 'QA ATLETA 01', nickname: 'QA' }).label).toBe('QA ATLETA 01');
+  });
+
+  it('no lance, apelido automático não esconde o nome completo', () => {
+    expect(eventAthleteDisplayName({ name: 'QA Atleta 2', nickname: 'QA' }, 'QA')).toBe('QA Atleta 2');
+    expect(eventAthleteDisplayName(null, 'QA')).toBe('QA');
   });
 });

@@ -206,6 +206,8 @@ export interface PrepSelectionSaveInput {
   collectionPhase?: 0 | 1 | 2;
   selectedPlayerIds: string[];
   kickoffTime?: string;
+  courtPlayers?: string[];
+  ballPossessionStart?: 'us' | 'opponent';
   existingLineup?: {
     players?: string[];
     bench?: string[];
@@ -217,11 +219,16 @@ export interface PrepSelectionSaveInput {
 
 /**
  * Escolha manual da Preparação. Mantém titulares já gravados e troca só os convocados.
+ * Com `courtPlayers`, grava goleiro + 4 e o banco a partir dos relacionados.
  */
 export function buildPrepSelectionSave(input: PrepSelectionSaveInput): LineupDraftRecord {
   const existing = input.existingLineup;
-  const players = uniqueIds(existing?.players ?? []);
-  const bench = uniqueIds(existing?.bench ?? []).filter((id) => !players.includes(id));
+  const selectedPlayerIds = uniqueIds(input.selectedPlayerIds);
+  const court = uniqueIds(input.courtPlayers ?? []);
+  const players = court.length > 0 ? court : uniqueIds(existing?.players ?? []);
+  const benchSource = court.length > 0
+    ? selectedPlayerIds.filter((id) => !players.includes(id))
+    : uniqueIds(existing?.bench ?? []).filter((id) => !players.includes(id));
   return draftEnvelope({
     matchId: input.matchId,
     opponent: input.opponent,
@@ -232,10 +239,10 @@ export function buildPrepSelectionSave(input: PrepSelectionSaveInput): LineupDra
     collectionPhase: input.collectionPhase,
     lineup: lineupWithoutScore({
       players,
-      bench,
-      selectedPlayerIds: uniqueIds(input.selectedPlayerIds),
+      bench: benchSource,
+      selectedPlayerIds,
       kickoffTime: input.kickoffTime || existing?.kickoffTime,
-      ballPossessionStart: existing?.ballPossessionStart,
+      ballPossessionStart: input.ballPossessionStart || existing?.ballPossessionStart,
       technicalAnalysis: existing?.technicalAnalysis,
     }),
   });

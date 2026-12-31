@@ -5,8 +5,10 @@
 
 import express, { Express } from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
 import { env } from './config/env';
+import { corsEnvFromProcess, isCorsOriginAllowed } from './config/corsOrigins';
+import { apiHelmet } from './config/security';
+import { healthHandler } from './http/health';
 import { errorMiddleware } from './middleware/error.middleware';
 import { authMiddleware } from './middleware/auth.middleware';
 import { tenantMiddleware } from './middleware/tenant.middleware';
@@ -33,49 +35,42 @@ import leadsRoutes from './routes/leads.routes';
 import trialRoutes from './routes/trial.routes';
 import meRoutes from './routes/me.routes';
 import telegramRoutes from './routes/telegram.routes';
+import whatsappRoutes from './routes/whatsapp.routes';
 import assistantRoutes from './routes/assistant.routes';
 import webAssistantRoutes from './routes/webAssistant.routes';
+import { billingRouter, stripeWebhookRouter } from './routes/stripe.routes';
+import whatsappVideoRoutes from './routes/whatsappVideo.routes';
+import whatsappLandingRoutes from './routes/whatsappLanding.routes';
 import { startTelegramPolling } from './services/telegram/telegramPolling';
 
 const app: Express = express();
 
 // Middleware de segurança
-app.use(helmet());
+app.use(apiHelmet);
 app.use(cors({
   origin: (origin, callback) => {
-    // Em desenvolvimento, aceitar qualquer localhost
-    if (env.NODE_ENV === 'development') {
-      if (!origin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
-        callback(null, true);
-        return;
-      }
-    }
-    
-    // Se estiver rodando no Vercel (serverless), aceitar requisições do mesmo domínio
-    if (process.env.VERCEL === '1') {
-      // No Vercel, aceitar requisições do mesmo domínio
-      callback(null, true);
-      return;
-    }
-    
-    // Em produção tradicional, usar a origem configurada
-    if (origin === env.CORS_ORIGIN) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+    const allowed = isCorsOriginAllowed(origin, corsEnvFromProcess(env));
+    callback(null, allowed);
   },
   credentials: true,
 }));
 
+// Webhook do Stripe: corpo CRU (assinatura), por isso ANTES do express.json().
+app.use('/api/stripe', stripeWebhookRouter);
+
 // Parser de JSON (aumentado para suportar foto base64 no cadastro/edição de atleta)
-app.use(express.json({ limit: '10mb' }));
+// rawBody fica no request para o HMAC do webhook WhatsApp (X-Hub-Signature-256).
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, _res, buf) => {
+    (req as typeof req & { rawBody?: Buffer }).rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Health check
-app.get('/health', (_req, res) => {
-  res.json({ success: true, message: 'SCOUT 21 PRO Backend is running' });
-});
+// Health check público (liveness). /health permanece para o processo local.
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // Rotas públicas (sem autenticação)
 app.use('/api/auth', authRoutes);
@@ -83,7 +78,16 @@ app.use('/api/leads', leadsRoutes);
 // Cron do ciclo de vida do teste — protegido por Bearer CRON_SECRET no próprio router.
 app.use('/api/cron', trialRoutes);
 app.use('/api/telegram', telegramRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 app.use('/api/assistant', assistantRoutes);
+// Rascunho da cobrança do WhatsApp: catálogo e gating em memória. Sem Prisma, sem Stripe.
+app.use('/api/whatsapp-video', whatsappVideoRoutes);
+// Status da landing /whatsapp: só env, sem Prisma, sem webhook, sem envio.
+app.use('/api/whatsapp-landing', whatsappLandingRoutes);
+
+// Pagamento (Stripe): só staff autenticado e SEM requireActiveSubscription —
+// quem está com o teste expirado precisa conseguir assinar.
+app.use('/api/billing', authMiddleware, requireStaff, billingRouter);
 
 // Assistente web (dashboard) — JWT + tenant; todos os usuarios logados
 app.use('/api/web-assistant', authMiddleware, tenantMiddleware(), webAssistantRoutes);

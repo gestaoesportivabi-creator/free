@@ -1,0 +1,20 @@
+{
+  "contrato": "scout21.app-codex.v1",
+  "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  "analise_id": "66666666-6666-4666-8666-666666666666",
+  "client_event_id": "oficial-falta-2t-1230",
+  "tipo": null,
+  "post_match_action": "falta",
+  "equipe_id": "22222222-2222-4222-8222-222222222222",
+  "lado": "nossa",
+  "jogador_id": null,
+  "numero_camisa": 7,
+  "periodo": "2T",
+  "tempo_video_s": 4980,
+  "tempo_video_rotulo": "1:23:00",
+  "relogio_jogo": "32:10",
+  "evidencia": null,
+  "revisao": "aceito",
+  "origem": "coleta_manual",
+  "estimado": false
+}
