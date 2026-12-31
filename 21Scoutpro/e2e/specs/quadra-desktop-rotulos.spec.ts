@@ -58,6 +58,11 @@ test.describe('rótulos da quadra desktop', () => {
     expect(firstHalf.areaAdv?.labelZone).toBe('AREA_ADV');
     expect(firstHalf.areaAdv?.label).toMatch(/área adv/i);
     expect(firstHalf.areaDef?.labelZone).toBe('AREA_DEF');
+    const labelStroke = await page.locator('[data-testid="court-zone-labels"] text').first().getAttribute('stroke');
+    expect(labelStroke).toBe('#04140c');
+    await expect(page.locator('[data-testid="court-zone-labels"] text', { hasText: 'Centro' })).toBeVisible();
+    await expect(page.locator('[data-testid="court-zone-labels"] text', { hasText: 'Faixa at.' })).toBeVisible();
+    await expect(page.locator('[data-testid="court-zone-labels"] text', { hasText: '10 m adv.' })).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(200);

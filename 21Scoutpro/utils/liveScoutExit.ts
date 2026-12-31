@@ -1,3 +1,4 @@
+import { rememberFinalizedMatch } from './finalizedMatchNav';
 import { matchAnalysisPath } from './matchAnalysisRoute';
 import { markKeepSessionAfterFinalize, stashOpenMatchAnalysis } from './openMatchAnalysis';
 import { hasExplicitScoutStart, markExplicitScoutStart } from './prepReopen';
@@ -91,6 +92,7 @@ export function finalizeLiveScoutToDashboard<T>(
   }
 ): ReturnType<typeof performFinalizeNavigation> {
   stashOpenMatchAnalysis(deps.matchId);
+  rememberFinalizedMatch(deps.matchId);
   return exitLiveScoutToDashboard({
     ...deps,
     assign: (url) => deps.assign(url === '/dashboard' ? matchAnalysisPath(deps.matchId) : url),

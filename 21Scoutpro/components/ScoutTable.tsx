@@ -18,6 +18,7 @@ import { findAgendaForFixture, findCollectedMatchForFixture, readKickoffTime, sa
 import { draftIdForChampionshipMatch } from '../utils/matchIds';
 import { buildPrepSelectionSave, prepSelectionSignature, prepSquadIdsFromLineup, shouldPersistPrepSelection, type LineupDraftRecord } from '../utils/startingLineupDraft';
 import { consumeOpenPrep, markExplicitScoutStart, peekOpenPrep, prepReopenTarget } from '../utils/prepReopen';
+import { canStartScoutAgain, consumeReturnToGameList, markReturnToGameList, peekReturnToGameList } from '../utils/finalizedMatchNav';
 import { isMatchFinalizedForScout } from '../utils/matchStatus';
 import { calendarBadgeForSavedMatch, calendarBadgeForScheduled, dropUncollectedFixtureShells, findSavedMatchForAgenda } from '../utils/calendarListStatus';
 import { selectDashboardNextMatch } from '../utils/dashboardNextMatch';
@@ -1761,7 +1762,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     const isMatchNotExecuted = (match: MatchRecord | null): boolean => {
         if (!match) return false;
         // Coleta finalizada abre a análise, mesmo em 0 a 0 e sem lance.
-        if (isMatchFinalizedForScout(match)) return false;
+        if (isMatchFinalizedForScout(match) || !canStartScoutAgain(match)) return false;
         
         // Verificar se é uma partida programada que foi salva mas não executada
         // Uma partida não executada tem teamStats zerados ou inexistentes
@@ -1915,6 +1916,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             setSelectedMatch(m);
             // Partida ainda não executada fica no calendário. A rota própria é da análise.
             onAnalysisRouteChange?.(isMatchNotExecuted(m) ? null : String(m.id));
+            if (!isMatchNotExecuted(m)) markReturnToGameList();
             setSelectedScheduledMatch(null);
             setSelectedPlayersForMatch(new Set(prepSquadIdsFromLineup(m.lineup)));
             setPrepCourtIds((m.lineup?.players ?? []).map((id) => String(id).trim()).filter(Boolean).slice(0, 5));
@@ -2125,6 +2127,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
         setViewMode('calendar');
         setSelectedMatch(null);
         onAnalysisRouteChange?.(null);
+        consumeReturnToGameList();
         setSelectedScheduledMatch(null);
         setSelectedPlayersForMatch(new Set());
         setSavedMatchId(null);
@@ -2168,6 +2171,22 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
             rpe: 5,
         }]);
     };
+
+    useEffect(() => {
+        const showGameList = () => {
+            if (routeAnalysisMatchId || !peekReturnToGameList()) return;
+            setShowRealtimePrepForSavedMatch(false);
+            setViewMode('calendar');
+            setSelectedMatch(null);
+            consumeReturnToGameList();
+        };
+        showGameList();
+        const onPageShow = (event: PageTransitionEvent) => {
+            if (event.persisted) showGameList();
+        };
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, [routeAnalysisMatchId]);
 
     const routeAnalysisRef = useRef<string | null>(routeAnalysisMatchId);
     useEffect(() => {
@@ -2317,9 +2336,21 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
     );
 
     return (
-        <div className="space-y-6 animate-fade-in pb-12">
+        <div className="space-y-6 pb-12">
             {trialExpiredNotice && <TrialExpiredNotice />}
-            {viewMode === 'calendar' && (
+            {routeAnalysisMatchId && (
+                viewMode !== 'analysis' ||
+                !selectedMatch ||
+                String(selectedMatch.id) !== String(routeAnalysisMatchId) ||
+                eventLogLoading
+            ) && (
+                <div data-testid="analysis-loading" className="space-y-3 rounded-3xl border border-zinc-900 bg-black p-6" aria-busy="true">
+                    <p className="text-sm font-bold text-zinc-200">Carregando a análise desta partida.</p>
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-zinc-800" />
+                    <div className="h-4 w-1/2 animate-pulse rounded bg-zinc-800" />
+                </div>
+            )}
+            {viewMode === 'calendar' && !routeAnalysisMatchId && (
                 <div className="space-y-6" lang="pt-BR">
                     <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg">
                         <h2 className="text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide mb-6">
@@ -2499,7 +2530,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     )}
 
                     {/* Preparação tempo real — partida salva (não executada): seleção de atletas antes de abrir a nova aba */}
-                    {!isScheduledMatch() && selectedMatch && isMatchNotExecuted(selectedMatch) && showRealtimePrepForSavedMatch && (
+                    {!isScheduledMatch() && selectedMatch && canStartScoutAgain(selectedMatch) && isMatchNotExecuted(selectedMatch) && showRealtimePrepForSavedMatch && (
                         <div className="space-y-6 animate-fade-in pb-12">
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
                                 <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2 uppercase tracking-wide">
@@ -2685,7 +2716,7 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                                         });
                                     }}
                                     data-testid="prep-start-scout"
-                                    disabled={selectedPlayersForMatch.size === 0}
+                                    disabled={selectedPlayersForMatch.size === 0 || !canStartScoutAgain(selectedMatch)}
                                     className="flex-1 px-6 py-4 bg-[#00f0ff] hover:bg-[#00d9e6] text-black font-black uppercase text-sm rounded-xl transition-colors shadow-[0_0_15px_rgba(0,240,255,0.3)] disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
                                 >
                                     <Target size={20} /> Iniciar Scout da Partida (abre em nova aba)
@@ -3137,8 +3168,13 @@ export const ScoutTable: React.FC<ScoutTableProps> = ({
                     })()}
 
                     {/* Interface de Análise para Partida Salva (apenas executadas) */}
-                    {!isScheduledMatch() && selectedMatch && !isMatchNotExecuted(selectedMatch) && !showPostMatchSheet && (
-                        <div className="space-y-6 animate-fade-in pb-12">
+                    {!isScheduledMatch() && selectedMatch && !isMatchNotExecuted(selectedMatch) && !showPostMatchSheet && !(
+                        routeAnalysisMatchId && (
+                            String(selectedMatch.id) !== String(routeAnalysisMatchId) ||
+                            eventLogLoading
+                        )
+                    ) && (
+                        <div className="space-y-6 pb-12">
                             <div className="bg-black rounded-3xl border border-zinc-900 p-6 shadow-lg" data-testid="post-match-decided">
                                 <h3 className="text-white font-bold uppercase text-sm mb-3">Quem fez os gols</h3>
                                 {(() => {

@@ -299,8 +299,7 @@ export function LiveScoutCourt({
               const y =
                 zone.id === 'AREA_DEF' ? anchor.y - 2
                   : zone.id === 'AREA_ADV' ? anchor.y + 8
-                    : zone.id === 'CENTRO' ? anchor.y + 16
-                      : anchor.y + 12;
+                    : anchor.y + 12;
               const x = landscape && zone.id.startsWith('AREA_') ? anchor.x + 28 : anchor.x;
               return (
                 <text
@@ -309,6 +308,10 @@ export function LiveScoutCourt({
                   x={x}
                   y={y}
                   dominantBaseline="middle"
+                  paintOrder="stroke"
+                  stroke="#04140c"
+                  strokeWidth={3.2}
+                  strokeLinejoin="round"
                   transform={landscape ? `rotate(-90 ${x} ${y})` : undefined}
                 >
                   {shotOriginZoneById(logical).short}

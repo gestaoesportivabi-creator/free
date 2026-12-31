@@ -63,6 +63,7 @@ import { AthleteProfile } from './components/athlete/AthleteProfile';
 import { RealtimeScoutPage } from './components/RealtimeScoutPage';
 import { peekOpenMatchAnalysisId, OPEN_MATCH_ANALYSIS_KEY, shouldKeepSessionAfterFinalize } from './utils/openMatchAnalysis';
 import { onSoftNavigateDashboard } from './utils/liveScoutExit';
+import { peekReturnToGameList } from './utils/finalizedMatchNav';
 import { isMatchAnalysisPath, matchAnalysisPath, matchIdFromAnalysisPath } from './utils/matchAnalysisRoute';
 import { consumeOpenGameList, OPEN_GAME_LIST_KEY } from './utils/openGameList';
 import { analysisHandoffReady, MATCHES_DIRTY_KEY, peekFinalizedMatch } from './utils/finalizedMatchHandoff';
@@ -384,9 +385,12 @@ export default function App() {
   const [athletePortalError, setAthletePortalError] = useState('');
   const [athleteToday, setAthleteToday] = useState<AthleteTodayData | null>(null);
 
-  const [activeTab, setActiveTab] = useState(() => (
-    typeof window !== 'undefined' && matchIdFromAnalysisPath(window.location.pathname) ? 'table' : 'dashboard'
-  ));
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'dashboard';
+    if (matchIdFromAnalysisPath(window.location.pathname)) return 'table';
+    if (window.location.pathname === '/dashboard' && peekReturnToGameList()) return 'table';
+    return 'dashboard';
+  });
   const [analysisMatchId, setAnalysisMatchId] = useState<string | null>(() => (
     typeof window === 'undefined' ? null : matchIdFromAnalysisPath(window.location.pathname)
   ));
@@ -2017,6 +2021,8 @@ export default function App() {
         setAnalysisMatchId(null);
         setAssistantOpen(false);
         setWhatsappReviewOpen(false);
+        // Voltar da análise abre a lista de jogos, não a preparação da coleta encerrada.
+        if (peekReturnToGameList()) setActiveTab('table');
         setCurrentRoute(currentUser ? 'app' : 'login');
         setBlogSlug(null);
         return;
@@ -2031,8 +2037,19 @@ export default function App() {
         setBlogSlug(null);
       }
     };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      if (window.location.pathname !== '/dashboard' || !peekReturnToGameList()) return;
+      setAnalysisMatchId(null);
+      setActiveTab('table');
+      setCurrentRoute(currentUser ? 'app' : 'login');
+    };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('pageshow', onPageShow);
+    };
   }, [currentUser]);
 
   // Redirecionar para login se estiver na rota 'app' mas não tiver usuário
