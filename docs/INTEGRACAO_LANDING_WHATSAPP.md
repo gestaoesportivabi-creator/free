@@ -185,9 +185,11 @@ Os passos 3 e 5 dependem da confirmação e do vínculo no servidor.
 
 ## Prévia visual
 
-Exemplo experimental: Concórdia 0 × 3 Itajaí. Finalizações 35–19, escanteios 5–2, faltas 3–6, gols 0–3. Sem endosso dos clubes.
+Exemplo experimental anonimizado: Time A 0 × 3 Time B. Time A é o time analisado. Finalizações 35–19, escanteios 5–2, faltas mínimas 3–8, gols 0–3. A página não usa nome de clube, cidade, competição ou pessoa.
 
-YouTube: thumbnail + link, com crédito. Sem autoplay. Vídeo: `https://www.youtube.com/watch?v=QxCDgDSb2pk&t=5319s`. Gol em 1:28:39.
+O lance em vídeo aparece num quadro neutro, com o texto “lance em vídeo, horário 1:28:39”. Sem link, sem embed e sem crédito externo.
+
+A seção do exemplo traz resumo, linha do tempo dos gols, tabela por equipe e por tempo, desfecho das 35 finalizações, demais análises, plano de treino com o que medir, os 10 lances da reunião e a nota de metodologia. NI aparece como “não identificado”. Em tela estreita, as partes ficam em abas.
 
 Identidade: fundo preto, destaque `#00f0ff`, tipografia da landing atual.
 

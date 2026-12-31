@@ -18,7 +18,14 @@ import {
   resolveWhatsAppLandingState,
 } from './whatsappLanding';
 import { trackConversationStartedIfConfirmed, trackWhatsAppLandingEvent } from './whatsappLandingAnalytics';
-import { DEMO_QUESTIONS, FAQ_ITEMS } from '../components/whatsappLanding/exampleData';
+import {
+  DEMO_QUESTIONS,
+  EXAMPLE_CLIP,
+  EXAMPLE_MATCH,
+  FAQ_ITEMS,
+  MEETING_PLAYS,
+  PHONE_DEMO_STEPS,
+} from '../components/whatsappLanding/exampleData';
 
 afterEach(() => {
   window.sessionStorage.clear();
@@ -123,6 +130,7 @@ describe('rotas e SEO da landing /whatsapp', () => {
     expect(isKnownAppPath('/whatsapp')).toBe(true);
     expect(seoForPath('/whatsapp')?.path).toBe('/whatsapp');
     expect(seoForPath('/whatsapp')?.robots).toMatch(/index/);
+    expect(seoForPath('/whatsapp')?.title).toBe('Análise experimental — Time A 0 × 3 Time B | SCOUT21');
     expect(cleanPathname('/whatsapp.')).toBe('/whatsapp');
   });
 
@@ -183,5 +191,15 @@ describe('analytics e FAQ', () => {
       'Estamos evoluindo nos últimos jogos?',
     ]);
     expect(DEMO_QUESTIONS.every((item) => item.a.startsWith('Demonstração:'))).toBe(true);
+  });
+
+  it('exemplo anonimizado usa Time A e Time B e o quadro do lance', () => {
+    expect(EXAMPLE_MATCH.title).toBe('ANÁLISE EXPERIMENTAL — TIME A 0 × 3 TIME B');
+    expect(EXAMPLE_MATCH.home).toBe('Time A');
+    expect(EXAMPLE_MATCH.away).toBe('Time B');
+    expect(EXAMPLE_CLIP.label).toBe('lance em vídeo, horário 1:28:39');
+    expect(MEETING_PLAYS).toHaveLength(10);
+    expect(PHONE_DEMO_STEPS).toHaveLength(6);
+    expect(PHONE_DEMO_STEPS[0].text).toBe('Envio do link do jogo.');
   });
 });

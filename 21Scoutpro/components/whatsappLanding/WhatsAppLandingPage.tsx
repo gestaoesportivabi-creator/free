@@ -26,9 +26,9 @@ import {
 } from '../../utils/whatsappLandingAnalytics';
 import {
   DEMO_QUESTIONS,
+  EXAMPLE_CLIP,
   EXAMPLE_MATCH,
   EXAMPLE_STATS,
-  EXAMPLE_VIDEO,
   FAQ_ITEMS,
   HOW_IT_WORKS_STEPS,
   PHONE_DEMO_STEPS,
@@ -36,6 +36,7 @@ import {
   REPORT_PREVIEW_ITEMS,
   TRAINING_CHAT,
 } from './exampleData';
+import { ExampleAnalysis } from './ExampleAnalysis';
 
 const NAV = [
   { href: '#como-funciona', label: 'Como funciona' },
@@ -385,7 +386,7 @@ export const WhatsAppLandingPage: React.FC = () => {
           <div className="max-w-5xl mx-auto space-y-10">
             <SectionHeading
               eyebrow={EXAMPLE_MATCH.label}
-              title={`${EXAMPLE_MATCH.home} ${EXAMPLE_MATCH.scoreHome} × ${EXAMPLE_MATCH.scoreAway} ${EXAMPLE_MATCH.away}`}
+              title={EXAMPLE_MATCH.title}
               subtitle={EXAMPLE_MATCH.disclaimer}
             />
             <div className="grid md:grid-cols-2 gap-4" data-testid="example-stats">
@@ -438,36 +439,16 @@ export const WhatsAppLandingPage: React.FC = () => {
               {EXAMPLE_MATCH.goalNote}
             </p>
 
-            <figure className="border border-zinc-800 bg-black overflow-hidden scroll-mb-40 md:scroll-mb-0">
-              <a
-                href={EXAMPLE_VIDEO.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block"
-                data-testid="example-youtube-link"
-              >
-                <img
-                  src={EXAMPLE_VIDEO.thumb}
-                  alt={`Thumbnail do vídeo ${EXAMPLE_VIDEO.title}`}
-                  className="w-full max-h-[220px] md:max-h-[360px] object-cover"
-                  loading="lazy"
-                />
-              </a>
-              <figcaption
-                className="p-4 pb-6 text-sm text-zinc-400 space-y-1 scroll-mb-40 md:scroll-mb-0"
-                data-testid="example-youtube-caption"
-              >
-                <p>{EXAMPLE_VIDEO.credit}</p>
-                <a
-                  href={EXAMPLE_VIDEO.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#00f0ff] hover:text-white"
-                >
-                  Abrir o vídeo no YouTube no lance de {EXAMPLE_VIDEO.goalAt}
-                </a>
-              </figcaption>
+            <figure
+              className="border border-zinc-800 bg-black overflow-hidden scroll-mb-40 md:scroll-mb-0"
+              data-testid="example-video-frame"
+            >
+              <div className="min-h-[160px] md:min-h-[220px] flex items-center justify-center px-4 text-center">
+                <p className="text-sm md:text-base text-zinc-200">{EXAMPLE_CLIP.label}</p>
+              </div>
             </figure>
+
+            <ExampleAnalysis />
           </div>
         </section>
 
@@ -480,7 +461,7 @@ export const WhatsAppLandingPage: React.FC = () => {
             />
             <div className="border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-4" data-testid="pdf-preview-card">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#00f0ff]">Prévia do relatório</p>
-              <h3 className="landing-headline text-2xl">Concórdia 0 × 3 Itajaí</h3>
+              <h3 className="landing-headline text-2xl">{EXAMPLE_MATCH.title}</h3>
               <ul className="grid sm:grid-cols-2 gap-2 text-sm text-zinc-300">
                 {REPORT_PREVIEW_ITEMS.map((item) => (
                   <li key={item} className="border border-zinc-800 bg-black px-3 py-2">
@@ -493,7 +474,7 @@ export const WhatsAppLandingPage: React.FC = () => {
                 data-testid="pdf-preview-button"
                 onClick={() => {
                   setPdfOpen(true);
-                  trackWhatsAppLandingEvent('scout_whatsapp_pdf_preview', { example: 'concordia-itajai' });
+                  trackWhatsAppLandingEvent('scout_whatsapp_pdf_preview', { example: 'time-a-time-b' });
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#00f0ff] text-black text-sm font-semibold rounded-lg"
               >
@@ -501,11 +482,11 @@ export const WhatsAppLandingPage: React.FC = () => {
               </button>
               {pdfOpen ? (
                 <div className="border border-zinc-800 bg-black p-4 text-sm text-zinc-300 space-y-2" role="region" aria-label="Prévia do relatório">
-                  <p>Placar: Concórdia 0 × 3 Itajaí.</p>
-                  <p>Estatísticas e gráficos: finalizações 35–19, escanteios 5–2, faltas 3–6, gols 0–3.</p>
+                  <p>Placar: Time A 0 × 3 Time B.</p>
+                  <p>Estatísticas e gráficos: finalizações 35–19, escanteios 5–2, faltas mínimas 3–8, gols 0–3.</p>
                   <p>Momento importante e minutagem: gol de cobertura em 1:28:39.</p>
-                  <p>Análise tática: recomposição atrasada depois da perda.</p>
-                  <p>Recomendações e exercícios: treino da recomposição, com adaptação para 8 jogadores e 20 minutos.</p>
+                  <p>Análise tática: cobertura tardia depois da perda, com o goleiro do Time B marcando.</p>
+                  <p>Recomendações e exercícios: proteger o gol na saída, criar o desvio no segundo poste e cobrir a volta.</p>
                 </div>
               ) : null}
             </div>
@@ -517,7 +498,7 @@ export const WhatsAppLandingPage: React.FC = () => {
             <SectionHeading
               eyebrow="Do jogo ao treino"
               title="A conversa continua depois do relatório"
-              subtitle="Montar o treino da recomposição, adaptar para oito jogadores e vinte minutos, e adaptar de novo se o adversário pressionar alto."
+              subtitle="Proteger o gol na saída, criar o desvio no segundo poste e atacar com cinco cobrindo a volta."
             />
             <div className="border border-zinc-800 bg-black p-5 md:p-8 space-y-3" data-testid="training-chat">
               {TRAINING_CHAT.map((step, index) => (

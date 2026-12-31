@@ -191,6 +191,15 @@ export function seoForPath(pathname: string): RouteMeta | null {
   if (path === '/') return null;
   if (isBlogPath(path)) return blogFallbackMeta(path);
   if (!isKnownAppPath(path)) return notFoundMeta(path);
+  if (path === '/whatsapp') {
+    return {
+      title: 'Análise experimental — Time A 0 × 3 Time B | SCOUT21',
+      description:
+        'Landing do Scout21 no WhatsApp. Exemplo anonimizado: Time A 0 × 3 Time B. O envio real permanece desligado nesta demonstração.',
+      path,
+      robots: INDEX_ROBOTS,
+    };
+  }
   return {
     title: 'SCOUT21',
     description: 'SCOUT21 — prontidão, scout e carga de treino para futsal.',

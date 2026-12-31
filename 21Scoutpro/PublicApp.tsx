@@ -182,9 +182,9 @@ export function PublicApp() {
     }
     if (route === 'whatsappLanding') {
       applyRouteMeta({
-        title: 'Auxiliar técnico de futsal no WhatsApp | SCOUT21',
+        title: 'Análise experimental — Time A 0 × 3 Time B | SCOUT21',
         description:
-          'Experimente o Scout21 com um jogo da sua equipe. Análise, relatório e treino a partir da conversa no WhatsApp.',
+          'Experimente o Scout21 com um jogo da sua equipe. Exemplo anonimizado: Time A 0 × 3 Time B. Análise, relatório e treino a partir da conversa no WhatsApp.',
         path: WHATSAPP_LANDING_PATH,
         lang: 'pt-BR',
       });
