@@ -102,3 +102,14 @@ test('listagem copia a posse de bola do lineup para a partida', () => {
   assert.equal(match.possessionSecondsWithout, 30);
   assert.equal(match.postMatchEventLog, undefined);
 });
+
+test('referência do vídeo ignora parâmetros, sem divulgar o link original', () => {
+  const urls = ['https://www.youtube.com/watch?v=abcdefghij1&t=45', 'https://youtu.be/abcdefghij1', 'https://youtube.com/live/abcdefghij1'];
+  const records = urls.map(videoUrl=>transformMatchToFrontend({...jogo,videoUrl},[]));
+  assert.match(records[0].waVideoRef!,/^[a-f0-9]{64}$/);
+  assert.ok(records.every(m=>m.waVideoRef===records[0].waVideoRef && !JSON.stringify(m).includes('abcdefghij1')));
+  assert.equal(records[0].waHasTeamStats,false);
+  for(const videoUrl of ['https://www.youtube.com.evil.test/watch?v=abcdefghij1','file:///video','http://127.0.0.1/', 'https://youtube.com/watch?v=bad']){
+    assert.equal(transformMatchToFrontend({...jogo,videoUrl},[]).waVideoRef,undefined);
+  }
+});

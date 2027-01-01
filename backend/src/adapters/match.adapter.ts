@@ -1,3 +1,4 @@
+import { waVideoRef } from '../utils/waVideoRef';
 /**
  * Adapter para transformar dados de jogos do PostgreSQL para formato MatchRecord do frontend
  * Aplicar ajuste recomendado da Seção 11.2.C (item 13)
@@ -178,6 +179,8 @@ export function transformMatchToFrontend(
   const result: MatchRecord = {
     id: jogo.id,
     opponent: jogo.adversario,
+    waVideoRef: waVideoRef(jogo.videoUrl),
+    waHasTeamStats: Boolean(estatisticasEquipe),
     date: dateStr,
     result: (jogo.resultado as 'V' | 'D' | 'E') || 'E',
     goalsFor: jogo.golsPro,

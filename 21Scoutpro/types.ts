@@ -283,6 +283,8 @@ export interface MatchClockSnapshot {
 }
 
 export interface MatchRecord {
+  waVideoRef?: string;
+  waHasTeamStats?: boolean;
   id: string;
   opponent: string;
   date: string;
