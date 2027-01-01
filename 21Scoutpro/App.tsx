@@ -99,6 +99,7 @@ import { track, trackPageView } from './utils/analytics';
 import { clearLegacyWellnessLocalStorage } from './utils/wellnessStaffData';
 import { userFacingError } from './utils/userFacingError';
 import { AssistantChatPage } from './components/assistant/AssistantChatPage';
+import { WaMatchReport } from './components/whatsapp/WaMatchReport';
 import { WhatsAppReviewPage } from './components/whatsapp/WhatsAppReviewPage';
 import { UsageGuidePage } from './components/guide/UsageGuidePage';
 import { REVISAO_WHATSAPP_PATH } from './utils/whatsappReview';
@@ -399,6 +400,10 @@ export default function App() {
     return isGuidePath() ? window.location.search : '';
   });
   const [assistantOpen, setAssistantOpen] = useState(() => isAssistantPath());
+  const [waReportRef, setWaReportRef] = useState(() => {
+    if (typeof window === 'undefined' || !isWhatsAppReviewPath()) return '';
+    return /^#relatorio(?:-([a-f0-9]{64}))?$/.test(window.location.hash) ? window.location.hash.slice(1) : '';
+  });
   const [whatsappReviewOpen, setWhatsappReviewOpen] = useState(() => isWhatsAppReviewPath());
   const [scoutWindowOpen, setScoutWindowOpen] = useState(false); // true quando a janela Scout da Partida está aberta (para esconder a sidebar)
   const [sidebarOpen, setSidebarOpen] = useState(false); // drawer da sidebar em mobile
@@ -1153,6 +1158,7 @@ export default function App() {
   };
 
   const closeWhatsAppReview = () => {
+    setWaReportRef("");
     setWhatsappReviewOpen(false);
     const nextUrl = buildAppPath(activeTab, false, guideSearch, false);
     window.history.pushState({}, '', nextUrl);
@@ -2830,6 +2836,7 @@ export default function App() {
 
   // Revisão do scout vindo do WhatsApp — tela cheia, só staff
   if (currentRoute === 'app' && currentUser && whatsappReviewOpen && !isAthleteUser) {
+    if (waReportRef) return <WaMatchReport key={currentUser.id} hint={waReportRef.slice(10)} onBack={closeWhatsAppReview} />;
     return <WhatsAppReviewPage onBack={closeWhatsAppReview} />;
   }
 

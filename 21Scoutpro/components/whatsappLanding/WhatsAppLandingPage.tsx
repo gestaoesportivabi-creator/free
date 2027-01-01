@@ -600,7 +600,8 @@ export const WhatsAppLandingPage: React.FC = () => {
               O próximo jogo pode começar a ser preparado hoje.
             </h2>
             <p className="text-zinc-400">
-              Número compartilhado. Envie o texto pronto sem editar e use S21 antes de cada comando. Não envie vídeos nem dados pessoais. Contatos de outros atendimentos privados podem não receber o menu.
+              Envie a mensagem pronta e use S21 PDF para abrir o exemplo ou S21 JOGOS para consultar partidas no aplicativo.
+              Neste número compartilhado, envie apenas links públicos, sem dados pessoais. Não há análise automática de vídeos novos.
             </p>
             <a
               href={liveHref ?? '#cta-demo'}
@@ -611,6 +612,10 @@ export const WhatsAppLandingPage: React.FC = () => {
               <WhatsAppIcon className="w-5 h-5" />
               Experimentar pelo WhatsApp
             </a>
+            <div className="mt-5 flex flex-wrap justify-center gap-5 text-sm text-cyan-300">
+              <a href="/scout21-exemplo.pdf" download>Baixar PDF de exemplo</a>
+              <a href="/dashboard/revisao-whatsapp#relatorio">Relatórios da minha equipe</a>
+            </div>
             {demoNotice ? (
               <div
                 role="status"
